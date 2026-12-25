@@ -1,0 +1,83 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Liquid Taskbar" Width="760" Height="640" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Background="Transparent" Foreground="White" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
+  <Window.Resources>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="White"/><Setter Property="Margin" Value="0,7"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <ContentPresenter VerticalAlignment="Center"/>
+          <Border x:Name="track" Grid.Column="1" Width="40" Height="22" CornerRadius="11" Background="#2EFFFFFF">
+            <Ellipse x:Name="dot" Width="16" Height="16" Fill="White" HorizontalAlignment="Left" Margin="3,0"/></Border></Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="track" Property="Background" Value="#F2FFFFFF"/><Setter TargetName="dot" Property="Fill" Value="#1B1D27"/><Setter TargetName="dot" Property="HorizontalAlignment" Value="Right"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="track" Property="BorderBrush" Value="#99FFFFFF"/><Setter TargetName="track" Property="BorderThickness" Value="1"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#1B1D27"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="14" Background="#F2FFFFFF" Padding="22,10"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="White"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" CornerRadius="14" Background="#26FFFFFF" Padding="22,10"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#40FFFFFF"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#14FFFFFF"/><Setter Property="BorderBrush" Value="#24FFFFFF"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="20"/><Setter Property="Padding" Value="18,12"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
+    <Style x:Key="Head" TargetType="TextBlock"><Setter Property="Opacity" Value="0.6"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,2,0,4"/></Style>
+  </Window.Resources>
+  <Grid Margin="28,22,28,24">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Margin="0,0,0,16">
+      <TextBlock x:Name="Heading" Text="Liquid Taskbar" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+      <TextBlock x:Name="Lead" Text="Выбери, что нужно. Потом всё это меняется правым кликом по бару." Opacity="0.7"/>
+    </StackPanel>
+    <Grid x:Name="Choices" Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Style="{StaticResource Head}" Text="На баре"/>
+          <CheckBox x:Name="ShowMusic" Content="Музыка" IsChecked="True"/>
+          <CheckBox x:Name="GlassIcons" Content="Прозрачные значки" IsChecked="True"/>
+          <CheckBox x:Name="ShowLoad" Content="Процессор и память"/>
+          <CheckBox x:Name="ShowTokens" Content="Лимит Claude Code"/>
+          <CheckBox x:Name="ShowWeather" Content="Погода"/>
+          <StackPanel x:Name="Town" Visibility="Collapsed">
+            <Border CornerRadius="12" Background="#22FFFFFF" Padding="12,8" Margin="0,4,0,0">
+              <TextBox x:Name="TownName" Background="Transparent" Foreground="White" CaretBrush="White" BorderThickness="0"/></Border>
+            <TextBlock x:Name="TownNote" Text="Начни писать город" Opacity="0.6" FontSize="12" Margin="4,6,0,2" TextWrapping="Wrap"/>
+            <ListBox x:Name="TownList" MaxHeight="96" Background="Transparent" Foreground="White" BorderThickness="0" Visibility="Collapsed" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+          </StackPanel>
+        </StackPanel></Border>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Style="{StaticResource Head}" Text="Клавиши"/>
+          <CheckBox x:Name="WinKey" Content="Win открывает свой «Пуск»" IsChecked="True"/>
+          <CheckBox x:Name="AltTab" Content="Alt+Tab" IsChecked="True"/>
+          <CheckBox x:Name="WinTab" Content="Win+Tab" IsChecked="True"/>
+          <CheckBox x:Name="WinV" Content="Win+V, буфер обмена" IsChecked="True"/>
+          <CheckBox x:Name="VolumeKeys" Content="Клавиши громкости" IsChecked="True"/>
+          <CheckBox x:Name="PicturePeek" Content="Просмотр картинок по пробелу" IsChecked="True"/>
+        </StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Style="{StaticResource Head}" Text="Работа"/>
+          <CheckBox x:Name="Replace" Content="Спрятать родную панель задач" IsChecked="True"/>
+          <CheckBox x:Name="AllScreens" Content="На всех мониторах"/>
+          <CheckBox x:Name="Auto" Content="Запускать вместе с Windows" IsChecked="True"/>
+        </StackPanel></Border>
+      </StackPanel>
+    </Grid>
+    <DockPanel Grid.Row="2" LastChildFill="True">
+      <Button x:Name="Go" DockPanel.Dock="Right" Content="Установить" IsDefault="False"/>
+      <Button x:Name="Try" DockPanel.Dock="Right" Content="Попробовать 15 минут" Style="{StaticResource Quiet}" Margin="0,0,10,0"/>
+      <TextBlock x:Name="Note" VerticalAlignment="Center" Opacity="0.7" FontSize="12" TextWrapping="Wrap" Margin="0,0,20,0" Text="Прав администратора не нужно. При выходе из бара родная панель возвращается."/>
+    </DockPanel>
+  </Grid>
+</Window>

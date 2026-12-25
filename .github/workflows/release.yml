@@ -1,0 +1,26 @@
+# Тег v1.2.3 собирает установщик и выкладывает его в релиз.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Собрать установщик
+        shell: powershell
+        run: setup\build.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v')
+      - name: Выложить релиз
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash dist\LiquidTaskbarSetup.exe).Hash
+          "Установщик для Windows 11 x64, .NET 8 внутри. Не уверен - нажми в нём «Попробовать 15 минут».`n`nSHA256: ``$hash``" | Set-Content notes.md
+          gh release create $env:GITHUB_REF_NAME dist\LiquidTaskbarSetup.exe --title "Liquid Taskbar $env:GITHUB_REF_NAME" --notes-file notes.md
