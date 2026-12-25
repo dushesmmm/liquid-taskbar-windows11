@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/icon.png" width="96" alt=""></p>
 <h1 align="center">Liquid Taskbar</h1>
 <p align="center">Стеклянный бар вместо панели задач Windows 11. Со своим «Пуском», поиском, музыкой и быстрыми настройками.</p>
-<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>Скачать</b></a> · <a href="docs/demo.mp4">Видео, 2 минуты</a> · <a href="README.en.md">English</a></p>
+<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>Скачать</b></a> · <a href="README.en.md">English</a></p>
 
 <p align="center"><a href="docs/demo.mp4"><img src="docs/images/demo.webp" width="800" alt="Бар в работе: превью окон, поиск, музыка, быстрые настройки"></a></p>
 
