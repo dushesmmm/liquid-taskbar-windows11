@@ -9,11 +9,11 @@ float4 wave(int i){                                             // размах 
   if(i==0)return float4(.330,4.9,.050,10.3);
   if(i==1)return float4(.270,5.7,.034,11.5);
   return float4(.085,7.7,.020,12.);}
-float2 phase(int i){float f=float(i),t=uTime;return float2(uSeed*2.17+f*2.4+.6*sin(t*.031+f)+t*.020,uSeed*3.31+f*1.7-t*.037);}
+float2 phase(int i){float f=float(i),t=uTime*1.9;return float2(uSeed*2.17+f*2.4+.6*sin(t*.031+f)+t*.020,uSeed*3.31+f*1.7-t*.037);}
 float ribX(float s,float4 w,float2 h){return s+w.x*sin(s*w.y+h.x)+w.z*sin(s*w.w+h.y);}
 float ribD(float s,float4 w,float2 h){return 1.+w.x*w.y*cos(s*w.y+h.x)+w.z*w.w*cos(s*w.w+h.y);}
 float3 curtain(float2 p,int i,float soft){
-  float4 w=wave(i),c=CUR[i];float2 h=phase(i);float f=float(i),t=uTime;
+  float4 w=wave(i),c=CUR[i];float2 h=phase(i);float f=float(i),t=uTime*1.8;
   float R=.5*uRes.x/uRes.y+.42,ds=2.*R/float(SEG),w0=.010+soft;
   float x=p.x*(1.+.34*p.y)-.07*p.y;                           // лучи чуть сходятся кверху
   float3 col=((float3)(0));float s0=-R,x0=ribX(s0,w,h);
@@ -29,7 +29,7 @@ float3 curtain(float2 p,int i,float soft){
       float big=vnoise(float2(s*5.+f*17.+uSeed*7.,t*.05)),ray=vnoise(float2(s*30.+t*.05+f*31.,t*.09+uSeed*5.)),rx=vnoise(float2(x*25.-t*.045+f*13.+uSeed*9.,t*.07)),fine=vnoise(float2(x*72.+t*.06+f*7.,t*.12+uSeed*3.));
       float flat1=smoothstep(.5,1.7,d);ray=lerp(ray,rx,flat1*.85); // на растянутых полотнах лучи считаем по экрану, иначе они расплываются
       float gate=.28+.72*smoothstep(.22,.72,vnoise(float2(s*1.5+f*5.+uSeed*3.7,t*.022)));
-      float len=c.z*(.50+.60*big+(.45+.40*flat1)*(ray-.5)*open)*(1.+.08*uBass);
+      float len=c.z*(.50+.60*big+(.45+.40*flat1)*(ray-.5)*open)*(1.+.22*uBass);
       float u=max(y,0.)/len;
       float body=smoothstep(-.012-soft,.030+soft,y)*exp(-u*u*1.15)*(1.-.45*smoothstep(0.,.5,u));
       float rays=lerp(1.,.36+1.12*ray+.42*(fine-.5),open*(.70+.20*uMid)*smoothstep(0.,.25,u+.10));
@@ -55,10 +55,11 @@ float3 sky(float2 p,float soft){
   float3 c=lerp(uPal[0]*.42,lerp(uPal[0],uPal[1],.50)*.80,exp(-e*e*7.));
   float air=(p.y-.10-.10*p.x)/.26;c+=pal(.42)*.16*exp(-air*air);        // общий отсвет в воздухе
   c+=pal(.50)*.20*exp(-e*9.);
-  if(soft<.001)c+=stars(p)*smoothstep(.02,.32,e)*smoothstep(.0,.05,max(abs(p.x)-.27,abs(p.y)-.17)); // под стеклом звёзд нет: край линзы тянет их в чёрточки
+  if(soft<.001)c+=stars(p)*smoothstep(.02,.32,e)*smoothstep(.0,.05,max(abs(p.x)-.27,abs(p.y)-.17));
+  if(soft<.001)c+=pal(.95)*meteor(p); // под стеклом звёзд нет: край линзы тянет их в чёрточки
   float3 a=curtain(p,1,soft*1.3+.010)+curtain(p,2,soft+.004)+curtain(p,0,soft);
   float calm=exp(-dot(p*float2(2.7,5.),p*float2(2.7,5.)));
-  a*=(1.+.14*uBass)*(1.-.52*calm);
+  a*=(1.+.18*uBass)*(1.-.52*calm);
   return c+a*.92;}
 float hill(float x,float k){ // высота гряды над водой
   float s=uSeed*5.3+k*23.;

@@ -36,6 +36,7 @@ sealed class Wall : Window
     int bare; // секунд ждём обложку
     static bool leaving;
 
+    [DllImport("user32.dll")] static extern bool IsWindow(nint h);
     [DllImport("user32.dll")] static extern nint SendMessageTimeoutW(nint h, uint m, nint w, nint l, uint flags, uint ms, out nint result);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint FindWindowExW(nint parent, nint after, string cls, string? title);
 
@@ -48,15 +49,17 @@ sealed class Wall : Window
         Motion.Refresh();
         Gfx.WarmFonts();
         Gfx.Init(false);
+        // Таймер потока, а не окна: проводник, падая, уносит окно молча, и будить цикл больше некому.
+        Win32.SetTimer(0, 0, SlowMs, 0);
         for (var tries = 0; !leaving && tries < 60;)
         {
             var desktop = Behind();
             if (desktop == 0 || Primary() is not { } screen) { tries++; Thread.Sleep(1000); continue; }
             var started = Environment.TickCount64;
-            using (new Wall(desktop, screen))
+            using (var wall = new Wall(desktop, screen))
             {
                 Gfx.Commit();
-                while (Win32.GetMessageW(out var m, 0, 0, 0) > 0)
+                while (Win32.GetMessageW(out var m, 0, 0, 0) > 0 && IsWindow(wall.Hwnd))
                 {
                     Win32.TranslateMessage(ref m);
                     Win32.DispatchMessageW(ref m);
@@ -212,10 +215,10 @@ sealed class Wall : Window
         var now = Stopwatch.GetTimestamp();
         var dt = last == 0 ? 0.02f : MathF.Min(0.1f, (float)Stopwatch.GetElapsedTime(last, now).TotalSeconds);
         last = now;
-        if (Playing) { spectrum.Step(); time = (time + dt) % (2 * Loop); }
+        if (Playing) { spectrum.Step(); time = (time + dt * (1 + 0.4f * bass)) % (2 * Loop); } // громче бас - быстрее всё движется
         else spectrum.Fall();
         var levels = spectrum.Levels;
-        // Удар подхватываем быстро, отпускаем мягко: фон дышит, а не дёргается.
+        // Музыку подхватываем мягко: фон дышит, а не мигает в такт.
         Follow(ref bass, Average(levels, 0, 5), dt);
         Follow(ref mid, Average(levels, 14, 28), dt);
         Follow(ref high, Average(levels, 34, 46), dt);
@@ -244,7 +247,7 @@ sealed class Wall : Window
         return sum / (to - from);
     }
 
-    static void Follow(ref float value, float to, float dt) => value += (to - value) * (1 - MathF.Exp(-dt * (to > value ? 14 : 4)));
+    static void Follow(ref float value, float to, float dt) => value += (to - value) * (1 - MathF.Exp(-dt * (to > value ? 3.5f : 1.6f)));
 
     bool Covered()
     {

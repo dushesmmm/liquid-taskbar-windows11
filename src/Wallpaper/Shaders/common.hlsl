@@ -22,4 +22,13 @@ float fbm(float2 p)
     return s;
 }
 float3 pal(float t) { t = saturate(t) * 4.; int i = int(min(floor(t), 3.)); return lerp(uPal[i], uPal[i + 1], smoothstep(0., 1., t - float(i))); }
+// Падающая звезда: раз в несколько секунд, у каждой свой путь.
+float meteor(float2 p)
+{
+    float t = uTime / 11., c = floor(t), s = (t - c) * 11.;
+    if (s > 1.1 || hash(float2(c, uSeed)) > .75) return 0.;
+    float2 w = normalize(float2(hash(float2(c, 5.)) > .5 ? 1. : -1., -.42)), e = p - float2((hash(float2(c, 2.)) - .5) * 1.3, .47 - .16 * hash(float2(c, 3.))) - w * s * .75;
+    float a = -dot(e, w), b = dot(e, float2(-w.y, w.x)) * uRes.y;
+    return step(0., a) * exp(-a * 11.) * exp(-b * b * .5) * smoothstep(0., .12, s) * smoothstep(1.1, .5, s);
+}
 float dither() { return (hash(gPixel + frac(uTime) * 61.) - .5) / 255.; }
