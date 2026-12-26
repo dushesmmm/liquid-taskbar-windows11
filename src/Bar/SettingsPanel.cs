@@ -9,7 +9,7 @@ namespace WindowsBar.Bar;
 sealed class SettingsPanel : SliderPopup
 {
     const float Inset = 14, Nav = 168, NavRow = 40, Head = 58, Right = 456;
-    const int Rows = 7;
+    const int Rows = 8;
     static readonly Vector2 Sizes = new(3 * Inset + Nav + Right, Head + Rows * SettingsRow.Height + Inset);
 
     readonly List<SettingsRow> rows = [];

@@ -61,6 +61,8 @@ static class Guard
         }
         catch (ArgumentException) { } // бар закрылся раньше, чем мы встали
         if (Win32.FindWindowW(Window.ClassName, BarHost.Title) != 0) return; // уже работает новый бар, у него свой сторож
+        Settings.Load(); // пока ждали, яркость могли поменять
+        Sys.Dimmer.Reset();
         if (!Taskbar.Hidden) return; // бар вышел сам и всё вернул
         Peek.Reset();
         Taskbar.Restore();

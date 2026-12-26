@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace WindowsBar.Sys;
 
-/// <summary>Яркость внешнего монитора по DDC/CI. Один запрос идёт около 65 мс, поэтому промежуточные значения пропускаем.</summary>
+/// <summary>Яркость внешнего монитора по DDC/CI, а если он команду не выполняет - через Dimmer. Один запрос идёт около 65 мс, поэтому промежуточные значения пропускаем.</summary>
 sealed class Brightness(nint monitor)
 {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 1)]
@@ -14,15 +14,19 @@ sealed class Brightness(nint monitor)
     [DllImport("dxva2.dll")] static extern bool GetMonitorBrightness(nint h, out int min, out int now, out int max);
     [DllImport("dxva2.dll")] static extern bool SetMonitorBrightness(nint h, int value);
 
+    const int AnswerMs = 300;
     readonly object gate = new();
     int wanted = -1;
     bool busy;
+    bool? obeys; // null - ещё не проверяли
 
     /// <summary>Проценты, null - монитор яркость не отдаёт.</summary>
     public Task<int?> Read() => Task.Run(() =>
     {
+        if (Dimmer.Level(monitor) is { } level) return level;
         int? result = null;
         Each((h, min, now, max) => result ??= 100 * (now - min) / (max - min));
+        if (result == null && Dimmer.Set(monitor, 100)) return 100; // DDC/CI нет совсем
         return result;
     });
 
@@ -44,7 +48,17 @@ sealed class Brightness(nint monitor)
                     if (wanted < 0) { busy = false; return; }
                     (next, wanted) = (wanted, -1);
                 }
-                Each((h, min, _, max) => SetMonitorBrightness(h, min + next * (max - min) / 100));
+                if (obeys == false || Dimmer.Level(monitor) != null) { Dimmer.Set(monitor, next); continue; }
+                Each((h, min, now, max) =>
+                {
+                    var value = min + next * (max - min) / 100;
+                    SetMonitorBrightness(h, value);
+                    if (obeys != null || Math.Abs(value - now) < 3) return;
+                    Thread.Sleep(AnswerMs);
+                    // Некоторые отвечают «принято» и ничего не делают.
+                    if (GetMonitorBrightness(h, out _, out var after, out _)) obeys = after != now;
+                });
+                if (obeys == false) Dimmer.Set(monitor, next);
             }
         });
     }

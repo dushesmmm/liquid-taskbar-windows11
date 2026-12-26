@@ -78,6 +78,7 @@ static class SettingsPages
         p.Link(T("Город"), S.WeatherPlace ?? T("Не выбран"), Next, () => PlacePanel.Open(p.Bar, null));
         p.Toggle(T("Лимит Claude"), "", () => S.ShowTokens, () => Rebuild(() => S.ShowTokens = !S.ShowTokens));
         p.Toggle(T("Процессор и память"), "", () => S.ShowLoad, () => Rebuild(() => S.ShowLoad = !S.ShowLoad));
+        p.Toggle(T("Видеокарта"), "", () => S.ShowGpu, () => Rebuild(() => S.ShowGpu = !S.ShowGpu));
     }
 
     static void Clock(SettingsPanel p)

@@ -54,13 +54,10 @@ sealed partial class BarWindow : GlassWindow
             Add("music", track, visualizer);
         }
         appGroup = Add("apps");
-        if (show.ShowLoad)
-        {
-            loads.Add(new("\uE950", () => services.Load.Cpu, theme, Scale));
-            loads.Add(new("\uEEA0", () => services.Load.Memory, theme, Scale));
-            loads.ForEach(l => l.Update());
-            Add("load", [.. loads]);
-        }
+        if (show.ShowLoad) loads.AddRange([new("\uE950", () => services.Load.Cpu, theme, Scale), new("\uEEA0", () => services.Load.Memory, theme, Scale)]);
+        if (show.ShowGpu) loads.Add(new("\uF211", () => services.Load.Gpu, theme, Scale));
+        UpdateLoad();
+        if (loads.Count > 0) Add("load", [.. loads]);
         if (show.ShowTokens)
         {
             claude = new(services, theme, Scale);

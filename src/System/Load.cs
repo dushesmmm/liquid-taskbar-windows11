@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace WindowsBar.Sys;
 
-/// <summary>Загрузка процессора и памяти в процентах.</summary>
+/// <summary>Загрузка процессора, памяти и видеокарты в процентах.</summary>
 sealed class Load
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -11,15 +11,18 @@ sealed class Load
     [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MemoryStatus m);
 
+    readonly Gpu gpu = new();
     long lastIdle, lastTotal;
 
     public int Cpu { get; private set; }
     public int Memory { get; private set; }
+    public int Gpu => gpu.Percent;
 
     public Load() => Update();
 
     public void Update()
     {
+        if (Settings.Current.ShowGpu) gpu.Update();
         if (GetSystemTimes(out var idle, out var kernel, out var user))
         {
             var total = kernel + user; // kernel уже включает простой

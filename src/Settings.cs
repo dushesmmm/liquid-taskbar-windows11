@@ -26,6 +26,9 @@ sealed class Settings
     /// <summary>100 - чистое стекло, 0 - почти сплошное.</summary>
     public int GlassClear { get; set; } = 100;
     public bool ShowLoad { get; set; }
+    public bool ShowGpu { get; set; }
+    /// <summary>Мониторы, которые бар затемняет сам, и сколько процентов стоит. См. Dimmer.</summary>
+    public Dictionary<string, int>? Dim { get; set; }
     /// <summary>Порядок блоков слева направо, null - обычный.</summary>
     public List<string>? Blocks { get; set; }
     /// <summary>Значки программ прозрачные, без цвета.</summary>

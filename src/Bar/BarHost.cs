@@ -44,7 +44,7 @@ sealed partial class BarHost : Window
         services.Apps.Changed += () => { PrepareDive(); bars.ForEach(b => b.SyncApps()); PreviewPopup.Refresh(); TaskView.Refresh(); };
         services.Apps.Refresh();
         Icons.Prepare(services.Apps.Entries.Select(e => e.Pin), Theme.Current, Screen.ForBar()[0].Scale * BarWindow.Zoom);
-        Rebuild();
+        Rebuild(); Dimmer.Apply();
         SyncTaskbar();
         Win32.SetTimer(Hwnd, TickTimer, 1000, 0); TickClock();
         KeysChanged(); ListenUpdates();
@@ -184,7 +184,7 @@ sealed partial class BarHost : Window
             services.Volume.Reconnect();
             services.Limits.Refresh();
             bars.ForEach(b => b.UpdateClaude());
-            if (Settings.Current.ShowLoad)
+            if (Settings.Current.ShowLoad || Settings.Current.ShowGpu)
             {
                 services.Load.Update();
                 bars.ForEach(b => b.UpdateLoad());
@@ -205,7 +205,7 @@ sealed partial class BarHost : Window
                 return 0;
             case 0x113 when w == RebuildTimer:
                 Win32.KillTimer(Hwnd, RebuildTimer);
-                if (Shape() != shape) Rebuild(); // Windows шлёт это и по пустякам
+                Dimmer.Apply(); if (Shape() != shape) Rebuild(); // Windows шлёт это и по пустякам
                 return 0;
             case 0x113 when w == VolumeTimer:
                 Win32.KillTimer(Hwnd, VolumeTimer);
@@ -289,7 +289,7 @@ sealed partial class BarHost : Window
     public override void Dispose()
     {
         hooks.ForEach(h => Win32.UnhookWinEvent(h)); Dive.Release();
-        Reserve.Clear();
+        Reserve.Clear(); Dimmer.Reset();
         TrayWindow.Stop();
         services.Tokens.Dispose();
         services.Weather.Dispose();

@@ -244,6 +244,7 @@ sealed class QuickPanel : SliderPopup
     public override void Dispose()
     {
         if (open == this) open = null;
+        Settings.Current.Save(); // яркость затемнённых мониторов
         base.Dispose();
     }
 }

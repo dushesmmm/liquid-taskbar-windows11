@@ -30,6 +30,7 @@
 Погода = Weather
 Лимит Claude = Claude usage
 Процессор и память = CPU and memory
+Видеокарта = Graphics card
 На всех мониторах = Show on all monitors
 Окна ныряют в стекло = Windows dive into glass
 Alt+Tab через бар = Replace Alt+Tab
