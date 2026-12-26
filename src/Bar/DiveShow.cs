@@ -15,7 +15,7 @@ sealed class DiveShow : GlassWindow
     readonly IslandGroup group;
     readonly BarItem item;
     readonly DivePath path;
-    readonly Rect screen;
+    readonly Rect screen, seat; // seat - где окно встанет
     readonly DwmThumbnail picture, sunk;
     readonly ContainerVisual? glass;
     readonly ContainerVisual whole; // копия под стеклом
@@ -38,6 +38,7 @@ sealed class DiveShow : GlassWindow
     {
         (Target, this.bar, this.group, this.item, Down, this.screen, this.sunk) = (window, bar, group, item, down, screen, sunk);
         var island = bar.PlaceOf(group);
+        seat = from;
         path = new(from, island, bar.CenterOf(group, item), island.Top + island.Height / 2f);
         full = new(from.Width, from.Height);
         var c = Gfx.Compositor;
@@ -155,6 +156,10 @@ sealed class DiveShow : GlassWindow
             v.Size = new(screen.Width, screen.Height);
             v.Offset = new(at, 0);
             v.Brush = Gfx.Compositor.CreateSurfaceBrush(frozen);
+            // Снимок чёрный там, где слой прозрачный. Оставляем только само окно, иначе на миг чернеет весь рабочий стол.
+            var shape = Island.Rounded(full, seat.Width >= screen.Width ? 0 : 8 * bar.Screen.Scale);
+            shape.Offset = new(seat.Left - screen.Left, seat.Top - screen.Top);
+            v.Clip = Gfx.Compositor.CreateGeometricClip(shape);
             return v;
         }
     }

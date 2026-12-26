@@ -52,6 +52,7 @@ static class SettingsPages
         p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
         p.Choice(T("Плашка"), [T("Обычная"), T("Обложка"), T("Строка"), T("Часы")], (int)S.WallPlate, i => Change(() => S.WallPlate = (WallPlate)i));
         p.Choice(T("Под песней"), [T("Столбики"), T("Время"), T("Дорожка"), T("Ничего")], (int)S.WallTrack, i => Change(() => S.WallTrack = (WallTrack)i));
+        p.Choice(T("Движение"), [T("Плавное"), T("Экономное"), T("Без движения")], (int)S.WallMotion, i => Change(() => S.WallMotion = (WallMotion)i));
 
         void Change(Action change)
         {

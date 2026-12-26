@@ -42,6 +42,7 @@ sealed class Settings
     public Wallpaper.WallScene WallScene { get; set; }
     public Wallpaper.WallGlass WallGlass { get; set; }
     public Wallpaper.WallPlate WallPlate { get; set; }
+    public Wallpaper.WallMotion WallMotion { get; set; }
     public Wallpaper.WallTrack WallTrack { get; set; } = WindowsBar.Wallpaper.WallTrack.Time;
     public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
     public bool ShowWeather { get; set; } = true;

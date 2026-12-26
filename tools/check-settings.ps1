@@ -54,7 +54,7 @@ try {
   Row 0 610; "СВЕТЛАЯ ТЕМА: $((Saved).Theme)"; Shot; Key 0x26 8; Key 0x25; "СТРЕЛКА ВЛЕВО, тёмная: $((Saved).Theme)"; Wait-Ui 500
   $r = New-Object N+Box; $way = @(); Send (Panel) 0x201 1 100 158; Send (Panel) 0x202 0 100 158
   foreach ($k in 1..14) { [void][N]::GetWindowRect((Panel), [ref]$r); $way += "$($r.L),$($r.T)"; Wait-Ui 40 }; "ОТЪЕЗД: $($way -join ' ')"
-  Row 1 600; $a = (Saved).WallScene; Row 1 400; Row 1 400; Row 2 500; Row 3 480; Row 4 600; $b = Saved; "ОБОИ: фон $a, назад по кругу $($b.WallScene), стекло $($b.WallGlass), плашка $($b.WallPlate), под песней $($b.WallTrack), включены = $($b.Wallpaper)"; Shot
+  Row 1 600; $a = (Saved).WallScene; Row 1 400; Row 1 400; Row 2 500; Row 3 480; Row 4 600; Row 5 600; $b = Saved; "ДВИЖЕНИЕ: $($b.WallMotion)"; "ОБОИ: фон $a, назад по кругу $($b.WallScene), стекло $($b.WallGlass), плашка $($b.WallPlate), под песней $($b.WallTrack), включены = $($b.Wallpaper)"; Shot
   Page 2; [void][N]::GetWindowRect((Panel), [ref]$r); "ВЕРНУЛОСЬ: $($r.L),$($r.T)"
   Page 2; Shot; Row 6; "НАГРУЗКА: $((Saved).ShowLoad), раздел остался"; Shot; Row 6
   Page 3; Row 0; "СЕКУНДЫ: $((Saved).ClockSeconds)"; Shot

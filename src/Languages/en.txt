@@ -374,3 +374,7 @@ Win+V, буфер обмена = Win+V, clipboard
 Ничего = Nothing
 Искать обложки = Find covers
 Если Spotify не дал: спросит Deezer и iTunes = When Spotify has none: asks Deezer and iTunes
+Движение = Motion
+Плавное = Smooth
+Экономное = Low power
+Без движения = Still

@@ -27,6 +27,7 @@ sealed class Wall : Window
     readonly Spectrum spectrum = new(48);
     // Слабой видеокарте фон считаем мельче и реже: он плавный, разницу почти не видно.
     readonly bool light = Light;
+    readonly WallMotion motion = Settings.Current.WallMotion;
     static bool Light => Settings.Current.LightGlass ?? Gfx.Weak;
     readonly float seed = Random.Shared.Next(1, 40);
     float time = 12, bass, mid, high, round;
@@ -34,7 +35,7 @@ sealed class Wall : Window
     long last;
     bool moving, covered, timed;
     int bare; // секунд ждём обложку
-    static bool leaving;
+    static bool leaving, asked; // asked - встаём заново по просьбе, а не из-за сбоя
 
     [DllImport("user32.dll")] static extern bool IsWindow(nint h);
     [DllImport("user32.dll")] static extern nint SendMessageTimeoutW(nint h, uint m, nint w, nint l, uint flags, uint ms, out nint result);
@@ -67,7 +68,8 @@ sealed class Wall : Window
                 }
             }
             // Падает сразу после старта - не долбим рабочий стол без конца.
-            tries = Environment.TickCount64 - started < 10_000 ? tries + 10 : 0;
+            tries = !asked && Environment.TickCount64 - started < 10_000 ? tries + 10 : 0;
+            asked = false;
             if (!leaving) Thread.Sleep(500);
         }
         return 0;
@@ -99,14 +101,14 @@ sealed class Wall : Window
         var root = c.CreateContainerVisual();
         target.Root = root;
         var screenSize = new Vector2(place.Width, place.Height);
-        canvas = new(place.Width, place.Height, light ? 0.6f : 1);
+        canvas = new(place.Width, place.Height, motion == WallMotion.Calm ? 0.5f : light ? 0.6f : 1);
         var sheet = c.CreateSpriteVisual();
         (sheet.Brush, sheet.Size) = (canvas.Brush, screenSize);
         plate = new(screenSize, unit);
         root.Children.InsertAtTop(sheet);
         root.Children.InsertAtTop(plate.Root);
 
-        pulse = new(() => Win32.PostMessageW(Hwnd, FrameDue, 0, 0), light ? 30 : 48);
+        pulse = new(() => Win32.PostMessageW(Hwnd, FrameDue, 0, 0), motion == WallMotion.Calm ? 20 : light || Still ? 30 : 48);
         player = new(() => Win32.PostMessageW(Hwnd, TrackChanged, 0, 0), CoverPixels);
         Arrange();
         (size, round) = (plate.Size, plate.Round);
@@ -128,7 +130,7 @@ sealed class Wall : Window
             case TrackChanged: Arrange(); break;
             case LookChanged:
                 Settings.Load();
-                if (Light != light) Win32.PostQuitMessage(0); // холст другого размера, проще встать заново
+                if (Light != light || Settings.Current.WallMotion != motion) { asked = true; Win32.PostQuitMessage(0); } // холст другого размера, проще встать заново
                 else Arrange();
                 break;
             case Leave:
@@ -153,6 +155,7 @@ sealed class Wall : Window
         // Длину песни плеер часто говорит позже названия.
         if (player.Length > 0 != timed) Arrange();
         covered = Covered();
+        if (Still && !covered) plate.Step(spectrum.Levels, player.Position, player.Length); // время идёт и без кадров
         if (covered) Rest();
         else Wake();
     }
@@ -175,7 +178,8 @@ sealed class Wall : Window
     void Lay()
     {
         var s = Settings.Current;
-        plate.Show(s.WallPlate, s.WallTrack, player.Track, CoverPixels, palette.Next, player.Length);
+        // Столбикам нужны кадры, без движения вместо них время.
+        plate.Show(s.WallPlate, Still && s.WallTrack == WallTrack.Bars ? WallTrack.Time : s.WallTrack, player.Track, CoverPixels, palette.Next, player.Length);
         plate.Step(spectrum.Levels, player.Position, player.Length);
     }
 
@@ -187,7 +191,8 @@ sealed class Wall : Window
         return (WallScene)((sum & 0xFFFFFF) % (int)WallScene.Auto);
     }
 
-    bool Playing => player.Track is { Playing: true };
+    bool Still => motion == WallMotion.Still;
+    bool Playing => player.Track is { Playing: true } && !Still;
 
     // Кадры нужны, пока играет музыка или что-то ещё не доехало до места.
     bool Busy => Playing || palette.Moving || canvas.Mixing || bass + mid + high > 0.02f || Vector2.Distance(size, plate.Size) > 0.3f;

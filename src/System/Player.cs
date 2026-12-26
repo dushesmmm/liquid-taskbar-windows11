@@ -78,6 +78,8 @@ sealed class Player
         await Update();
     }
 
+    static bool FromSpotify(GlobalSystemMediaTransportControlsSession s) => s.SourceAppUserModelId.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase);
+
     static bool Plays(GlobalSystemMediaTransportControlsSession s) =>
         s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
 
@@ -86,7 +88,7 @@ sealed class Player
         // Spotify, потом кто играет, среди равных - тот, что показывали.
         session = null;
         Track? now = null;
-        foreach (var s in heard.OrderByDescending(s => s.SourceAppUserModelId.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase))
+        foreach (var s in heard.OrderByDescending(FromSpotify)
             .ThenByDescending(Plays).ThenByDescending(s => s.SourceAppUserModelId == track?.Source).ToList())
         {
             var p = await s.TryGetMediaPropertiesAsync();
@@ -95,15 +97,21 @@ sealed class Player
                 session = s;
                 var key = session.SourceAppUserModelId + "\n" + p.Title + "\n" + p.Artist + "\n" + p.AlbumTitle;
                 // Новое название приходит раньше новой обложки, поэтому перечитываем каждый раз. Та же картинка - прежний массив.
-                var cover = await ReadCover(p.Thumbnail);
+                var (cover, file) = await ReadCover(p.Thumbnail);
                 if (key == coverOf && track?.Cover is { } old && (cover == null || cover.AsSpan().SequenceEqual(old))) cover = old;
                 coverOf = key;
                 // Одна обложка на весь альбом: пришла к одной песне - годится остальным.
                 var disc = p.AlbumTitle.Length > 0 ? p.AlbumArtist + "\n" + p.AlbumTitle : "";
-                if (disc != "" && cover != null) { if (discs.Count > 60) discs.Clear(); discs[disc] = cover; }
-                else if (cover == null) cover = discs.GetValueOrDefault(disc);
+                if (disc != "" && cover != null)
+                {
+                    if (discs.Count > 60) discs.Clear();
+                    // Название приходит раньше обложки, и картинка может быть ещё от прошлой песни. На диск кладём, когда устоится.
+                    if (file != null && FromSpotify(session)) Keep(key, disc, file);
+                    discs[disc] = cover;
+                }
+                else if (cover == null && disc != "") cover = discs.GetValueOrDefault(disc) ?? await Kept(disc);
                 if (cover == null && found.TryGetValue(key, out var spare)) cover = spare;
-                else if (cover == null && Settings.Current.FindCovers && session.SourceAppUserModelId.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase))
+                else if (cover == null && Settings.Current.FindCovers && FromSpotify(session))
                     Search(key, p.Title, p.Artist, p.AlbumTitle);
                 now = new(p.Title, p.Artist, Plays(session), cover, session.SourceAppUserModelId);
                 break;
@@ -122,6 +130,23 @@ sealed class Player
 
     readonly Dictionary<string, byte[]> discs = []; // только под gate
 
+    (string Key, byte[] File) latest;
+
+    // Через три секунды песня та же и картинка та же - значит, обложка точно её.
+    async void Keep(string key, string disc, byte[] file)
+    {
+        latest = (key, file);
+        await Task.Delay(3000);
+        if (latest.Key == key && ReferenceEquals(latest.File, file)) CoverStore.Save(disc, file);
+    }
+
+    async Task<byte[]?> Kept(string disc)
+    {
+        if (CoverStore.Load(disc) is not { } file) return null;
+        try { return discs[disc] = await Decode(file) ?? throw new IOException(); }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or IOException) { discs.Remove(disc); return null; }
+    }
+
     async void Search(string key, string title, string artist, string album)
     {
         if (found.Count > 60) found.Clear();
@@ -131,10 +156,7 @@ sealed class Player
             await Task.Delay(700); // Spotify часто отдаёт настоящую чуть позже названия
             if (coverOf != key || track?.Cover != null) { found.TryRemove(key, out _); return; }
             if (await CoverSearch.Find(title, artist, album) is not { } file) return;
-            using var stream = new InMemoryRandomAccessStream();
-            await stream.WriteAsync(file.AsBuffer());
-            stream.Seek(0);
-            found[key] = await Decode(stream);
+            found[key] = await Decode(file);
             Run(Update);
         }
         catch (Exception e)
@@ -190,19 +212,24 @@ sealed class Player
     void OnProperties(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) => Run(Update);
     void OnPlayback(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs e) => Run(Update);
 
-    async Task<byte[]?> ReadCover(IRandomAccessStreamReference? source)
+    async Task<(byte[]? Pixels, byte[]? File)> ReadCover(IRandomAccessStreamReference? source)
     {
-        if (source == null) return null;
+        if (source == null) return default;
         try
         {
             using var stream = await source.OpenReadAsync();
-            return await Decode(stream);
+            var file = new byte[stream.Size];
+            await stream.ReadAsync(file.AsBuffer(), (uint)file.Length, InputStreamOptions.None);
+            return (await Decode(file), file);
         }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or IOException) { return null; } // обложку ещё не отдали
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or IOException) { return default; } // обложку ещё не отдали
     }
 
-    async Task<byte[]?> Decode(IRandomAccessStream stream)
+    async Task<byte[]?> Decode(byte[] file)
     {
+        using var stream = new InMemoryRandomAccessStream();
+        await stream.WriteAsync(file.AsBuffer());
+        stream.Seek(0);
         var decoder = await BitmapDecoder.CreateAsync(stream);
         // У видео картинка широкая: берём квадрат из середины.
         var (w, h) = (decoder.PixelWidth, decoder.PixelHeight);
