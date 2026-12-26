@@ -90,20 +90,33 @@ sealed class Palette
             var near = rich.Where(s => Math.Abs((Part(s) - k + parts * 3 / 2) % parts - parts / 2) <= 1).ToList();
             var sum = near.Aggregate(Vector3.Zero, (a, s) => a + s * Chroma(s));
             var strong = near.Select(Chroma).Order().ElementAt(near.Count * 92 / 100);
-            return (Hue: MathF.Atan2(sum.Z, sum.Y), Light: near.Average(s => s.X), Strong: strong);
+            var own = near.Where(s => Chroma(s) >= strong * 0.8f).Average(s => s.X); // насколько светлая сама краска, без теней и полутонов
+            return (Hue: MathF.Atan2(sum.Z, sum.Y), Light: near.Average(s => s.X), Own: own, Strong: strong);
         });
         // Главный цвет - в середине, его на экране больше всего. Второй и третий уходят в тени и в свет.
         var (centre, shade, light) = (tones[0], tones[0], tones[0]);
         if (tones.Count == 2) { if (tones[1].Light < centre.Light) shade = tones[1]; else light = tones[1]; }
         if (tones.Count == 3) (shade, light) = tones[1].Light < tones[2].Light ? (tones[1], tones[2]) : (tones[2], tones[1]);
         if (dark < 0) dark *= 1 - 0.9f * MathF.Max(0, MathF.Cos(centre.Hue - 0.4f)); // светлый красный - розовый, красное не светлим
-        // Краски на обложке чуть-чуть - и фон сдержанный.
-        var calm = 0.6f + 0.4f * MathF.Min(1, rich.Count / (spots.Count * 0.3f));
-        return Ladder(k =>
+        // Белое, серое и чёрное - тоже цвета обложки. Много белого - блики белые, много чёрного - тени чёрные.
+        var plain = spots.Where(s => Chroma(s) < 0.045f).ToList();
+        var paper = plain.Where(s => s.X > 0.72f).ToList();
+        var white = Share(paper.Count);
+        var black = MathF.Max(white, Share(plain.Count(s => s.X < 0.3f)));
+        var tint = paper.Count == 0 ? Vector2.Zero : new Vector2(paper.Average(s => s.Y), paper.Average(s => s.Z));
+        float Share(int count) => Math.Clamp((count / (float)spots.Count - 0.15f) / 0.2f, 0, 1);
+        // Краски чуть-чуть, а белого и чёрного рядом нет - фон сдержанный.
+        var calm = 0.6f + 0.4f * MathF.Max(MathF.Max(white, black), MathF.Min(1, rich.Count / (spots.Count * 0.3f)));
+        var steps = Ladder(k =>
         {
             var c = k < 2 ? shade : k == 2 ? centre : light;
             return Polar(Math.Clamp(c.Strong * 1.3f, 0.09f, 0.25f) * calm, Shade(c.Hue, k));
-        }, dark);
+        }, dark, Math.Clamp(centre.Own, 0.42f, 0.74f));
+        steps[0] = Vector3.Lerp(steps[0], new(0.12f, steps[0].Y * 0.2f, steps[0].Z * 0.2f), black);
+        // Есть второй цвет посветлее - он остаётся, белым будет только самый верх.
+        if (light == centre) steps[3] = Vector3.Lerp(steps[3], new(0.82f, tint.X, tint.Y), Share(paper.Count - spots.Count / 5));
+        steps[4] = Vector3.Lerp(steps[4], new(0.95f, tint.X, tint.Y), white);
+        return steps;
 
         static int Part(Vector3 lab) => (int)((MathF.Atan2(lab.Z, lab.Y) / MathF.Tau + 1) * parts) % parts;
     }
@@ -117,7 +130,7 @@ sealed class Palette
         if (step <= 2 && swamp > 0) return hue + Math.Clamp(orange - hue, -1, 0) * swamp * (step == 2 ? 0.15f : 0.6f);
         if (step == 2) return hue;
         // Тёплые тени почти не трогаем: синева делает из красного малиновый. Светлый красный без желтизны - розовый.
-        var most = step > 2 ? 0.05f + 0.15f * MathF.Max(0, MathF.Cos(hue - 0.5f)) : 0.13f - 0.10f * MathF.Max(0, MathF.Cos(hue - 0.7f));
+        var most = step > 2 ? 0.05f + 0.06f * MathF.Max(0, MathF.Cos(hue - 0.5f)) : 0.13f - 0.10f * MathF.Max(0, MathF.Cos(hue - 0.7f));
         var away = MathF.IEEERemainder((step < 2 ? blue : yellow) - hue, MathF.Tau);
         return hue + Math.Clamp(away, -most, most) * Math.Abs(step - 2);
     }
@@ -125,13 +138,14 @@ sealed class Palette
     static float Chroma(Vector3 lab) => MathF.Sqrt(lab.Y * lab.Y + lab.Z * lab.Z);
     static Vector2 Polar(float chroma, float hue) => new(chroma * MathF.Cos(hue), chroma * MathF.Sin(hue));
 
-    static Vector3[] Ladder(Func<int, Vector2> colour, float dark = 0 /* 1 - ночь, -1 - день */)
+    static Vector3[] Ladder(Func<int, Vector2> colour, float dark = 0 /* 1 - ночь, -1 - день */, float main = 0 /* яркость главного цвета, 0 - по лесенке */)
     {
         var steps = new Vector3[Count];
         for (var i = 0; i < Count; i++)
         {
             var c = colour(i) * Rich[i];
             var light = Steps[i] + ((dark > 0 ? Night : Day)[i] - Steps[i]) * MathF.Abs(dark);
+            if (main > 0) light = i switch { 1 => MathF.Min(light, main - 0.15f), 2 => main, 3 => MathF.Max(light, main + 0.12f), _ => light };
             // Такого яркого цвета на экране нет - приглушаем, пока не влезет, а оттенок не трогаем.
             for (var k = 0; k < 40 && !Fits(ToRgb(new(light, c.X, c.Y))); k++) c *= 0.96f;
             steps[i] = new(light, c.X, c.Y);
