@@ -49,6 +49,10 @@ sealed class Settings
     public bool WinKey { get; set; } = true;
     /// <summary>Оставить родную панель на экране, бар встанет над ней.</summary>
     public bool NativeTaskbar { get; set; }
+    /// <summary>Бар лежит поверх окон и места не занимает: развёрнутые окна доходят до низа экрана.</summary>
+    public bool OverWindows { get; set; }
+    /// <summary>Окна сворачиваются в стекло бара. Проба, пока выключено.</summary>
+    public bool DiveWindows { get; set; }
     /// <summary>Пробел на картинке в проводнике показывает её крупно.</summary>
     public bool PicturePeek { get; set; } = true;
     /// <summary>Что открывает кнопка «Работа», разбирает `WorkItem`.</summary>

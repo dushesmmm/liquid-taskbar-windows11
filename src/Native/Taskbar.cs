@@ -27,6 +27,9 @@ static class Taskbar
         return list;
     }
 
+    /// <summary>Главная панель, 0 - проводник ещё не запустился.</summary>
+    public static nint MainWindow => All().Find(h => Win32.ClassOf(h) == Main);
+
     public static bool Is(nint hwnd) => Win32.ClassOf(hwnd) is Main or Other;
 
     /// <summary>Проводник уже запустился и показал панель.</summary>
@@ -56,6 +59,7 @@ static class Taskbar
 
     public static void Restore()
     {
+        TaskbarSpace.TakeBack();
         Show();
         try { File.Delete(Record); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Error(e); }

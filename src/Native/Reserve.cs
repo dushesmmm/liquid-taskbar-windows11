@@ -2,10 +2,12 @@ using System.Runtime.InteropServices;
 
 namespace WindowsBar.Native;
 
+[StructLayout(LayoutKind.Sequential)]
+struct AppBar { public int Size; public nint Window; public uint Callback; public int Edge; public Rect Place; public nint Extra; }
+
 /// <summary>Место внизу экрана под бар выше родной панели. Windows сама не пускает туда развёрнутые окна, как и под панель.</summary>
 sealed class Reserve : Window
 {
-    [StructLayout(LayoutKind.Sequential)] struct AppBar { public int Size; public nint Window; public uint Callback; public int Edge; public Rect Place; public nint Extra; }
     [DllImport("shell32.dll")] static extern nint SHAppBarMessage(uint message, ref AppBar data);
     const uint New = 0, Remove = 1, QueryPos = 2, SetPos = 3;
     const int Bottom = 3;

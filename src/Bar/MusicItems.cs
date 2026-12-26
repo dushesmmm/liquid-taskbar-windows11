@@ -29,7 +29,6 @@ sealed class TrackItem : BarItem
         (this.services, this.theme) = (services, theme);
         cover = Gfx.Compositor.CreateSpriteVisual();
         cover.Size = new(Cover);
-        cover.Offset = new(5, (Metrics.Height - Cover) / 2, 0);
         title = new(13, FontWeight.SemiBold, theme.Text, scale, TextWidth);
         artist = new(11, FontWeight.Normal, theme.TextDim, scale);
         icon = Icons.Get(services.Apps.Spotify?.Pin ?? new("Spotify", "spotify:", null, SpotifyExe), theme, scale);
@@ -59,6 +58,8 @@ sealed class TrackItem : BarItem
         note.Root.IsVisible = cover.Brush == null;
         shown = t?.Cover;
         Width = Metrics.Slot;
+        // Без трека значок один на кнопке и стоит по центру.
+        cover.Offset = new(t == null ? (Width - Cover) / 2 : 5, (Metrics.Height - Cover) / 2, 0);
         if (t != null)
         {
             title.Set(t.Title, t.Playing);
@@ -71,6 +72,9 @@ sealed class TrackItem : BarItem
         }
         FitFace();
     }
+
+    /// <summary>Название едет тем же шагом, что и столбики.</summary>
+    public void Step() => title.Step();
 
     public override void Click(MouseButton button, BarWindow bar)
     {
@@ -96,6 +100,7 @@ sealed class VisualizerItem : BarItem
 
     readonly Player player;
     readonly SpriteVisual[] columns = new SpriteVisual[Count];
+    readonly float[] tall = new float[Count];
     float loudest = 0.2f, average;
 
     public VisualizerItem(Player player, Theme theme)
@@ -124,7 +129,7 @@ sealed class VisualizerItem : BarItem
     }
 
     /// <param name="level">Громкость музыки сейчас, 0..1.</param>
-    public void Beat(float level, int ms)
+    public void Beat(float level)
     {
         // Тихий трек тоже должен прыгать во всю высоту.
         loudest = MathF.Max(MathF.Max(level, 0.05f), loudest * 0.997f);
@@ -135,7 +140,11 @@ sealed class VisualizerItem : BarItem
         for (var i = 0; i < Count; i++)
         {
             var sway = 0.65f + 0.35f * MathF.Sin(t * Speed[i] + i * 1.9f);
-            Motion.Grow(columns[i], Low + (1 - Low) * Math.Clamp((0.35f * now + 0.75f * hit) * Weight[i] * sway * 1.25f, 0, 1), 2 * ms);
+            var goal = Low + (1 - Low) * Math.Clamp((0.35f * now + 0.75f * hit) * Weight[i] * sway * 1.25f, 0, 1);
+            // Без анимации DWM: она не кончалась бы никогда и держала перерисовку на частоте монитора.
+            tall[i] += (goal - tall[i]) * 0.6f;
+            columns[i].StopAnimation("Scale.Y");
+            columns[i].Scale = new(1, MathF.Max(Low, tall[i]), 1);
         }
     }
 

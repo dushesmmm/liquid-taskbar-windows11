@@ -1,0 +1,102 @@
+using WindowsBar.Apps;
+using WindowsBar.Graphics;
+using WindowsBar.Native;
+using WindowsBar.Sys;
+
+namespace WindowsBar.Bar;
+
+/// <summary>Что лежит в разделах настроек. Сами строки рисует SettingsPanel.</summary>
+static class SettingsPages
+{
+    const string Site = "https://github.com/dushesmmm/liquid-taskbar-windows11", Out = "\uE8A7", Next = "\uE76C";
+    static Settings S => Settings.Current;
+
+    public static readonly (string Name, string Glyph, Action<SettingsPanel> Fill)[] All =
+    [
+        ("Вид", "\uE790", Look),
+        ("Блоки", "\uF0E2", Blocks),
+        ("Часы", "\uE823", Clock),
+        ("Окна", "\uE7C4", Windows),
+        ("Клавиши", "\uE765", Keys),
+        ("Система", "\uE770", System),
+    ];
+
+    static void Look(SettingsPanel p)
+    {
+        ThemeMode[] modes = [ThemeMode.System, ThemeMode.Dark, ThemeMode.Light];
+        p.Choice(T("Тема"), [T("Как в системе"), T("Тёмная"), T("Светлая")], Array.IndexOf(modes, Theme.Mode), i => Rebuild(() => { S.Theme = modes[i]; Theme.Override = null; }));
+        p.Toggle(T("Стекло"), T("Без него кнопки лежат прямо на обоях"), () => S.ShowGlass, () => Rebuild(() => S.ShowGlass = !S.ShowGlass));
+        p.Toggle(T("Прозрачные значки"), "", () => S.GlassIcons, () => Rebuild(() => S.GlassIcons = !S.GlassIcons));
+        var height = p.Slide(T("Высота бара"), " px", Settings.MinHeight, Settings.MaxHeight, S.BarHeight, 1, v => { S.BarHeight = v; BarHost.Resized(); });
+        var bottom = p.Slide(Native.Taskbar.Replaced ? T("Отступ сверху и снизу") : T("Отступ от низа экрана"), " px", 0, Settings.MaxBottom, S.BarBottom, 1, v => { S.BarBottom = v; BarHost.Resized(); });
+        var clear = p.Slide(T("Прозрачность стекла"), "%", 0, 100, S.GlassClear, 5, v => { S.GlassClear = v; p.Retint(); BarHost.Retint(); });
+        p.Link(T("Вернуть обычный размер"), "", "\uE7A7", () =>
+        {
+            var usual = new Settings();
+            height.Set(usual.BarHeight);
+            bottom.Set(usual.BarBottom);
+            clear.Set(usual.GlassClear);
+            S.Save();
+        });
+    }
+
+    static void Blocks(SettingsPanel p)
+    {
+        p.Toggle(T("Музыка"), T("Обложка, трек и столбики"), () => S.ShowMusic, () => Rebuild(() => S.ShowMusic = !S.ShowMusic));
+        p.Toggle(T("Прозрачная обложка"), "", () => S.GlassCover, () => { S.GlassCover = !S.GlassCover; S.Save(); BarHost.MusicChanged(); });
+        p.Toggle(T("Погода"), "", () => Weather.Enabled, () =>
+        {
+            if (S.WeatherLatitude == null) { PlacePanel.Open(p.Bar, null); return; } // сначала узнаем, где
+            Rebuild(() => S.ShowWeather = !S.ShowWeather);
+            if (S.ShowWeather) p.Bar.Services.Weather.Refresh();
+        });
+        p.Link(T("Город"), S.WeatherPlace ?? T("Не выбран"), Next, () => PlacePanel.Open(p.Bar, null));
+        p.Toggle(T("Лимит Claude"), "", () => S.ShowTokens, () => Rebuild(() => S.ShowTokens = !S.ShowTokens));
+        p.Toggle(T("Процессор и память"), "", () => S.ShowLoad, () => Rebuild(() => S.ShowLoad = !S.ShowLoad));
+    }
+
+    static void Clock(SettingsPanel p)
+    {
+        p.Toggle(T("Секунды"), "", () => S.ClockSeconds, () => Change(() => S.ClockSeconds = !S.ClockSeconds));
+        p.Toggle(T("День недели"), "", () => S.ClockWeekday, () => Change(() => S.ClockWeekday = !S.ClockWeekday));
+        p.Toggle(T("Дата"), "", () => S.ClockDate, () => Change(() => S.ClockDate = !S.ClockDate));
+        p.Link(T("Настройки времени"), "", Out, () => Shell.Open("ms-settings:dateandtime"));
+
+        static void Change(Action change) { change(); S.Save(); BarHost.ClockChanged(); }
+    }
+
+    static void Windows(SettingsPanel p)
+    {
+        p.Toggle(T("Окна ныряют в стекло"), T("Сворачиваются в бар и всплывают обратно"), () => S.DiveWindows, () => { S.DiveWindows = !S.DiveWindows; S.Save(); BarHost.DiveChanged(); });
+        p.Toggle(T("На всех мониторах"), "", () => Screen.UseAll, () => Rebuild(() => { S.AllScreens = !Screen.UseAll; Screen.Override = null; }));
+        if (!Program.CanReplace) return;
+        p.Toggle(T("Поверх окон"), T("Развёрнутые окна доходят до низа экрана"), () => S.OverWindows, () => { S.OverWindows = !S.OverWindows; S.Save(); BarHost.SpaceChanged(); });
+        p.Toggle(T("Родная панель задач"), T("Бар встанет над ней"), () => S.NativeTaskbar, () => { S.NativeTaskbar = !S.NativeTaskbar; S.Save(); BarHost.TaskbarChanged(); });
+    }
+
+    static void Keys(SettingsPanel p)
+    {
+        p.Toggle(T("Alt+Tab через бар"), "", () => S.AltTab, () => Change(() => S.AltTab = !S.AltTab));
+        p.Toggle(T("Win+Tab через бар"), "", () => S.WinTab, () => Change(() => S.WinTab = !S.WinTab));
+        p.Toggle(T("Win+V через бар"), "", () => S.WinV, () => Change(() => S.WinV = !S.WinV));
+        p.Toggle(T("Картинки по пробелу"), T("В проводнике"), () => S.PicturePeek, () => Change(() => S.PicturePeek = !S.PicturePeek));
+        if (Program.CanReplace) p.Toggle(T("Win открывает этот «Пуск»"), "", () => S.WinKey, () => Change(() => S.WinKey = !S.WinKey));
+
+        static void Change(Action change) { change(); S.Save(); BarHost.KeysChanged(); }
+    }
+
+    static void System(SettingsPanel p)
+    {
+        p.Toggle(T("Запускать вместе с Windows"), "", () => Autostart.On, () => Autostart.On = !Autostart.On);
+        var all = Lang.All;
+        p.Choice(T("Язык"), [.. all.Select(l => l.Name)], all.FindIndex(l => l.Code == Lang.Code), i => Rebuild(() => S.Language = all[i].Code));
+        p.Link(T("О программе"), T("Версия {0}", typeof(SettingsPages).Assembly.GetName().Version!.ToString(3)), Out, () => Shell.Open(Site));
+    }
+
+    static void Rebuild(Action change)
+    {
+        change();
+        S.Save();
+        BarHost.RequestRebuild();
+    }
+}

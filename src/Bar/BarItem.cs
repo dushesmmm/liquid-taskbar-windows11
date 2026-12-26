@@ -52,6 +52,14 @@ abstract class BarItem
         Motion.Scale(Face, down ? 0.9f : over ? Grow : 1);
     }
 
+    /// <summary>Сжаться и отпружинить: в значок что-то упало.</summary>
+    public void Pulse()
+    {
+        Face.StopAnimation("Scale");
+        Face.Scale = new(0.85f, 0.85f, 1);
+        Motion.Scale(Face, over ? Grow : 1);
+    }
+
     public virtual void Click(MouseButton button, BarWindow bar)
     {
         if (button == MouseButton.Right) BarMenu.Show(bar, this);

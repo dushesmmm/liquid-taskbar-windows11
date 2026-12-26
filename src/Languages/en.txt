@@ -31,10 +31,12 @@
 Лимит Claude = Claude usage
 Процессор и память = CPU and memory
 На всех мониторах = Show on all monitors
+Окна ныряют в стекло = Windows dive into glass
 Alt+Tab через бар = Replace Alt+Tab
 Win+Tab через бар = Replace Win+Tab
 Win+V через бар = Replace Win+V
 Картинки по пробелу = Preview pictures with Space
+Поверх окон = Float over windows
 Родная панель задач = Windows taskbar
 Win открывает этот «Пуск» = Win key opens this Start
 Запускать вместе с Windows = Start with Windows
@@ -322,3 +324,22 @@ Win+V, буфер обмена = Win+V, clipboard
 Установить = Install
 Попробовать 15 минут = Try for 15 minutes
 Прав администратора не нужно. При выходе из бара родная панель возвращается. = No admin rights needed. Quit the bar and the Windows taskbar comes back.
+
+# Settings
+Вид = Look
+Блоки = Blocks
+Окна = Windows
+Система = System
+Настройки = Settings
+Тема = Theme
+Как в системе = System
+Без него кнопки лежат прямо на обоях = Off: buttons sit right on the wallpaper
+Вернуть обычный размер = Back to the usual size
+Обложка, трек и столбики = Cover, track and level bars
+Не выбран = Not set
+Сворачиваются в бар и всплывают обратно = They minimize into the bar and float back up
+Развёрнутые окна доходят до низа экрана = Maximized windows reach the bottom of the screen
+Бар встанет над ней = The bar will sit above it
+В проводнике = In File Explorer
+Версия {0} = Version {0}
+Диспетчер задач = Task Manager

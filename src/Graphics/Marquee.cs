@@ -4,7 +4,7 @@ using Windows.UI.Composition;
 
 namespace WindowsBar.Graphics;
 
-/// <summary>Строка постоянной ширины. Что не влезло, едет по кругу, движение считает DWM.</summary>
+/// <summary>Строка постоянной ширины. Что не влезло, едет по кругу. Двигаем сами общим шагом с музыкой: бесконечная анимация заставляла DWM перерисовывать стекло с частотой монитора.</summary>
 sealed class Marquee
 {
     const float Space = 28, Speed = 28; // точек между повторами и точек в секунду
@@ -13,15 +13,16 @@ sealed class Marquee
     readonly TextVisual text;
     readonly SpriteVisual copy = Gfx.Compositor.CreateSpriteVisual();
     readonly ContainerVisual belt = Gfx.Compositor.CreateContainerVisual();
-    readonly float width;
+    readonly float width, scale;
     string shown = "";
     bool running;
+    long started;
 
     public ContainerVisual Root { get; } = Gfx.Compositor.CreateContainerVisual();
 
     public Marquee(float size, FontWeight weight, Windows.UI.Color color, float scale, float width)
     {
-        this.width = width;
+        (this.width, this.scale) = (width, scale);
         text = new(size, weight, color, scale);
         belt.Children.InsertAtTop(text.Root);
         belt.Children.InsertAtTop(copy);
@@ -45,18 +46,17 @@ sealed class Marquee
         copy.IsVisible = run;
         if (run == running && !changed) return;
         running = run;
-        belt.StopAnimation("Offset.X");
         belt.Offset = Vector3.Zero;
-        if (!run) return;
+        started = Environment.TickCount64;
+    }
+
+    /// <summary>Подвинуть на место, где строка должна быть сейчас.</summary>
+    public void Step()
+    {
+        if (!running) return;
         var way = text.Size.X + Space;
-        var time = Rest + way / Speed;
-        var a = Gfx.Compositor.CreateScalarKeyFrameAnimation();
-        var line = Gfx.Compositor.CreateLinearEasingFunction();
-        a.InsertKeyFrame(0, 0);
-        a.InsertKeyFrame(Rest / time, 0, line);
-        a.InsertKeyFrame(1, -way, line);
-        a.Duration = TimeSpan.FromSeconds(time);
-        a.IterationBehavior = AnimationIterationBehavior.Forever;
-        belt.StartAnimation("Offset.X", a);
+        var t = (Environment.TickCount64 - started) / 1000f % (Rest + way / Speed);
+        // На целый пиксель: буквы не мылятся.
+        belt.Offset = new(-MathF.Round(MathF.Max(0, t - Rest) * Speed * scale) / scale, 0, 0);
     }
 }

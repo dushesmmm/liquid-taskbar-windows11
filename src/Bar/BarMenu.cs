@@ -10,64 +10,18 @@ static class BarMenu
 {
     const int MaxWindows = 8;
 
-    public static void Show(BarWindow bar, BarItem? from = null)
-    {
-        var s = Settings.Current;
-        bar.OpenMenu(
-        [
-            .. TrialDialog.MinutesLeft is not { } left ? [] : new MenuItem[] { new(T("Оставить бар (проба, ещё {0} мин)", left), TrialDialog.Keep), MenuItem.Line },
-            Mode(ThemeMode.System, T("Тема как в системе")),
-            Mode(ThemeMode.Dark, T("Тёмная")),
-            Mode(ThemeMode.Light, T("Светлая")),
-            MenuItem.Line,
-            new(T("Размер и прозрачность"), () => LookPopup.Open(bar, from)),
-            new(T("Стекло"), () => Change(() => s.ShowGlass = !s.ShowGlass), s.ShowGlass),
-            new(T("Прозрачные значки"), () => Change(() => s.GlassIcons = !s.GlassIcons), s.GlassIcons),
-            new(T("Музыка"), () => Change(() => s.ShowMusic = !s.ShowMusic), s.ShowMusic),
-            new(T("Погода"), () =>
-            {
-                if (s.WeatherLatitude == null) { PlacePanel.Open(bar, from); return; } // сначала узнаем, где
-                Change(() => s.ShowWeather = !s.ShowWeather);
-                if (s.ShowWeather) bar.Services.Weather.Refresh();
-            }, Weather.Enabled),
-            new(T("Лимит Claude"), () => Change(() => s.ShowTokens = !s.ShowTokens), s.ShowTokens),
-            new(T("Процессор и память"), () => Change(() => s.ShowLoad = !s.ShowLoad), s.ShowLoad),
-            new(T("На всех мониторах"), () => Change(() => { s.AllScreens = !Screen.UseAll; Screen.Override = null; }), Screen.UseAll),
-            MenuItem.Line,
-            new(T("Alt+Tab через бар"), () => Keys(() => s.AltTab = !s.AltTab), s.AltTab),
-            new(T("Win+Tab через бар"), () => Keys(() => s.WinTab = !s.WinTab), s.WinTab),
-            new(T("Win+V через бар"), () => Keys(() => s.WinV = !s.WinV), s.WinV),
-            new(T("Картинки по пробелу"), () => Keys(() => s.PicturePeek = !s.PicturePeek), s.PicturePeek),
-            MenuItem.Line,
-            .. !Program.CanReplace ? [] : new MenuItem[]
-            {
-                new(T("Родная панель задач"), () => { s.NativeTaskbar = !s.NativeTaskbar; s.Save(); BarHost.TaskbarChanged(); }, s.NativeTaskbar),
-                new(T("Win открывает этот «Пуск»"), () => Keys(() => s.WinKey = !s.WinKey), s.WinKey),
-            },
-            new(T("Запускать вместе с Windows"), () => Autostart.On = !Autostart.On, Autostart.On),
-            new(T("Язык"), () => Languages(bar, from)),
-            MenuItem.Line,
-            new(T("О программе"), () => Shell.Open("https://github.com/dushesmmm/liquid-taskbar-windows11")),
-            new(T("Выйти"), () => Win32.PostQuitMessage(0)),
-        ], from);
-
-        static void Keys(Action change)
-        {
-            change();
-            Settings.Current.Save();
-            BarHost.KeysChanged();
-        }
-
-        MenuItem Mode(ThemeMode mode, string text) =>
-            new(text, () => Change(() => { s.Theme = mode; Theme.Override = null; }), Theme.Mode == mode);
-    }
-
-    static void Languages(BarWindow bar, BarItem? from) => bar.OpenMenu(Lang.All.Select(l =>
-        new MenuItem(l.Name, () => Change(() => Settings.Current.Language = l.Code), Lang.Code == l.Code)).ToList(), from);
+    public static void Show(BarWindow bar, BarItem? from = null) => bar.OpenMenu(
+    [
+        .. TrialDialog.MinutesLeft is not { } left ? [] : new MenuItem[] { new(T("Оставить бар (проба, ещё {0} мин)", left), TrialDialog.Keep), MenuItem.Line },
+        new(T("Настройки бара"), () => SettingsPanel.Open(bar)),
+        new(T("Диспетчер задач"), TaskManager.Open),
+        MenuItem.Line,
+        new(T("Выйти"), () => Win32.PostQuitMessage(0)),
+    ], from);
 
     /// <summary>Свои пункты кнопки, последним - настройки всего бара.</summary>
     public static void ShowWith(BarItem item, BarWindow bar, params MenuItem[] own) =>
-        bar.OpenMenu([.. own, MenuItem.Line, new(T("Настройки бара"), () => Show(bar, item))], item);
+        bar.OpenMenu([.. own, MenuItem.Line, new(T("Настройки бара"), () => SettingsPanel.Open(bar))], item);
 
     public static void ShowForClock(BarItem item, BarWindow bar)
     {
@@ -85,13 +39,6 @@ static class BarMenu
             Settings.Current.Save();
             BarHost.ClockChanged();
         }
-    }
-
-    static void Change(Action change)
-    {
-        change();
-        Settings.Current.Save();
-        BarHost.RequestRebuild();
     }
 
     /// <summary>Несколько окон, а живых картинок нет: выбираем по названию.</summary>

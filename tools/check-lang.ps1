@@ -56,7 +56,7 @@ try {
   Click $mouse ($i[$n - 2] + 24) 67; $q = Popup 'быстрые настройки'; Click $q 344 369 0x204; Shot 'Работа'; $q = Popup 'быстрые настройки'; if ($q -ne 0) { Post $q 0x100 0x1B; Start-Sleep -Milliseconds 300 }
   Click $mouse ($i[0] + 26) 67; Shot 'пуск' -Keep; foreach ($c in 'display'.ToCharArray()) { Post (Popup 'пуск') 0x102 ([int]$c) }; Start-Sleep -Milliseconds 700; Shot 'пуск'
   Post $core 0x312 11; Start-Sleep -Milliseconds 900; Shot 'Буфер обмена'
-  Click $mouse ($i[0] + 26) 67 0x204; $m = Popup 'меню'; foreach ($k in 1..4) { Post $m 0x100 0x28 }; Post $m 0x100 0x0D; Start-Sleep -Milliseconds 500; Shot 'вид'
+  Click $mouse ($i[0] + 26) 67 0x204; $m = Popup 'меню'; Post $m 0x100 0x28; Post $m 0x100 0x0D; Start-Sleep -Milliseconds 500; foreach ($k in 1..6) { Shot 'настройки' -Keep; Post (Popup 'настройки') 0x100 0x09; Start-Sleep -Milliseconds 300 }; Post (Popup 'настройки') 0x100 0x1B
   "бар жив: $(-not $bar.HasExited)"
 }
 finally { & $exe --quit; if (-not $bar.WaitForExit(4000)) { $bar.Kill() }; $back.Close() }

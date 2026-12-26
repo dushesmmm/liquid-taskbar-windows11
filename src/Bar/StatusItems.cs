@@ -158,7 +158,7 @@ sealed class LoadItem(string icon, Func<int> value, Theme theme, float scale) : 
 
     public override void Click(MouseButton button, BarWindow bar)
     {
-        if (button == MouseButton.Left) Shell.Open("taskmgr.exe");
+        if (button == MouseButton.Left) Apps.TaskManager.Open();
         else base.Click(button, bar);
     }
 }

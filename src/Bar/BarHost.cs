@@ -14,7 +14,7 @@ sealed partial class BarHost : Window
     const uint RebuildMessage = 0x8002, CheckMessage = 0x8003, SyncMessage = 0x8004, VolumeMessage = 0x8005, NetworkMessage = 0x8006,
         MusicMessage = 0x8007, WeatherMessage = 0x8008, AppsMessage = 0x8009, ResizeMessage = 0x800A, KeyMessage = 0x800B, TrayMessage = 0x800C;
     const nint TickTimer = 1, RebuildTimer = 2, VolumeTimer = 3, BeatTimer = 4, SecondTimer = 5, IconTimer = 6;
-    const int BeatMs = 33;
+    const int BeatMs = 31; // два шага системного таймера, ровно 32 кадра в секунду
 
     static BarHost? current;
     readonly List<BarWindow> bars = [];
@@ -41,13 +41,12 @@ sealed partial class BarHost : Window
             new Weather(() => Win32.PostMessageW(hwnd, WeatherMessage, 0, 0)), new Search.Engine(), new Traffic());
         services.Search.Refresh(() => Win32.PostMessageW(hwnd, AppsMessage, 0, 0));
         services.Limits.Refresh();
-        services.Apps.Changed += () => { bars.ForEach(b => b.SyncApps()); PreviewPopup.Refresh(); TaskView.Refresh(); };
+        services.Apps.Changed += () => { PrepareDive(); bars.ForEach(b => b.SyncApps()); PreviewPopup.Refresh(); TaskView.Refresh(); };
         services.Apps.Refresh();
         Icons.Prepare(services.Apps.Entries.Select(e => e.Pin), Theme.Current, Screen.ForBar()[0].Scale * BarWindow.Zoom);
         Rebuild();
         SyncTaskbar();
-        Win32.SetTimer(Hwnd, TickTimer, 1000, 0);
-        TickClock();
+        Win32.SetTimer(Hwnd, TickTimer, 1000, 0); TickClock();
         KeysChanged();
         if (Program.ShowTray) TrayWindow.Start(() => Win32.PostMessageW(hwnd, TrayMessage, 0, 0));
         onWindow = OnWindowEvent;
@@ -77,14 +76,14 @@ sealed partial class BarHost : Window
     }
 
     /// <summary>Островки сейчас растут: цикл сообщений должен идти покадрово.</summary>
-    public bool Animating => bars.Exists(b => b.Moving);
+    public bool Animating => Dive.Running || bars.Exists(b => b.Moving);
 
     public void Step()
     {
         var now = Stopwatch.GetTimestamp();
         var dt = lastFrame == 0 ? 1 / 144f : (float)Stopwatch.GetElapsedTime(lastFrame, now).TotalSeconds;
         lastFrame = now;
-        bars.ForEach(b => b.Step(dt));
+        bars.ForEach(b => b.Step(dt)); Dive.Step(dt);
         if (!Animating) lastFrame = 0;
     }
 
@@ -98,22 +97,21 @@ sealed partial class BarHost : Window
 
     void Rebuild()
     {
-        GlassPopup.CloseCurrent();
-        VolumeToast.Drop();
-        Motion.Refresh();
+        var open = SettingsPanel.Keep();
+        Dive.Stop(); VolumeToast.Drop(); Motion.Refresh();
         bars.ForEach(b => b.Dispose());
         bars.Clear();
         shape = Shape();
         foreach (var s in Screen.ForBar()) bars.Add(new BarWindow(s, services, live: false));
         CheckFullscreen();
         SyncReserve();
+        open?.Renew(bars.Find(b => b.Screen.Handle == open.Bar.Screen.Handle) ?? bars[0]);
     }
 
     // Новый бар встаёт поверх старого, и только потом старый уходит: так ничего не мигает.
     void Resize()
     {
-        var old = bars.ToList();
-        bars.Clear();
+        Dive.Stop(); var old = bars.ToList(); bars.Clear();
         foreach (var s in Screen.ForBar()) bars.Add(new BarWindow(s, services, live: true));
         CheckFullscreen();
         Gfx.Commit();
@@ -126,6 +124,7 @@ sealed partial class BarHost : Window
     {
         if (obj != 0 || child != 0 || hwnd == 0) return; // курсор, каретка, элементы внутри окна
         if (ev == 0x8002 && Taskbar.Replaced && Taskbar.Is(hwnd)) SyncTaskbar(); // проводник показал панель снова
+        if (ev == 0x16) Dive.Minimized(hwnd);
         if (ev == 3)
         {
             services.Apps.Touch(hwnd);
@@ -135,6 +134,7 @@ sealed partial class BarHost : Window
         if (ev == 0x800B)
         {
             if (!Win32.GetWindowRect(hwnd, out var r)) return;
+            Dive.Moved(hwnd, r);
             var stale = false;
             foreach (var b in bars) stale |= b.WindowMoved(hwnd, r);
             Gfx.Commit();
@@ -215,7 +215,7 @@ sealed partial class BarHost : Window
                 return 0;
             case 0x113 when w == BeatTimer:
                 var level = meter.Level(services.Player.Track?.FromSpotify == true);
-                bars.ForEach(b => b.Beat(level, BeatMs));
+                bars.ForEach(b => b.Beat(level));
                 return 0;
             case AppsMessage:
                 if (Settings.Current.StartPins == null && services.Search.StartPins is { Count: > 0 } pins)
@@ -288,7 +288,7 @@ sealed partial class BarHost : Window
 
     public override void Dispose()
     {
-        hooks.ForEach(h => Win32.UnhookWinEvent(h));
+        hooks.ForEach(h => Win32.UnhookWinEvent(h)); Dive.Release();
         Reserve.Clear();
         TrayWindow.Stop();
         services.Tokens.Dispose();

@@ -10,7 +10,7 @@ sealed record Track(string Title, string Artist, bool Playing, byte[]? Cover, st
     public bool FromSpotify => Source.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>Что сейчас играет. Spotify важнее, но если молчит он, а играет браузер или другой плеер, показываем их. Спрашивает Windows.</summary>
+/// <summary>Что сейчас играет. Открыт Spotify - показываем его даже на паузе: музыку включают и поверх стрима. Остальных - когда его нет. Спрашивает Windows.</summary>
 sealed class Player
 {
     public const int CoverSize = 72;
@@ -77,20 +77,21 @@ sealed class Player
 
     async Task Update()
     {
-        // Играет - раньше, чем стоит на паузе; среди равных Spotify, потом тот, что показывали.
-        session = heard.OrderByDescending(Plays)
-            .ThenByDescending(s => s.SourceAppUserModelId.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(s => s.SourceAppUserModelId == track?.Source).FirstOrDefault();
+        // Spotify, потом кто играет, среди равных - тот, что показывали.
+        session = null;
         Track? now = null;
-        if (session != null)
+        foreach (var s in heard.OrderByDescending(s => s.SourceAppUserModelId.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(Plays).ThenByDescending(s => s.SourceAppUserModelId == track?.Source).ToList())
         {
-            var p = await session.TryGetMediaPropertiesAsync();
-            if (!string.IsNullOrEmpty(p?.Title))
+            var p = await s.TryGetMediaPropertiesAsync();
+            if (!string.IsNullOrEmpty(p?.Title)) // только что открыт, трека ещё нет - смотрим следующего
             {
+                session = s;
                 var key = session.SourceAppUserModelId + "\n" + p.Title + "\n" + p.Artist + "\n" + p.AlbumTitle;
                 var cover = key == coverOf && track?.Cover != null ? track.Cover : await ReadCover(p.Thumbnail);
                 coverOf = key;
                 now = new(p.Title, p.Artist, Plays(session), cover, session.SourceAppUserModelId);
+                break;
             }
         }
         if (Demo.On && now?.Title.Contains(Demo.Title) != true) return; // на видео - только эта песня

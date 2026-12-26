@@ -48,7 +48,7 @@ https://github.com/user-attachments/assets/d873a4c9-cd14-40c8-babc-533824358090
 | ![Поиск](docs/images/ru/search.png) | ![Быстрые настройки](docs/images/ru/quick.png) |
 | ![Alt+Tab](docs/images/ru/alttab.png) | ![Скорость сети](docs/images/ru/network.png) |
 
-Всё это включается и выключается правым кликом по бару.
+Всё это включается и выключается в настройках: правый клик по бару, «Настройки бара».
 
 ## Языки
 

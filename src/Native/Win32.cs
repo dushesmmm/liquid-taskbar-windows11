@@ -60,6 +60,7 @@ static class Win32
     [DllImport(User)] public static extern void PostQuitMessage(int code);
     [DllImport(User, CharSet = CharSet.Unicode)] public static extern nint FindWindowW(string cls, string? title);
     [DllImport(User)] public static extern bool ShowWindow(nint h, int cmd);
+    [DllImport(User)] public static extern short GetKeyState(int key);
     [DllImport(User)] public static extern bool SetWindowPos(nint h, nint after, int x, int y, int w, int hh, uint flags);
     [DllImport(User)] public static extern int SetWindowRgn(nint h, nint rgn, bool redraw);
     [DllImport(User)] public static extern bool SetForegroundWindow(nint h);
@@ -101,6 +102,7 @@ static class Win32
     [DllImport(User)] public static extern nint GetForegroundWindow();
     [DllImport(User)] public static extern nint GetWindow(nint h, int cmd);
     [DllImport(User)] public static extern bool ShowWindowAsync(nint h, int cmd);
+    [DllImport(User)] public static extern void keybd_event(byte key, byte scan, uint flags, nuint extra);
     [DllImport(User, CharSet = CharSet.Unicode)] static extern int GetWindowTextW(nint h, [Out] char[] s, int n);
     [DllImport("dwmapi.dll")] public static extern int DwmFlush();
 

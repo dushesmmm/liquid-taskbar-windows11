@@ -39,6 +39,8 @@ abstract class GlassPopup : GlassWindow
 
     public static bool Showing<T>() where T : GlassPopup => current is T || current?.parent is T;
 
+    protected static T? Top<T>() where T : GlassPopup => current as T;
+
     public static BarItem? CurrentOwner => current?.owner ?? current?.parent?.owner;
 
     public static void CloseCurrent() => CloseAbove(null);
@@ -73,17 +75,22 @@ abstract class GlassPopup : GlassWindow
         return new() { Left = left, Top = end - h, Right = left + w, Bottom = end };
     }
 
-    protected void Open(bool focus = true)
+    /// <param name="calm">Сразу на месте: встаём вместо такой же панели.</param>
+    protected void Open(bool focus = true, bool calm = false)
     {
         current = this;
         if (parent != null) parent.child = this;
         Hovering = !focus;
-        Group.Opacity = 0;
-        Group.Offset = Rest + new Vector3(0, 8, 0);
+        Group.Opacity = calm ? 1 : 0;
+        Group.Offset = Rest + new Vector3(0, calm ? 0 : 8, 0);
         Show();
+        if (calm) { Gfx.Commit(); Win32.DwmFlush(); } // старая уходит, только когда новая уже видна
         if (focus) TakeFocus(); else Win32.SetTimer(Hwnd, WatchTimer, WatchMs, 0);
-        Motion.Offset(Group, Rest);
-        Motion.Fade(Group, 1, 120);
+        if (!calm)
+        {
+            Motion.Offset(Group, Rest);
+            Motion.Fade(Group, 1, 120);
+        }
         anchor.Instead?.Close(false);
     }
 

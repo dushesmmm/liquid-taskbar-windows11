@@ -1,4 +1,4 @@
-﻿# Проверка ползунков: высота, отступ, прозрачность. И что строки поиска не прыгают, пока печатаешь. Около 15 секунд.
+﻿# Быстрые настройки, пипетка, плашка громкости. И что строки поиска не прыгают, пока печатаешь. Настройки бара - check-settings.ps1.
 # Настройки в своей папке, мышь пользователя не трогает. Запускать после сборки.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $shots = "$root\shots"; $data = "$shots\data-look"
@@ -51,22 +51,8 @@ function Clear-Text($h) { [void][N]::PostMessage($h, 0x102, [IntPtr]1, [IntPtr]0
 function Save-Start($n) { $b = [Drawing.Bitmap]::new(660, 560); $a = [Windows.Forms.Screen]::PrimaryScreen; $g = [Drawing.Graphics]::FromImage($b)
   $r = New-Object N+Box; [void][N]::GetWindowRect($start, [ref]$r); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size); $b.Save("$shots\start-$n.png") }
 
-function Get-Saved { Get-Content "$data\settings.json" -Raw -Encoding UTF8 | ConvertFrom-Json }
-function Drag($h, $row, $from, $to) { $y = 40 + 48 + 62 * $row + 38
-  function At($x) { [IntPtr](($y -shl 16) -bor (40 + 18 + $x)) }
-  [void][N]::PostMessage($h, 0x201, [IntPtr]1, (At $from)); foreach ($k in 1..10) { [void][N]::PostMessage($h, 0x200, [IntPtr]1, (At ([int]($from + ($to - $from) * $k / 10)))); Wait-Ui 25 }
-  [void][N]::PostMessage($h, 0x202, [IntPtr]0, (At $to)); Wait-Ui 300 }
 Wait-Ui 500
-$i = [N]::Islands($mouse); Click ($i[0] + 27) 0x204; Wait-Ui 400; $m = Popup 'меню'
-foreach ($k in 0x28, 0x28, 0x28, 0x28, 0x0D) { [void][N]::PostMessage($m, 0x100, [IntPtr]$k, [IntPtr]0) }; Wait-Ui 400
-$look = Popup 'вид'; "ОКНО: открылось = $($look -ne 0)"; Save-Shot 'look-usual' 460
-Drag $look 0 140 270; Save-Shot 'look-tall' 460; $a = (Get-Saved).BarHeight
-Drag $look 0 270 10; Drag $look 1 70 0; Save-Shot 'look-small' 460; $b = Get-Saved
-"ВЫСОТА: $a, потом $($b.BarHeight). ОТСТУП: $($b.BarBottom). Окно на месте = $((Popup 'вид') -eq $look)"
-Drag $look 0 10 140; Drag $look 2 270 60; Save-Shot 'look-dense' 460; "ПРОЗРАЧНОСТЬ: $((Get-Saved).GlassClear)%"
-[void][N]::PostMessage($look, 0x202, [IntPtr]0, [IntPtr](((40 + 26) -shl 16) -bor (40 + 316 - 28))); Wait-Ui 400
-$b = Get-Saved; "СБРОС: $($b.BarHeight), $($b.BarBottom), $($b.GlassClear)%"; Esc $look
- $mouse = [N]::FindWindow('WindowsBar.Window', 'Бар: мышь'); $i = [N]::Islands($mouse)
+$mouse = [N]::FindWindow('WindowsBar.Window', 'Бар: мышь'); $i = [N]::Islands($mouse)
 Add-Type 'using System; using System.Runtime.InteropServices; public static class K { [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e); public static void Press(byte k) { keybd_event(k, 0, 1, IntPtr.Zero); keybd_event(k, 0, 3, IntPtr.Zero); } }'
 Click ($i[-1] - 160); Wait-Ui 1500; $quick = Popup 'быстрые настройки'; "БЫСТРЫЕ НАСТРОЙКИ: открылись = $($quick -ne 0)"; Save-Shot 'quick' 540
 function Tap($h, $px, $py) { [void][N]::PostMessage($h, 0x202, [IntPtr]0, [IntPtr](((40 + $py) -shl 16) -bor (40 + $px))) }

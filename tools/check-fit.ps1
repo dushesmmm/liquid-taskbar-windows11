@@ -28,8 +28,8 @@ $forms = foreach ($s in [Windows.Forms.Screen]::AllScreens) { $f = [Windows.Form
 try {
   $bar = Start-Process $exe '--theme dark' -PassThru; Wait-Ui 3000; "44 + 2x2, ждём 48: $([F]::Gaps()) $(Now)"
   $m = Popup 'мышь'; foreach ($x in 300..1100) { if ($x % 20) { continue }; [void][F]::PostMessageW($m, 0x204, 0, [IntPtr]((67 -shl 16) -bor $x)); [void][F]::PostMessageW($m, 0x205, 0, [IntPtr]((67 -shl 16) -bor $x)); Wait-Ui 120; if ((Popup 'меню') -ne 0) { break } }
-  Key (Popup 'меню') 0x28 4; Key (Popup 'меню') 0x0D; Wait-Ui 400; $v = Popup 'вид'
-  if ($v -eq 0) { 'ВИД БАРА: не открылся, менять на ходу не проверено' } else {
+  Key (Popup 'меню') 0x28; Key (Popup 'меню') 0x0D; Wait-Ui 500; $v = Popup 'настройки'; Key $v 0x26 8; Key $v 0x28 3
+  if ($v -eq 0) { 'НАСТРОЙКИ: не открылся, менять на ходу не проверено' } else {
     Key $v 0x27 16; Wait-Ui 1300; "на ходу 60 + 2x2, ждём 64: $([F]::Gaps()) $(Now)"
     Key $v 0x28; Key $v 0x27 8; Wait-Ui 1300; "на ходу 60 + 2x10, ждём 80: $([F]::Gaps()) $(Now)"
     Key $v 0x25 8; Key $v 0x26; Key $v 0x25 16; Wait-Ui 1300; "обратно 44, ждём 48: $([F]::Gaps()) $(Now)" }

@@ -30,7 +30,8 @@ sealed partial class BarWindow
         var goal = Span(g => g.TargetWidth);
         var left = MathF.Min(at.Min(), goal.Left) - 1;
         var right = MathF.Max(groups.Select((g, i) => at[i] + g.Width).Max(), goal.Left + goal.Width) + 1;
-        Backdrop?.SetView(left * Scale, (right - left) * Scale);
+        // Линза тянет картинку от середины к краям, поэтому выше и ниже островка ей ничего не нужно.
+        Backdrop?.SetView(left * Scale, (right - left) * Scale, Metrics.ShadowRoom * Scale - 1, Metrics.Height * Scale + 2);
         for (var i = 0; i < groups.Count; i++) groups[i].Place(at[i]);
     }
 

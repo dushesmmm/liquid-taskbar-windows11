@@ -48,7 +48,7 @@ You don't need admin rights, and .NET 8 is included. The bar installs to `%LOCAL
 | ![Search](docs/images/search.png) | ![Quick settings](docs/images/quick.png) |
 | ![Alt+Tab](docs/images/alttab.png) | ![Network speed](docs/images/network.png) |
 
-Right-click the bar to turn any of this on or off.
+Right-click the bar and open "Bar settings" to turn any of this on or off.
 
 ## Languages
 

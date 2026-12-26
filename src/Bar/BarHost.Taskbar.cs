@@ -19,6 +19,13 @@ sealed partial class BarHost
         RequestRebuild(); // бар переезжает на её место или обратно
     }
 
+    /// <summary>Держать место под баром или лежать поверх окон.</summary>
+    public static void SpaceChanged()
+    {
+        current!.SyncTaskbar();
+        current.SyncReserve();
+    }
+
     void SyncTaskbar()
     {
         if (!Taskbar.Replaced)
@@ -31,6 +38,7 @@ sealed partial class BarHost
             if (unguarded != 0) Win32.KillTimer(Hwnd, GuardTimer);
             unguarded = 0;
             Taskbar.Hide(bars.Select(b => b.Screen.Handle));
+            if (Settings.Current.OverWindows) TaskbarSpace.Give(); else TaskbarSpace.TakeBack();
             return;
         }
         if (Taskbar.Hidden) Taskbar.Restore();
@@ -53,7 +61,7 @@ sealed partial class BarHost
     {
         Win32.KillTimer(Hwnd, ReserveTimer);
         var s = Settings.Current;
-        if (Taskbar.Replaced) Reserve.Sync(bars.Select(b => (b.Screen.Handle, b.Screen.Bounds, (int)MathF.Round((s.BarHeight + 2 * s.BarGap) * b.Screen.Scale))));
+        if (Taskbar.Replaced && !s.OverWindows) Reserve.Sync(bars.Select(b => (b.Screen.Handle, b.Screen.Bounds, (int)MathF.Round((s.BarHeight + 2 * s.BarGap) * b.Screen.Scale))));
         else Reserve.Clear();
     }
 

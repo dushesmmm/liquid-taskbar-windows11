@@ -7,7 +7,9 @@ namespace WindowsBar.Graphics;
 /// <summary>Стеклянный островок: линза, ровный оттенок, блик и тень. Размер можно менять на ходу.</summary>
 sealed class Island
 {
-    const int Rings = 16;          // шагов преломления, по одному на точку края
+    // Шагов преломления. Каждый стоит видеокарте отдельного прохода, поэтому стоят они через равный сдвиг картинки, а не через равное расстояние:
+    // у края чаще, к середине реже. Самая большая ступенька - LensPower / Rings, меньше трёх точек.
+    const int Rings = 10;
     const float LensDepth = 16;    // ширина гнутого края
     const float LensPower = 22;    // насколько край сдвигает картинку
 
@@ -21,6 +23,7 @@ sealed class Island
 
     public ContainerVisual Root { get; }
     public ContainerVisual Content { get; }
+    Vector2 place;
     /// <summary>Лежит отдельно, под всеми островками, чтобы не затемнять соседей.</summary>
     public Visual Shadow => shadow;
 
@@ -40,7 +43,7 @@ sealed class Island
                 var brush = c.CreateSurfaceBrush(backdrop.Surface);
                 brush.Stretch = CompositionStretch.None;
                 brush.HorizontalAlignmentRatio = brush.VerticalAlignmentRatio = 0;
-                Add(brush, brush, LensDepth * i / Rings);
+                Add(brush, brush, LensDepth * (1 - MathF.Sqrt(1 - (float)i / Rings)));
             }
         body = c.CreateColorBrush(tint);
         if (!bare) Add(body, null, 0);
@@ -68,6 +71,7 @@ sealed class Island
 
     public void SetRect(Vector2 at, Vector2 size)
     {
+        place = at;
         Root.Offset = new(at, 0);
         Root.Size = Content.Size = rim.Size = size;
         shadow.Offset = new(at - new Vector2(Metrics.ShadowRoom), 0);
@@ -81,10 +85,17 @@ sealed class Island
             var half = size / 2;
             var zoom = Vector2.One / (Vector2.One - new Vector2(LensPower * k * k) / half);
             l.Lens.TransformMatrix = Matrix3x2.CreateScale(1 / scale)
-                * Matrix3x2.CreateTranslation(new Vector2(backdrop!.Origin / scale, 0) - at - half)
+                * Matrix3x2.CreateTranslation(backdrop!.Origin / scale - at - half)
                 * Matrix3x2.CreateScale(zoom)
                 * Matrix3x2.CreateTranslation(half);
         }
+    }
+
+    /// <summary>Просесть вниз на столько точек.</summary>
+    public void Dip(float by)
+    {
+        Root.Offset = new(place + new Vector2(0, by), 0);
+        shadow.Offset = new(place - new Vector2(Metrics.ShadowRoom) + new Vector2(0, by), 0);
     }
 
     /// <summary>Закрашенная фигура со сглаженным краем. Обрезка `Clip` край не сглаживает, круги выходят рваными.</summary>

@@ -68,7 +68,7 @@ sealed class QuickPanel : SliderPopup
         Toggle(3, "\uE793", T("Тёмная"), SystemState.Dark, SystemState.SetDark);
         Button(4, "\uE7F4", T("Экраны"), PickDisplays);
         Button(5, "\uEC15", T("Трансляция"), () => Leave("ms-settings-connectabledevices:devicediscovery"));
-        Button(6, "\uE9D9", T("Диспетчер"), () => Leave("taskmgr.exe"));
+        Button(6, "\uE9D9", T("Диспетчер"), () => { TaskManager.Open(); Close(false); });
         work = Button(7, "\uE821", T("Работа"), () =>
         {
             if (!WorkSet.Items.Exists(w => w.On)) { WorkPanel.Open(bar, from, this); return; } // открывать нечего

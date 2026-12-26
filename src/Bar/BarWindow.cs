@@ -220,7 +220,11 @@ sealed partial class BarWindow : GlassWindow
 
     /// <summary>Есть ли смысл слушать уровень звука.</summary>
     public bool WantsBeat => !hidden && visualizer != null;
-    public void Beat(float level, int ms) => visualizer?.Beat(level, ms);
+    public void Beat(float level)
+    {
+        visualizer?.Beat(level);
+        track?.Step();
+    }
 
     public void UpdateNetwork() => network.Update();
     public void VolumeChanged() => volume.Changed();
