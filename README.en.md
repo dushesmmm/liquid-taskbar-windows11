@@ -1,15 +1,19 @@
 <p align="center"><img src="docs/images/icon.png" width="96" alt=""></p>
 <h1 align="center">Liquid Taskbar</h1>
 <p align="center">A glass bar that replaces the Windows 11 taskbar, with its own Start, search, music and quick settings.</p>
-<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>Download</b></a> · <a href="docs/demo.mp4">Video, 2 minutes</a> · <a href="README.md">Русский</a></p>
+<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>Download</b></a> · <a href="#video">Video, 2 minutes</a> · <a href="README.md">Русский</a></p>
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/images/demo.webp" width="800" alt="The bar in action"></a></p>
+<p align="center"><a href="#video"><img src="docs/images/demo.webp" width="800" alt="The bar in action"></a></p>
 
 ## Try it for 15 minutes
 
 The installer has a **"Попробовать 15 минут"** (Try for 15 minutes) button. The bar takes the taskbar's place but does not start with Windows. After 15 minutes it asks whether to stay. Choose "Удалить" (Delete) and it removes itself with its settings, and the regular taskbar comes back.
 
 **The interface is in Russian only for now.** Translations are welcome, please send a pull request.
+
+## Video
+
+https://github.com/user-attachments/assets/d873a4c9-cd14-40c8-babc-533824358090
 
 ## Install
 

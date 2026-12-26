@@ -3,7 +3,7 @@
 <p align="center">Стеклянный бар вместо панели задач Windows 11. Со своим «Пуском», поиском, музыкой и быстрыми настройками.</p>
 <p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>Скачать</b></a> · <a href="README.en.md">English</a></p>
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/images/demo.webp" width="800" alt="Бар в работе: превью окон, поиск, музыка, быстрые настройки"></a></p>
+<p align="center"><a href="#видео"><img src="docs/images/demo.webp" width="800" alt="Бар в работе: превью окон, поиск, музыка, быстрые настройки"></a></p>
 
 ## Попробуй на 15 минут
 
@@ -12,6 +12,10 @@
 Бар встаёт на место панели задач, но в автозагрузку не добавляется. Через 15 минут он спросит, остаться ему или удалиться. Нажмёшь «Удалить» - бар сотрёт себя вместе с настройками, и вернётся обычная панель. Решил раньше - правый клик по бару: «Выйти» сразу вернёт панель, «Оставить бар» закончит пробу.
 
 <p align="center"><img src="docs/images/trial.png" width="420" alt="Окно: 15 минут прошли, оставить бар?"></p>
+
+## Видео
+
+https://github.com/user-attachments/assets/d873a4c9-cd14-40c8-babc-533824358090
 
 ## Установка
 
