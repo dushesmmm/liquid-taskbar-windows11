@@ -26,7 +26,7 @@ float height(float3 m,int i){
   h+=w*.0035*sin(v*8.5-m.y*2.2+s*1.7-t*1.3+1.2*sin(m.y*2.+s))*(.6+.6*uMid);
   return h;}
 float3 scene(float2 p){
-  float px=1.1/uRes.y;const float E=.0025;
+  float px=1.1/FINE;const float E=.0025;
   float3 L=normalize(float3(-.50,.62,.60)),HV=normalize(L+float3(0,0,1));
   float3 col=((float3)(0));float left=1.,sh=1.;
   float calm=exp(-dot(p*float2(2.6,4.2),p*float2(2.6,4.2)));      // в середине без пересвета, там текст
@@ -57,6 +57,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

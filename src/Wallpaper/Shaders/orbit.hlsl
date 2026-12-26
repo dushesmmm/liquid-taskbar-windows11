@@ -17,7 +17,7 @@ float stars(float2 p,float n,float rare,float px,float s){ // сетка, в р�
   float tw=1.+.08*sin(uTime*(.15+.3*m)+h*900.);
   return (.20+.95*m*m*m)*exp(-d*d/(w*w))*tw;}
 float3 scene(float2 p){
-  float px=1./uRes.y,s=uSeed*1.37;
+  float px=1./FINE,s=uSeed*1.37;
   float3 L=normalize(float3(-.42+.14*sin(uSeed*2.1),.74,-.46));
   float2 q=p-PC;float r=length(q),d=r-PR;float2 dir=q/r;
   float calm=exp(-dot(p*float2(2.7,4.6),p*float2(2.7,4.6))),thin=1.-.78*smoothstep(.15,.75,calm); // в середине текст, там тише
@@ -66,6 +66,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

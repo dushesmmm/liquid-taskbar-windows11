@@ -51,7 +51,7 @@ float3 scene(float2 p){
   float3 c=room(p);
   c=lerp(c,c*lerp(pal(.12),((float3)(1)),.25),.7*smoothstep(-.075,.04,.036*log(sh)));
   // H меняется на 2|g| на единицу длины: из этого точная ширина сглаженного края
-  float px=1./uRes.y,cov=smoothstep(-1.,1.,H/(max(2.*length(g),.04)*px*1.1));
+  float px=1./FINE,cov=smoothstep(-1.,1.,H/(max(2.*length(g),.04)*px*1.1));
   if(cov>0.){
     float z=sqrt(max(H,0.));float3 N=normalize(float3(g,z+1e-4));
     float3 L=normalize(float3(-.5,.72,.52)),B=normalize(float3(.55,-.76,.30));
@@ -85,6 +85,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

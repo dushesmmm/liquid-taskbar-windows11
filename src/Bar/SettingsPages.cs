@@ -54,6 +54,11 @@ static class SettingsPages
         p.Choice(T("Под песней"), [T("Столбики"), T("Время"), T("Дорожка"), T("Ничего")], (int)S.WallTrack, i => Change(() => S.WallTrack = (WallTrack)i));
         p.Choice(T("Движение"), [T("Плавное"), T("Экономное"), T("Без движения")], (int)S.WallMotion, i => Change(() => S.WallMotion = (WallMotion)i));
         p.Toggle(T("Двигать на паузе"), T("И когда музыки нет"), () => S.WallIdle, () => { S.WallIdle = !S.WallIdle; S.Save(); WallLink.Sync(); });
+        if (Screen.All().Count > 1)
+        {
+            p.Choice(T("Мониторы"), [T("Главный"), T("Все"), T("Одна картина")], (int)S.WallScreens, i => Change(() => S.WallScreens = (WallScreens)i));
+            p.Choice(T("Часы и песня"), [T("Главный"), T("Второй"), T("Все"), T("Нигде")], (int)S.WallPlateOn, i => Change(() => S.WallPlateOn = (WallPlateOn)i));
+        }
 
         void Change(Action change)
         {

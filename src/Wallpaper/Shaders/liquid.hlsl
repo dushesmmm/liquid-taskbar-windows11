@@ -47,6 +47,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

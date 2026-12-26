@@ -51,7 +51,7 @@ Cover, scrolling title and bars that follow the sound. While Spotify is open the
 
 The background takes its colors from the album cover and flows into new ones when the song changes. There are nine backgrounds: silk, liquid color, mountains, drops, aurora, orbit, reeded glass, dunes and Everest. In the middle are the clock, the date and the song, with bars or track time under it. The card comes in four layouts. Its glass can be clear, frosted or thick, or you can remove the glass.
 
-At full quality the wallpaper takes 1 to 7% of an RTX 4060, in low power mode about 1-2%. It can also stand still, and then the load is close to zero. Nothing is drawn while a window covers the desktop. The wallpaper is off by default: turn it on in the bar settings, "Wallpaper". For now it covers the main monitor only.
+At full quality the wallpaper takes 1 to 7% of an RTX 4060, in low power mode about 1-2%. It can also stand still, and then the load is close to zero. Nothing is drawn while a window covers the desktop. The wallpaper is off by default: turn it on in the bar settings, "Wallpaper". With several monitors it can cover all of them, each with its own picture or with one picture that flows from screen to screen, and you choose which one shows the clock and the song. Each extra monitor adds about as much load as the first.
 
 ## Quick settings
 

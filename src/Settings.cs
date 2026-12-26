@@ -43,7 +43,7 @@ sealed class Settings
     /// <summary>Раз в день спрашивать GitHub о новой версии.</summary>
     public bool CheckUpdates { get; set; }
     public DateTime UpdatesAsked { get; set; }
-    /// <summary>Живые обои с часами и музыкой на главном мониторе. Рисует их отдельный процесс, см. Wallpaper/.</summary>
+    /// <summary>Живые обои с часами и музыкой. Рисует их отдельный процесс, см. Wallpaper/.</summary>
     public bool Wallpaper { get; set; }
     public Wallpaper.WallScene WallScene { get; set; }
     public Wallpaper.WallGlass WallGlass { get; set; }
@@ -52,6 +52,8 @@ sealed class Settings
     /// <summary>Фон движется и на паузе, и когда музыки нет.</summary>
     public bool WallIdle { get; set; } = true;
     public Wallpaper.WallTrack WallTrack { get; set; } = WindowsBar.Wallpaper.WallTrack.Time;
+    public Wallpaper.WallScreens WallScreens { get; set; }
+    public Wallpaper.WallPlateOn WallPlateOn { get; set; }
     public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
     public bool ShowWeather { get; set; } = true;
     /// <summary>Без координат погоды нет и в сеть бар не ходит.</summary>

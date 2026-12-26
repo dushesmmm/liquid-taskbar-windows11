@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Windows.UI.Composition.Desktop;
 using WindowsBar.Bar;
 using WindowsBar.Graphics;
 using WindowsBar.Native;
@@ -9,18 +8,15 @@ using WindowsBar.Sys;
 
 namespace WindowsBar.Wallpaper;
 
-/// <summary>Живые обои на главном мониторе: окно под значками рабочего стола. Живут отдельным процессом: упадут - бар останется.</summary>
-sealed class Wall : Window
+/// <summary>Живые обои: музыка, цвета и время на все мониторы сразу, сами окна в WallScreen. Живут отдельным процессом: упадут - бар останется.</summary>
+sealed class Wall : IDisposable
 {
     const int SlowTimer = 2, SlowMs = 1000, CoverPixels = 256;
     const uint TrackChanged = 0x8001, LookChanged = 0x8002, Leave = 0x8003, FrameDue = 0x8004, Timer = 0x113, Destroyed = 0x2;
     const float Loop = 9000; // дальше у шейдеров кончается точность, время идёт обратно
 
-    readonly DesktopWindowTarget target;
-    readonly Rect place;
-    readonly float unit;
-    readonly Canvas canvas;
-    readonly Plate plate;
+    readonly List<WallScreen> screens;
+    readonly nint window; // сюда шлём сообщения: окно первого монитора
     readonly Player player;
     readonly Pulse pulse;
     readonly Palette palette = new();
@@ -28,12 +24,13 @@ sealed class Wall : Window
     // Слабой видеокарте фон считаем мельче и реже: он плавный, разницу почти не видно.
     readonly bool light = Light;
     readonly WallMotion motion = Settings.Current.WallMotion;
+    readonly WallScreens spread = Settings.Current.WallScreens;
     static bool Light => Gfx.Weak; // «Лёгкое стекло» - про бар, обоям своё «Движение»
     readonly float seed = Random.Shared.Next(1, 40);
     float time = 12, bass, mid, high, round;
     Vector2 size;
     long last;
-    bool moving, covered, timed;
+    bool moving, timed;
     int bare; // секунд ждём обложку
     static bool leaving, asked; // asked - встаём заново по просьбе, а не из-за сбоя
 
@@ -55,12 +52,12 @@ sealed class Wall : Window
         for (var tries = 0; !leaving && tries < 60;)
         {
             var desktop = Behind();
-            if (desktop == 0 || Primary() is not { } screen) { tries++; Thread.Sleep(1000); continue; }
+            if (desktop == 0 || Places() is not { Count: > 0 } places) { tries++; Thread.Sleep(1000); continue; }
             var started = Environment.TickCount64;
-            using (var wall = new Wall(desktop, screen))
+            using (var wall = new Wall(desktop, places))
             {
                 Gfx.Commit();
-                while (Win32.GetMessageW(out var m, 0, 0, 0) > 0 && IsWindow(wall.Hwnd))
+                while (Win32.GetMessageW(out var m, 0, 0, 0) > 0 && wall.Alive)
                 {
                     Win32.TranslateMessage(ref m);
                     Win32.DispatchMessageW(ref m);
@@ -75,7 +72,11 @@ sealed class Wall : Window
         return 0;
     }
 
-    static Screen? Primary() => Screen.All().Find(s => s.Bounds is { Left: 0, Top: 0 });
+    /// <summary>Мониторы под обои, слева направо.</summary>
+    static List<Rect> Places() => Screen.All().Select(s => s.Bounds)
+        .Where(b => Settings.Current.WallScreens != WallScreens.Main || b is { Left: 0, Top: 0 }).ToList();
+
+    bool Alive => screens.TrueForAll(s => IsWindow(s.Hwnd));
 
     /// <summary>Слой между картинкой рабочего стола и значками. Проводник создаёт его по просьбе, это сообщение шлют все программы с живыми обоями.</summary>
     static nint Behind()
@@ -88,38 +89,24 @@ sealed class Wall : Window
         return FindWindowExW(desktop, 0, "WorkerW", null);
     }
 
-    Wall(nint parent, Screen screen) : base(ExNoRedirect | ExNoActivate, "WindowsBar.Wallpaper", parent)
+    Wall(nint parent, List<Rect> places)
     {
-        place = screen.Bounds;
-        unit = place.Height / 1080f;
-        Win32.GetWindowRect(parent, out var p);
-        Win32.SetWindowPos(Hwnd, 0, place.Left - p.Left, place.Top - p.Top, place.Width, place.Height, 0x0010 /* NOACTIVATE */);
-
-        var c = Gfx.Compositor;
-        c.Interop<ICompositorDesktopInterop>().CreateDesktopWindowTarget(Hwnd, false, out var raw);
-        target = DesktopWindowTarget.FromAbi(raw);
-        Marshal.Release(raw);
-        var root = c.CreateContainerVisual();
-        target.Root = root;
-        var screenSize = new Vector2(place.Width, place.Height);
-        canvas = new(place.Width, place.Height);
-        var sheet = c.CreateSpriteVisual();
-        (sheet.Brush, sheet.Size) = (canvas.Brush, screenSize);
-        plate = new(screenSize, unit);
-        root.Children.InsertAtTop(sheet);
-        root.Children.InsertAtTop(plate.Root);
-
-        pulse = new(() => Win32.PostMessageW(Hwnd, FrameDue, 0, 0));
-        player = new(() => Win32.PostMessageW(Hwnd, TrackChanged, 0, 0), CoverPixels);
+        screens = places.ConvertAll(p => new WallScreen(parent, p, Heard));
+        window = screens[0].Hwnd;
+        pulse = new(() => Win32.PostMessageW(window, FrameDue, 0, 0));
+        player = new(() => Win32.PostMessageW(window, TrackChanged, 0, 0), CoverPixels);
         Arrange();
-        (size, round) = (plate.Size, plate.Round);
+        (size, round) = (Sample.Size, Sample.Round);
         Frame();
-        Show();
-        WallLink.Listen(() => Win32.PostMessageW(Hwnd, LookChanged, 0, 0), () => Win32.PostMessageW(Hwnd, Leave, 0, 0));
-        Win32.SetTimer(Hwnd, SlowTimer, SlowMs, 0);
+        screens.ForEach(s => s.Show());
+        WallLink.Listen(() => Win32.PostMessageW(window, LookChanged, 0, 0), () => Win32.PostMessageW(window, Leave, 0, 0));
+        Win32.SetTimer(window, SlowTimer, SlowMs, 0);
     }
 
-    protected override nint? OnMessage(uint msg, nint w, nint l)
+    // Плашки одинаковые, размер берём у любой.
+    Plate Sample => (screens.Find(s => s.HasPlate) ?? screens[0]).Plate;
+
+    bool Heard(uint msg, nint w)
     {
         switch (msg)
         {
@@ -131,7 +118,7 @@ sealed class Wall : Window
             case TrackChanged: Arrange(); break;
             case LookChanged:
                 Settings.Load();
-                if (Light != light || Settings.Current.WallMotion != motion) { asked = true; Win32.PostQuitMessage(0); } // холст другого размера, проще встать заново
+                if (Light != light || Settings.Current.WallMotion != motion || Settings.Current.WallScreens != spread) { asked = true; Win32.PostQuitMessage(0); } // другие холсты, проще встать заново
                 else Arrange();
                 break;
             case Leave:
@@ -139,15 +126,15 @@ sealed class Wall : Window
                 Win32.PostQuitMessage(0);
                 break;
             case Destroyed: Win32.PostQuitMessage(0); break; // проводник перезапустился и унёс окно с собой
-            default: return null;
+            default: return false;
         }
-        return 0;
+        return true;
     }
 
     void Second()
     {
-        if (Primary()?.Bounds is not { } b || b.Width != place.Width || b.Height != place.Height) { Win32.PostQuitMessage(0); return; }
-        plate.Tick(DateTime.Now);
+        if (!Places().SequenceEqual(screens.Select(s => s.Area))) { Win32.PostQuitMessage(0); return; }
+        foreach (var s in screens) s.Plate.Tick(DateTime.Now);
         if (bare > 0 && --bare == 0)
         {
             palette.Flow(Palette.Of(Name(player.Track)));
@@ -155,9 +142,9 @@ sealed class Wall : Window
         }
         // Длину песни плеер часто говорит позже названия.
         if (player.Length > 0 != timed) Arrange();
-        covered = Covered();
-        if (Still && !covered) plate.Step(spectrum.Levels, player.Position, player.Length); // время идёт и без кадров
-        if (covered) Rest();
+        foreach (var s in screens) s.Look();
+        if (Still) Step(); // время идёт и без кадров
+        if (Covered) Rest();
         else Wake();
     }
 
@@ -169,22 +156,46 @@ sealed class Wall : Window
         timed = player.Length > 0;
         var scene = s.WallScene == WallScene.Auto ? Pick(t) : s.WallScene;
         var (detail, rate) = WallCost.Of(scene, motion, light);
-        canvas.Use(scene, s.WallGlass, detail);
+        var all = s.WallScreens == WallScreens.Joined && screens.Count > 1 ? Around() : (Rect?)null;
+        foreach (var x in screens) x.Use(scene, s.WallGlass, detail, Holds(x), all);
         pulse.Rate = Demo.On ? 1000 : rate; // в съёмке - каждая развёртка: 48 кадров обоев в записи на 60 дрожат
         bare = 0;
         if (t == null) palette.Flow(Palette.Calm());
         else if (t.Cover is { } cover) palette.Flow(Palette.Of(cover, CoverPixels));
         else bare = s.FindCovers ? 4 : 2; // обложка приходит чуть позже названия, цвет зря не дёргаем
         Lay();
-        if (!covered) Wake();
+        if (!Covered) Wake();
     }
+
+    bool Covered => screens.TrueForAll(s => s.Covered);
+
+    /// <summary>Лежит ли на этом мониторе плашка. Второй монитор отключили - она переезжает на оставшийся.</summary>
+    bool Holds(WallScreen x) => Settings.Current.WallPlateOn switch
+    {
+        WallPlateOn.None => false,
+        WallPlateOn.All => true,
+        WallPlateOn.Main => x.Main,
+        _ => !x.Main || screens.Count == 1,
+    };
+
+    /// <summary>Рамка вокруг всех мониторов.</summary>
+    Rect Around() => new()
+    {
+        Left = screens.Min(s => s.Area.Left), Top = screens.Min(s => s.Area.Top),
+        Right = screens.Max(s => s.Area.Right), Bottom = screens.Max(s => s.Area.Bottom),
+    };
 
     void Lay()
     {
         var s = Settings.Current;
         // Столбикам нужны кадры, без движения вместо них время.
-        plate.Show(s.WallPlate, Still && s.WallTrack == WallTrack.Bars ? WallTrack.Time : s.WallTrack, player.Track, CoverPixels, palette.Next, player.Length);
-        plate.Step(spectrum.Levels, player.Position, player.Length);
+        foreach (var x in screens.Where(x => x.HasPlate)) x.Plate.Show(s.WallPlate, Still && s.WallTrack == WallTrack.Bars ? WallTrack.Time : s.WallTrack, player.Track, CoverPixels, palette.Next, player.Length);
+        Step();
+    }
+
+    void Step()
+    {
+        foreach (var x in screens) if (x is { HasPlate: true, Covered: false }) x.Plate.Step(spectrum.Levels, player.Position, player.Length);
     }
 
     // Одной и той же песне всегда достаётся один и тот же фон.
@@ -201,7 +212,7 @@ sealed class Wall : Window
     bool Drifts => Playing || !Still && Settings.Current.WallIdle;
 
     // Кадры нужны, пока играет музыка или что-то ещё не доехало до места.
-    bool Busy => Drifts || palette.Moving || canvas.Mixing || bass + mid + high > 0.02f || Vector2.Distance(size, plate.Size) > 0.3f;
+    bool Busy => Drifts || palette.Moving || screens.Exists(s => !s.Covered && (s.Stale || s.Mixing)) || bass + mid + high > 0.02f || Vector2.Distance(size, Sample.Size) > 0.3f;
 
     void Wake()
     {
@@ -235,19 +246,18 @@ sealed class Wall : Window
         Follow(ref high, Average(levels, 34, 46), dt);
         palette.Step(dt);
         var k = Motion.Enabled ? 1 - MathF.Exp(-dt * 9) : 1;
-        size = Vector2.Lerp(size, plate.Size, k);
-        round += (plate.Round - round) * k;
-        plate.Step(levels, player.Position, player.Length);
+        size = Vector2.Lerp(size, Sample.Size, k);
+        round += (Sample.Round - round) * k;
+        Step();
 
         Vector4 Colour(int i) => new(palette[i], 0);
         var frame = new FrameData
         {
-            Size = new(place.Width, place.Height), Time = time < Loop ? time : 2 * Loop - time,
-            Bass = bass, Mid = mid, High = high, Seed = seed, Unit = unit,
-            Plate = new(MathF.Round(place.Width / 2f), MathF.Round(place.Height / 2f), size.X / 2, size.Y / 2), Round = MathF.Min(round, size.Y / 2),
+            Time = time < Loop ? time : 2 * Loop - time,
+            Bass = bass, Mid = mid, High = high, Seed = seed,
             Colour0 = Colour(0), Colour1 = Colour(1), Colour2 = Colour(2), Colour3 = Colour(3), Colour4 = Colour(4),
         };
-        if (!canvas.Draw(frame, dt)) { Win32.PostQuitMessage(0); return; }
+        foreach (var s in screens) if (!s.Draw(frame, size, round, dt)) { Win32.PostQuitMessage(0); return; }
         if (!Busy) Rest();
     }
 
@@ -260,31 +270,12 @@ sealed class Wall : Window
 
     static void Follow(ref float value, float to, float dt) => value += (to - value) * (1 - MathF.Exp(-dt * (to > value ? 3.5f : 1.6f)));
 
-    bool Covered()
-    {
-        if (Demo.On) return false;
-        var covered = false;
-        Win32.EnumWindows((h, _) =>
-        {
-            if (!Win32.IsWindowVisible(h) || Win32.IsIconic(h) || (Win32.GetWindowLongPtrW(h, -20) & (nint)(ExTransparent | ExLayered)) != 0) return true;
-            if (!Win32.GetWindowRect(h, out var r) || Win32.ClassOf(h) is ClassName or "Progman") return true;
-            const int bar = 90; // развёрнутое окно может не доставать до низа, там бар
-            if (r.Left > place.Left || r.Top > place.Top || r.Right < place.Right || r.Bottom < place.Bottom - bar) return true;
-            if (Win32.DwmGetWindowAttribute(h, 14 /* CLOAKED */, out var cloaked, 4) == 0 && cloaked != 0) return true;
-            covered = true;
-            return false;
-        }, 0);
-        return covered;
-    }
-
-    public override void Dispose()
+    public void Dispose()
     {
         WallLink.Deafen();
         pulse.Dispose();
         player.Stop();
         spectrum.Dispose();
-        target.Dispose();
-        canvas.Dispose();
-        base.Dispose();
+        screens.ForEach(s => s.Dispose());
     }
 }

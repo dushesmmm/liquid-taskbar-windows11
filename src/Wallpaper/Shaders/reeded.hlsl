@@ -23,11 +23,11 @@ float behind(float2 q,float b){
   v=lerp(v,.42+.34*k,ball(q,c,rc,b));
   return v;}
 float3 scene(float2 p){
-  float w=max(floor(uRes.y*.058+.5),8.)/uRes.y;                // грань в целых точках экрана: рёбра одинаковые
+  float w=max(floor(FINE*.058+.5),8.)/FINE;                // грань в целых точках экрана: рёбра одинаковые
   float calm=exp(-dot(p*float2(2.7,4.),p*float2(2.7,4.)));
   float3 col=((float3)(0));
   for(int i=0;i<4;i++){                                        // четыре пробы поперёк точки: рёбра и сдвиги без лесенки
-    float x=p.x+(float(i)-1.5)*.25/uRes.y,id=floor(x/w),u=(x/w-id)*2.-1.,e=abs(u);
+    float x=p.x+(float(i)-1.5)*.25/FINE,id=floor(x/w),u=(x/w-id)*2.-1.,e=abs(u);
     float bend=u*(.55+.45*u*u);                                // у ребра грань круче и тянет картинку дальше
     float2 q=float2((id+.5)*w+bend*w*(1.95+.12*uMid),p.y);
     float v=behind(q,.007+.022*u*u);
@@ -46,6 +46,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

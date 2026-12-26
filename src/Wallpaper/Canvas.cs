@@ -10,7 +10,7 @@ using WindowsBar.Native;
 namespace WindowsBar.Wallpaper;
 
 /// <summary>Всё, что меняется от кадра к кадру. Раскладка та же, что в common.hlsl.</summary>
-[StructLayout(LayoutKind.Sequential, Size = 144)]
+[StructLayout(LayoutKind.Sequential, Size = 160)]
 struct FrameData
 {
     public Vector2 Size;
@@ -21,6 +21,8 @@ struct FrameData
     public float Round;
     readonly Vector3 pad;
     public Vector4 Colour0, Colour1, Colour2, Colour3, Colour4;
+    /// <summary>Место монитора в общей картине, см. WallScreen.Part.</summary>
+    public Vector4 View;
 }
 
 /// <summary>Рисует обои видеокартой в два прохода: фон в картинку, потом стекло гнёт её по точкам.</summary>

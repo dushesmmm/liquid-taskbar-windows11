@@ -21,7 +21,7 @@ float fir(float2 p,float n,float k){float v=-1.,i=floor(p.x*n);
     if(y>0.&&g>.02){float s=y*(34.+14.*r),w=y*(.13+.05*r)*(.62+.5*frac(s))+.0012;v=max(v,w-abs(p.x-x));}}
   return v;}
 float3 scene(float2 p){
-  float px=1./uRes.y,sd=floor(uSeed)*11.7,wet=smoothstep(px,-px,p.y-WATER),deep=max(0.,WATER-p.y);
+  float px=1./FINE,sd=floor(uSeed)*11.7,wet=smoothstep(px,-px,p.y-WATER),deep=max(0.,WATER-p.y);
   float2 sun=float2(.50,.235),q=p;
   float cam=uTime*.022; // летим вдоль хребта, ближнее бежит быстрее
   if(p.y<WATER){ // вода: точка зеркалится, рябь растёт к зрителю
@@ -91,6 +91,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

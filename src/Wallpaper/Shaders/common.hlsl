@@ -6,8 +6,12 @@ cbuffer Frame : register(b0)
     float4 uPlate;                      // середина плашки в пикселях и её половины в точках
     float uRound; float3 uPad;
     float3 uPal[5];                     // цвета обложки от тёмного к яркому
+    float4 uView;                       // где монитор в картине: сдвиг его середины, масштаб, половина ширины всей картины
 };
 static float2 gPixel;                   // пиксель, который считаем
+#define FINE (uRes.y / uView.z)         // пикселей в единице картины
+// Точка картины под пикселем: от её середины, вверх плюс. На одном мониторе высота экрана 1.
+float2 spot(float2 at) { return float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / FINE + uView.xy; }
 
 float hash(float2 p) { float3 q = frac(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
 float vnoise(float2 p)
@@ -28,7 +32,7 @@ float meteor(float2 p)
     float t = uTime / 11., c = floor(t), s = (t - c) * 11.;
     if (s > 1.1 || hash(float2(c, uSeed)) > .75) return 0.;
     float2 w = normalize(float2(hash(float2(c, 5.)) > .5 ? 1. : -1., -.42)), e = p - float2((hash(float2(c, 2.)) - .5) * 1.3, .47 - .16 * hash(float2(c, 3.))) - w * s * .75;
-    float a = -dot(e, w), b = dot(e, float2(-w.y, w.x)) * uRes.y;
+    float a = -dot(e, w), b = dot(e, float2(-w.y, w.x)) * FINE;
     return step(0., a) * exp(-a * 11.) * exp(-b * b * .5) * smoothstep(0., .12, s) * smoothstep(1.1, .5, s);
 }
 float dither() { return (hash(gPixel + frac(uTime) * 61.) - .5) / 255.; }

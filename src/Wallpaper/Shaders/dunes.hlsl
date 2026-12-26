@@ -15,7 +15,7 @@ float spine(float dep,int i){ // x гребня на глубине dep под �
   float4 b=DB[i];float s=log(1.+7.*max(dep,0.));
   return top(i).x+b.y*1.25*s*s/(s+.40)*sin(b.z*s+b.w+.35*sin(uSeed*1.3+float(i)*2.));}
 float3 scene(float2 p){
-  float px=1./uRes.y;float2 sun=float2(-.53,.215);
+  float px=1./FINE;float2 sun=float2(-.53,.215);
   float ds=length(p-sun),calm=exp(-dot(p*float2(2.7,4.4),p*float2(2.7,4.4)));
   float near=exp(-abs(p.x-sun.x)*1.5),fogT=.40+.16*near+.03*uMid;
   float hs[6];float cv[6];int first=-1;
@@ -83,6 +83,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

@@ -14,7 +14,7 @@ float ribX(float s,float4 w,float2 h){return s+w.x*sin(s*w.y+h.x)+w.z*sin(s*w.w+
 float ribD(float s,float4 w,float2 h){return 1.+w.x*w.y*cos(s*w.y+h.x)+w.z*w.w*cos(s*w.w+h.y);}
 float3 curtain(float2 p,int i,float soft){
   float4 w=wave(i),c=CUR[i];float2 h=phase(i);float f=float(i),t=uTime*1.8;
-  float R=.5*uRes.x/uRes.y+.42,ds=2.*R/float(SEG),w0=.010+soft;
+  float R=uView.w+.42,ds=2.*R/float(SEG),w0=.010+soft;
   float x=p.x*(1.+.34*p.y)-.07*p.y;                           // лучи чуть сходятся кверху
   float3 col=((float3)(0));float s0=-R,x0=ribX(s0,w,h);
   for(int k=0;k<SEG;k++){
@@ -75,7 +75,7 @@ float3 land(float2 p,float3 c,float px){
   }
   return c;}
 float3 scene(float2 p){
-  float px=1./uRes.y;float3 col;
+  float px=1./FINE;float3 col;
   if(p.y>SHORE){col=land(p,sky(p,0.),px);}
   else{
     float d=SHORE-p.y,z=.030/(d+.012);                        // z - даль воды
@@ -94,6 +94,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }

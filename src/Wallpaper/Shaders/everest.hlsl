@@ -27,7 +27,7 @@ float crag(float x,float k){return .36-abs(jag(x,k)-.5)-.5*abs(jag(x*2.3+3.1,k)-
 float prof(float x,int s){float y=-1.;for(int i=0;i<13;i++){float2 a=PT[s+i],b=PT[s+i+1];if(x>=a.x&&x<b.x)y=lerp(a.y,b.y,(x-a.x)/(b.x-a.x));}return y;}
 // Яркость склона: m - номер слоя (0 и 1 - передние гребни, 2..6 - горы), dep - глубина под гребнем.
 float slope(float2 q,float dep,int m,float sd){
-  float px=1./uRes.y,fm=float(m),near=m<2?1.:0.;
+  float px=1./FINE,fm=float(m),near=m<2?1.:0.;
   float2 w=float2(vnoise(q*13.+fm*7.),vnoise(q*31.+fm*3.))-.5;
   float bend=(w.x*.040+w.y*.024)*min(1.,dep*9.);
   float best=9.,side=1.,id=0.,big=0.;
@@ -43,7 +43,7 @@ float slope(float2 q,float dep,int m,float sd){
   float h=0.,a=1.,f=1.;
   for(int i=0;i<6;i++){
     float3 n=nd(float2(u.x*r.x-u.y*r.y,u.x*r.y+u.y*r.x)*f+float(i)*3.7);
-    float s=n.x*2.-1.,k=-2.*s/sqrt(s*s+(m<2?.09:.006)),z=a/(1.+.45*dot(g,g))*smoothstep(1.6,4.,uRes.y/(f*fr.x));
+    float s=n.x*2.-1.,k=-2.*s/sqrt(s*s+(m<2?.09:.006)),z=a/(1.+.45*dot(g,g))*smoothstep(1.6,4.,FINE/(f*fr.x));
     float2 l=float2(n.y*r.x+n.z*r.y,-n.y*r.y+n.z*r.x)*k*z;
     g+=l;gs+=l*(i<2?1.:(i<4?.45:.12));h+=(1.-abs(s))*z/f;
     a*=.86;f*=2.03;r=float2(r.x*.88-r.y*.475,r.x*.475+r.y*.88);}
@@ -69,7 +69,7 @@ float slope(float2 q,float dep,int m,float sd){
   return near>.5?lerp(.02,.30,v):v;
 }
 float3 scene(float2 p){
-  float px=1./uRes.y,sd=floor(uSeed)*11.7,T=1.;
+  float px=1./FINE,sd=floor(uSeed)*11.7,T=1.;
   float2 glow=float2(.70*cos(uTime*.03),.02),sway=float2(.055*sin(uTime*.08),.008*sin(uTime*.06)); // камера чуть ходит, слои едут врозь
   float3 c=((float3)(0));
   float hz=.40+.10*exp(-abs(p.x-glow.x)*2.)+.04*uMid;
@@ -131,6 +131,6 @@ float3 scene(float2 p){
 float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
-    float2 p = float2(at.x - .5 * uRes.x, .5 * uRes.y - at.y) / uRes.y; // от середины экрана, вверх плюс, высота экрана 1
+    float2 p = spot(at.xy);
     return float4(saturate(scene(p)), 1.);
 }
