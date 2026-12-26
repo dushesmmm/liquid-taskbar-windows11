@@ -73,6 +73,16 @@ static class Program
             Sys.ClaudeLimits.Forget();
             return 0;
         }
+        if (args.Contains("--wallpaper")) // живые обои, отдельным процессом
+        {
+            try { return Wallpaper.Wall.Run(); }
+            catch (Exception e) { Log.Error(e); return 3; }
+        }
+        if (args.Contains("--wallpaper-quit"))
+        {
+            Wallpaper.WallLink.Quit();
+            return 0;
+        }
         if (args.Contains("--quit"))
         {
             var host = Win32.FindWindowW(Window.ClassName, BarHost.Title);
@@ -111,6 +121,7 @@ static class Program
             Gfx.Init(args.Contains("--plain-glass"));
             ready.GetAwaiter().GetResult();
             using var host = new BarHost();
+            Wallpaper.WallLink.Sync();
             while (true)
             {
                 if (host.Animating)
@@ -141,6 +152,7 @@ static class Program
         finally
         {
             Peek.Hide();
+            if (CanReplace) Wallpaper.WallLink.Quit(); // держат тот же exe, обновление его не заменит
             if (Taskbar.Hidden) Taskbar.Restore();
         }
     }

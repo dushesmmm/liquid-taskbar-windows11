@@ -6,7 +6,7 @@ using FontStyle = Vortice.DirectWrite.FontStyle;
 namespace WindowsBar.Graphics;
 
 /// <summary>Строка текста или значок из шрифта Segoe Fluent Icons. Перерисовывается, только если изменилась.</summary>
-sealed class TextVisual(float size, FontWeight weight, Windows.UI.Color color, float scale, bool icon = false)
+sealed class TextVisual(float size, FontWeight weight, Windows.UI.Color color, float scale, bool icon = false, string font = "Segoe UI Variable Text")
 {
     const string TextFont = "Segoe UI Variable Text", IconFont = "Segoe Fluent Icons";
     CompositionDrawingSurface? surface;
@@ -17,11 +17,14 @@ sealed class TextVisual(float size, FontWeight weight, Windows.UI.Color color, f
     /// <summary>Середина самих букв, а не строки: у строки сверху и снизу разный запас.</summary>
     public Vector2 Middle { get; private set; }
 
+    /// <summary>От верха строки до линии, на которой стоят буквы.</summary>
+    public float Baseline { get; private set; }
+
     public void Set(string text, float maxWidth = 1000)
     {
         if (text == shown) return;
         shown = text;
-        using var format = Gfx.Write.CreateTextFormat(icon ? IconFont : TextFont, null, weight,
+        using var format = Gfx.Write.CreateTextFormat(icon ? IconFont : font, null, weight,
             FontStyle.Normal, FontStretch.Normal, size, Lang.Culture.Name);
         format.WordWrapping = WordWrapping.NoWrap;
         using var layout = Gfx.Write.CreateTextLayout(text, format, maxWidth, 100);
@@ -31,6 +34,7 @@ sealed class TextVisual(float size, FontWeight weight, Windows.UI.Color color, f
         int w = Math.Max(1, (int)MathF.Ceiling(Math.Min(m.Width, maxWidth) * scale) + 2), h = Math.Max(1, (int)MathF.Ceiling(m.Height * scale));
         var o = layout.OverhangMetrics; // насколько буквы вылезли за рамку, внутри неё - меньше нуля
         Middle = new((maxWidth + o.Right - o.Left) / 2, (100 + o.Bottom - o.Top) / 2);
+        Baseline = layout.LineMetrics[0].Baseline;
         surface?.Dispose();
         surface = Gfx.CreateSurface(w, h);
         Gfx.Draw(surface, scale, dc =>

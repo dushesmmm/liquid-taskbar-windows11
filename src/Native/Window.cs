@@ -6,7 +6,7 @@ namespace WindowsBar.Native;
 abstract class Window : IDisposable
 {
     public const string ClassName = "WindowsBar.Window";
-    protected const uint Popup = 0x80000000;
+    protected const uint Popup = 0x80000000, Child = 0x40000000;
     protected const uint ExTopmost = 0x8, ExTransparent = 0x20, ExToolWindow = 0x80,
         ExLayered = 0x80000, ExNoRedirect = 0x200000, ExNoActivate = 0x08000000;
 
@@ -16,7 +16,8 @@ abstract class Window : IDisposable
 
     public nint Hwnd { get; }
 
-    protected Window(uint exStyle, string title)
+    /// <param name="parent">Не 0 - окно лежит внутри чужого, например рабочего стола.</param>
+    protected Window(uint exStyle, string title, nint parent = 0)
     {
         var inst = Win32.GetModuleHandleW(0);
         if (!registered)
@@ -30,7 +31,7 @@ abstract class Window : IDisposable
             if (Win32.RegisterClassExW(ref c) == 0) throw new System.ComponentModel.Win32Exception();
             registered = true;
         }
-        Hwnd = Win32.CreateWindowExW(exStyle, ClassName, title, Popup, 0, 0, 0, 0, 0, 0, inst, 0);
+        Hwnd = Win32.CreateWindowExW(exStyle, ClassName, title, parent == 0 ? Popup : Child, 0, 0, 0, 0, parent, 0, inst, 0);
         if (Hwnd == 0) throw new System.ComponentModel.Win32Exception();
         All[Hwnd] = this;
         var one = 1;

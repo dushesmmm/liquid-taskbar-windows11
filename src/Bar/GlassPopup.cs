@@ -64,7 +64,7 @@ abstract class GlassPopup : GlassWindow
         Group.Children.InsertAtTop(Panel.Root);
     }
 
-    static Rect BoundsFor(Vector2 size, Anchor at)
+    protected static Rect BoundsFor(Vector2 size, Anchor at)
     {
         const float room = Metrics.ShadowRoom;
         var s = at.Screen.Scale;

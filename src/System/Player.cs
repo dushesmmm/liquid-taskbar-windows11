@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Graphics.Imaging;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
@@ -25,10 +26,13 @@ sealed class Player
     /// <summary>null - ничего не включали.</summary>
     public Track? Track => track;
 
-    public Player(Action changed)
+    readonly uint side;
+
+    /// <param name="cover">Сторона обложки в точках. Просят крупнее обычной - значит, рисуют обои, им нужно и время песни.</param>
+    public Player(Action changed, int cover = CoverSize)
     {
-        this.changed = changed;
-        if (Demo.On) track = Demo.Song;
+        (this.changed, side) = (changed, (uint)cover);
+        if (Demo.On) track = Demo.Song(cover);
         Run(async () =>
         {
             manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
@@ -61,6 +65,7 @@ sealed class Player
         {
             s.MediaPropertiesChanged -= OnProperties;
             s.PlaybackInfoChanged -= OnPlayback;
+            s.TimelinePropertiesChanged -= OnTimeline;
         }
         heard.Clear();
         heard.AddRange(manager!.GetSessions());
@@ -68,6 +73,7 @@ sealed class Player
         {
             s.MediaPropertiesChanged += OnProperties;
             s.PlaybackInfoChanged += OnPlayback;
+            if (side != CoverSize) s.TimelinePropertiesChanged += OnTimeline;
         }
         await Update();
     }
@@ -88,43 +94,130 @@ sealed class Player
             {
                 session = s;
                 var key = session.SourceAppUserModelId + "\n" + p.Title + "\n" + p.Artist + "\n" + p.AlbumTitle;
-                var cover = key == coverOf && track?.Cover != null ? track.Cover : await ReadCover(p.Thumbnail);
+                // Новое название приходит раньше новой обложки, поэтому перечитываем каждый раз. Та же картинка - прежний массив.
+                var cover = await ReadCover(p.Thumbnail);
+                if (key == coverOf && track?.Cover is { } old && (cover == null || cover.AsSpan().SequenceEqual(old))) cover = old;
                 coverOf = key;
+                // Одна обложка на весь альбом: пришла к одной песне - годится остальным.
+                var disc = p.AlbumTitle.Length > 0 ? p.AlbumArtist + "\n" + p.AlbumTitle : "";
+                if (disc != "" && cover != null) { if (discs.Count > 60) discs.Clear(); discs[disc] = cover; }
+                else if (cover == null) cover = discs.GetValueOrDefault(disc);
+                if (cover == null && found.TryGetValue(key, out var spare)) cover = spare;
+                else if (cover == null && Settings.Current.FindCovers && session.SourceAppUserModelId.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase))
+                    Search(key, p.Title, p.Artist, p.AlbumTitle);
                 now = new(p.Title, p.Artist, Plays(session), cover, session.SourceAppUserModelId);
                 break;
             }
         }
         if (Demo.On && now?.Title.Contains(Demo.Title) != true) return; // на видео - только эта песня
         if (Demo.On) now = now! with { Playing = track!.Playing };
+        ReadTime();
         if (now == track) return;
         track = now;
         changed();
     }
 
+    // Обложки из сети: ид песни и картинка, null - ищем или не нашлась.
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]?> found = [];
+
+    readonly Dictionary<string, byte[]> discs = []; // только под gate
+
+    async void Search(string key, string title, string artist, string album)
+    {
+        if (found.Count > 60) found.Clear();
+        found[key] = null;
+        try
+        {
+            await Task.Delay(700); // Spotify часто отдаёт настоящую чуть позже названия
+            if (coverOf != key || track?.Cover != null) { found.TryRemove(key, out _); return; }
+            if (await CoverSearch.Find(title, artist, album) is not { } file) return;
+            using var stream = new InMemoryRandomAccessStream();
+            await stream.WriteAsync(file.AsBuffer());
+            stream.Seek(0);
+            found[key] = await Decode(stream);
+            Run(Update);
+        }
+        catch (Exception e)
+        {
+            found.TryRemove(key, out _); // сеть моргнула - спросим в следующий раз
+            if (e is not (HttpRequestException or TaskCanceledException)) Log.Error(e);
+        }
+    }
+
+    sealed record Place(float At, float Length, long Read, bool Runs);
+    volatile Place? place;
+
+    /// <summary>Длина песни в секундах, 0 - плеер её не говорит.</summary>
+    public float Length => Demo.On ? 213 : place?.Length ?? 0;
+
+    /// <summary>Секунда песни. Плеер сообщает её изредка, между сообщениями считаем сами.</summary>
+    public float Position
+    {
+        get
+        {
+            if (Demo.On) return 74 + Environment.TickCount64 / 1000 % 139;
+            if (place is not { } p) return 0;
+            return Math.Clamp(p.At + (p.Runs ? (Environment.TickCount64 - p.Read) / 1000f : 0), 0, p.Length);
+        }
+    }
+
+    void ReadTime()
+    {
+        if (side == CoverSize) return;
+        if (session?.GetTimelineProperties() is not { } t || t.EndTime <= t.StartTime) { place = null; return; }
+        var runs = Plays(session);
+        var at = t.Position - t.StartTime;
+        // Сообщение могло пролежать: добавляем, сколько прошло с тех пор. Нелепую дату плеера не слушаем.
+        var late = DateTimeOffset.UtcNow - t.LastUpdatedTime;
+        if (runs && late > TimeSpan.Zero && late < TimeSpan.FromHours(3)) at += late;
+        place = new((float)at.TotalSeconds, (float)(t.EndTime - t.StartTime).TotalSeconds, Environment.TickCount64, runs);
+    }
+
+    /// <summary>Больше не слушать плееры.</summary>
+    public void Stop() => Run(() =>
+    {
+        foreach (var s in heard)
+        {
+            s.MediaPropertiesChanged -= OnProperties;
+            s.PlaybackInfoChanged -= OnPlayback;
+            s.TimelinePropertiesChanged -= OnTimeline;
+        }
+        heard.Clear();
+        return Task.CompletedTask;
+    });
+
+    void OnTimeline(GlobalSystemMediaTransportControlsSession s, TimelinePropertiesChangedEventArgs e) => Run(() => { ReadTime(); return Task.CompletedTask; });
     void OnProperties(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) => Run(Update);
     void OnPlayback(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs e) => Run(Update);
 
-    static async Task<byte[]?> ReadCover(IRandomAccessStreamReference? source)
+    async Task<byte[]?> ReadCover(IRandomAccessStreamReference? source)
     {
         if (source == null) return null;
         try
         {
             using var stream = await source.OpenReadAsync();
-            var decoder = await BitmapDecoder.CreateAsync(stream);
-            // У видео картинка широкая: берём квадрат из середины.
-            var (w, h) = (decoder.PixelWidth, decoder.PixelHeight);
-            if (w == 0 || h == 0) return null;
-            var k = (double)CoverSize / Math.Min(w, h);
-            var (wide, tall) = (Math.Max(CoverSize, (uint)Math.Round(w * k)), Math.Max(CoverSize, (uint)Math.Round(h * k)));
-            var size = new BitmapTransform
-            {
-                ScaledWidth = wide, ScaledHeight = tall, InterpolationMode = BitmapInterpolationMode.Fant,
-                Bounds = new() { X = (wide - CoverSize) / 2, Y = (tall - CoverSize) / 2, Width = CoverSize, Height = CoverSize },
-            };
-            var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, size,
-                ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-            return data.DetachPixelData();
+            return await Decode(stream);
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or IOException) { return null; } // обложку ещё не отдали
+    }
+
+    async Task<byte[]?> Decode(IRandomAccessStream stream)
+    {
+        var decoder = await BitmapDecoder.CreateAsync(stream);
+        // У видео картинка широкая: берём квадрат из середины.
+        var (w, h) = (decoder.PixelWidth, decoder.PixelHeight);
+        if (w == 0 || h == 0) return null;
+        var k = (double)side / Math.Min(w, h);
+        var (wide, tall) = (Math.Max(side, (uint)Math.Round(w * k)), Math.Max(side, (uint)Math.Round(h * k)));
+        var size = new BitmapTransform
+        {
+            ScaledWidth = wide, ScaledHeight = tall, InterpolationMode = BitmapInterpolationMode.Fant,
+            Bounds = new() { X = (wide - side) / 2, Y = (tall - side) / 2, Width = side, Height = side },
+        };
+        var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, size,
+            ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+        var pixels = data.DetachPixelData();
+        // Spotify не смог скачать обложку и отдаёт свой логотип на прозрачном. Настоящие обложки непрозрачны.
+        return pixels[3] == 0 && pixels[^1] == 0 ? null : pixels;
     }
 }

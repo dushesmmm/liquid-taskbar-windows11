@@ -43,13 +43,33 @@ sealed class SettingsPanel : SliderPopup
         fresh.Open(calm: true);
     }
 
-    static Anchor Middle(BarWindow bar, GlassPopup? instead)
+    /// <summary>Посреди экрана, а с обоями - в правом верхнем углу: посередине стоит плашка, которую как раз и настраивают.</summary>
+    static Anchor Place(BarWindow bar, int page, GlassPopup? instead)
     {
-        var b = bar.Screen.Bounds;
-        return new(bar.Screen, (b.Left + b.Right) / 2f, (b.Top + b.Bottom + Sizes.Y * bar.Screen.Scale) / 2, null, Instead: instead);
+        const float gap = 12;
+        var (b, s) = (bar.Screen.Bounds, bar.Screen.Scale);
+        return SettingsPages.ShowsDesktop(page)
+            ? new(bar.Screen, b.Right - (gap + Sizes.X / 2) * s, b.Top + (gap + Sizes.Y) * s, null, Instead: instead)
+            : new(bar.Screen, (b.Left + b.Right) / 2f, (b.Top + b.Bottom + Sizes.Y * s) / 2, null, Instead: instead);
     }
 
-    SettingsPanel(BarWindow bar, int page, SettingsPanel? instead) : base(Sizes, Middle(bar, instead), "Бар: настройки")
+    Glide? glide;
+
+    /// <summary>Отъехать на место нового раздела.</summary>
+    void Go()
+    {
+        var to = BoundsFor(Sizes, Place(Bar, page, null));
+        glide?.Dispose();
+        glide = new(Hwnd, to, Post);
+    }
+
+    public override void Dispose()
+    {
+        glide?.Dispose();
+        base.Dispose();
+    }
+
+    SettingsPanel(BarWindow bar, int page, SettingsPanel? instead) : base(Sizes, Place(bar, page, instead), "Бар: настройки")
     {
         Bar = bar;
         var c = Panel.Content.Children;
@@ -96,8 +116,17 @@ sealed class SettingsPanel : SliderPopup
         var at = new Vector3(Inset, Head + page * NavRow, 0);
         if (quick) { chosen.Offset = at; return; }
         Motion.Offset(chosen, at);
+        Go();
         content.Opacity = 0;
         Motion.Fade(content, 1, 120);
+    }
+
+    /// <summary>Перечитать раздел, выбранная строка остаётся.</summary>
+    public void Refresh()
+    {
+        var was = selected;
+        Turn(page, quick: true);
+        Select(was);
     }
 
     Vector2 NextRow => new(2 * Inset + Nav, Head + rows.Count * SettingsRow.Height);
@@ -110,6 +139,7 @@ sealed class SettingsPanel : SliderPopup
 
     public void Toggle(string name, string note, Func<bool> get, Action flip) => Add(new ToggleRow(name, note, get, flip, NextRow, Right, Look, Scale));
     public void Choice(string name, string[] options, int now, Action<int> set) => Add(new ChoiceRow(name, options, now, set, NextRow, Right, Look, Scale));
+    public void Pick(string name, string note, string[] options, int now, Action<int> set) => Add(new PickRow(name, note, options, now, set, NextRow, Right, Look, Scale));
     public void Link(string name, string note, string glyph, Action go) => Add(new LinkRow(name, note, glyph, go, NextRow, Right, Look, Scale));
 
     public SliderRow Slide(string name, string unit, int min, int max, int value, int step, Action<int> changed)

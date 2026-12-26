@@ -52,13 +52,17 @@ try {
   Drag 5 180 60; "ПРОЗРАЧНОСТЬ: $((Saved).GlassClear)%"; Row 6; $b = Saved; "СБРОС: $($b.BarHeight), $($b.BarBottom), $($b.GlassClear)%"
   $old = Panel; Row 1; "СТЕКЛО ВЫКЛ: $(-not (Saved).ShowGlass), окно осталось = $((Panel) -ne 0), новое = $((Panel) -ne $old)"; Row 1; "СТЕКЛО ВКЛ: $((Saved).ShowGlass)"
   Row 0 610; "СВЕТЛАЯ ТЕМА: $((Saved).Theme)"; Shot; Key 0x26 8; Key 0x25; "СТРЕЛКА ВЛЕВО, тёмная: $((Saved).Theme)"; Wait-Ui 500
-  Page 1; Shot; Row 5; "НАГРУЗКА: $((Saved).ShowLoad), раздел остался"; Shot; Row 5
-  Page 2; Row 0; "СЕКУНДЫ: $((Saved).ClockSeconds)"; Shot
-  Page 3; Row 0; "ПОГРУЖЕНИЕ: $((Saved).DiveWindows)"; Shot; Row 0
+  $r = New-Object N+Box; $way = @(); Send (Panel) 0x201 1 100 158; Send (Panel) 0x202 0 100 158
+  foreach ($k in 1..14) { [void][N]::GetWindowRect((Panel), [ref]$r); $way += "$($r.L),$($r.T)"; Wait-Ui 40 }; "ОТЪЕЗД: $($way -join ' ')"
+  Row 1 600; $a = (Saved).WallScene; Row 1 400; Row 1 400; Row 2 500; Row 3 480; Row 4 600; $b = Saved; "ОБОИ: фон $a, назад по кругу $($b.WallScene), стекло $($b.WallGlass), плашка $($b.WallPlate), под песней $($b.WallTrack), включены = $($b.Wallpaper)"; Shot
+  Page 2; [void][N]::GetWindowRect((Panel), [ref]$r); "ВЕРНУЛОСЬ: $($r.L),$($r.T)"
+  Page 2; Shot; Row 6; "НАГРУЗКА: $((Saved).ShowLoad), раздел остался"; Shot; Row 6
+  Page 3; Row 0; "СЕКУНДЫ: $((Saved).ClockSeconds)"; Shot
+  Page 4; Row 0; "ПОГРУЖЕНИЕ: $((Saved).DiveWindows)"; Shot; Row 0
   Key 0x09; Shot; Key 0x09; Shot
   Row 1; $a = (Saved).LightGlass; Shot; Row 1; "ЛЁГКОЕ СТЕКЛО: $a, потом $((Saved).LightGlass)"
   Key 0x26 8; Key 0x28 2; Key 0x27; Wait-Ui 600; "ЯЗЫК СТРЕЛКОЙ: $((Saved).Language)"; Shot
-  Page 1; Row 3; "ГОРОД: открылся = $((Popup 'Город') -ne 0), настройки закрылись = $((Panel) -eq 0)"
+  Page 2; Row 4; "ГОРОД: открылся = $((Popup 'Город') -ne 0), настройки закрылись = $((Panel) -eq 0)"
   $p = Popup 'Город'; Send $p 0x100 0x1B; Wait-Ui 300
   "БАР ЖИВ: $(-not $bar.HasExited)"
 } finally { & $exe --quit | Out-Null; if (-not $bar.WaitForExit(4000)) { 'ВЫХОД: ЗАВИС'; $bar.Kill() } }

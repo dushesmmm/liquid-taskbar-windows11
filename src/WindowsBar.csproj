@@ -23,6 +23,7 @@
     <!-- NLS вместо ICU: меньше памяти, русские даты те же -->
     <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />
     <EmbeddedResource Include="Languages\*.txt" LogicalName="lang.%(Filename)" />
+    <EmbeddedResource Include="Wallpaper\Shaders\*.cso" LogicalName="shader.%(Filename)" />
     <PackageReference Include="Vortice.Direct2D1" Version="3.6.2" />
     <PackageReference Include="Vortice.Direct3D11" Version="3.6.2" />
   </ItemGroup>

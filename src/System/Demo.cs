@@ -34,7 +34,7 @@ static class Demo
     public static bool Shows(Pin app) => app.AppId?.StartsWith("Microsoft") == true || app.Name is "Discord" or "Telegram";
 
     public const string Title = "Never Gonna Give You Up";
-    public static Track Song => new(Title, "Rick Astley", true, Cover(), "Spotify.exe");
+    public static Track Song(int cover) => new(Title, "Rick Astley", true, Cover(cover), "Spotify.exe");
 
     /// <summary>Уровень звука под 113 ударов в минуту.</summary>
     public static float Level
@@ -48,9 +48,8 @@ static class Demo
     }
 
     // Своя картинка вместо обложки альбома: у той есть правообладатель.
-    static byte[] Cover()
+    static byte[] Cover(int n)
     {
-        const int n = Player.CoverSize;
         var p = new byte[n * n * 4];
         for (var y = 0; y < n; y++)
             for (var x = 0; x < n; x++)

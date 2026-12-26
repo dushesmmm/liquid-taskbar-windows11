@@ -137,6 +137,31 @@ sealed class ChoiceRow : SettingsRow
     }
 }
 
+/// <summary>Выбор из многих: видно один вариант, стрелки по бокам листают по кругу.</summary>
+sealed class PickRow : SettingsRow
+{
+    const float Side = 30, Name = 150;
+    readonly Action<int> set;
+    readonly int now, count;
+
+    public PickRow(string title, string note, string[] options, int now, Action<int> set, Vector2 at, float width, Theme look, float scale) : base(title, note, at, width, Name + 2 * Side, look, scale)
+    {
+        (this.set, this.now, count) = (set, now, options.Length);
+        var left = width - Pad - Name - 2 * Side;
+        foreach (var (glyph, x) in new[] { ("\uE76B", left), ("\uE76C", left + Side + Name) })
+        {
+            var g = Write(glyph, 12, icon: true);
+            g.Root.Opacity = 0.7f;
+            g.Place(x + (Side - g.Size.X) / 2, (Height - g.Size.Y) / 2);
+        }
+        var t = Write(options[now], 13, Name);
+        t.Place(left + Side + (Name - t.Size.X) / 2, (Height - t.Size.Y) / 2);
+    }
+
+    public override void Press(float x) => Shift(x >= 0 && x < Width - Pad - Side - Name && x >= Width - Pad - Name - 2 * Side ? -1 : 1);
+    public override void Shift(int by) => set((now + by + count) % count);
+}
+
 /// <summary>Открывает что-то ещё.</summary>
 sealed class LinkRow : SettingsRow
 {

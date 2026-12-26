@@ -35,6 +35,14 @@ sealed class Settings
     /// <summary>Островок с музыкой. Пока там Spotify, его значка на баре нет.</summary>
     public bool ShowMusic { get; set; } = true;
     public bool GlassCover { get; set; }
+    /// <summary>Искать в Deezer и iTunes обложки, которых не отдал Spotify. Выключено: название песни уходит в сеть.</summary>
+    public bool FindCovers { get; set; }
+    /// <summary>Живые обои с часами и музыкой на главном мониторе. Рисует их отдельный процесс, см. Wallpaper/.</summary>
+    public bool Wallpaper { get; set; }
+    public Wallpaper.WallScene WallScene { get; set; }
+    public Wallpaper.WallGlass WallGlass { get; set; }
+    public Wallpaper.WallPlate WallPlate { get; set; }
+    public Wallpaper.WallTrack WallTrack { get; set; } = WindowsBar.Wallpaper.WallTrack.Time;
     public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
     public bool ShowWeather { get; set; } = true;
     /// <summary>Без координат погоды нет и в сеть бар не ходит.</summary>

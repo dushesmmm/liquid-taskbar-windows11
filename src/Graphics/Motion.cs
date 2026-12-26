@@ -29,12 +29,13 @@ static class Motion
         v.StartAnimation("Offset", a);
     }
 
-    public static void Fade(Visual v, float to, int ms = 140)
+    public static void Fade(Visual v, float to, int ms = 140, int wait = 0)
     {
         if (!Enabled) { v.StopAnimation("Opacity"); v.Opacity = to; return; }
         var a = v.Compositor.CreateScalarKeyFrameAnimation();
         a.InsertKeyFrame(1, to);
         a.Duration = TimeSpan.FromMilliseconds(ms);
+        a.DelayTime = TimeSpan.FromMilliseconds(wait);
         v.StartAnimation("Opacity", a);
     }
 
