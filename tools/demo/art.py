@@ -1,11 +1,12 @@
 """Рисует фон и окна для видео: ничего настоящего на записи быть не должно."""
-import math, sys
+import math, os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 out = sys.argv[1]
-EN = dict(l.rstrip('\n').split(' = ') for l in open(__file__.replace('art.py', 'en.txt'), encoding='utf-8') if ' = ' in l) if sys.argv[2:] == ['en'] else {}
+LANG = sys.argv[2] if len(sys.argv) > 2 else 'ru'
+EN = dict(l.rstrip('\n').split(' = ', 1) for l in open(__file__.replace('art.py', LANG + '.txt'), encoding='utf-8') if ' = ' in l) if LANG != 'ru' else {}
 tr = lambda s: EN.get(s, s)
-F = lambda s, b=False: ImageFont.truetype('C:/Windows/Fonts/' + ('seguisb.ttf' if b else 'segoeui.ttf'), s)
-M = lambda s: ImageFont.truetype('C:/Windows/Fonts/consola.ttf', s)
+F = lambda s, b=False: ImageFont.truetype('C:/Windows/Fonts/' + (('msyhbd.ttc' if b else 'msyh.ttc') if LANG == 'zh' else 'seguisb.ttf' if b else 'segoeui.ttf'), s)
+M = lambda s: ImageFont.truetype('C:/Windows/Fonts/' + ('msyh.ttc' if LANG == 'zh' else 'consola.ttf'), s)
 
 def wallpaper():
     w, h = 1920, 1080
@@ -63,14 +64,16 @@ def photo(im, d, s, w, h):
 def player(im, d, s, w, h):
     for y in range(40*s, h*s):
         t = y/(h*s); d.line((0, y, w*s, y), fill=(int(120-90*t), int(52-24*t), int(58-22*t)))
+    song = out + '/data/cover-0.jpg'
     cx, cy, r = 190*s, 230*s, 130*s
     d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=(18, 18, 22))
     for k in range(5): q = r - (14 + k*14)*s; d.ellipse((cx-q, cy-q, cx+q, cy+q), outline=(44, 44, 52), width=s)
     d.ellipse((cx-46*s, cy-46*s, cx+46*s, cy+46*s), fill=(240, 180, 70)); d.ellipse((cx-8*s, cy-8*s, cx+8*s, cy+8*s), fill=(18, 18, 22))
-    d.text((360*s, 130*s), 'Never Gonna', font=F(40*s, True), fill='white'); d.text((360*s, 180*s), 'Give You Up', font=F(40*s, True), fill='white')
-    d.text((362*s, 244*s), 'Rick Astley', font=F(20*s), fill=(226, 200, 204))
+    if os.path.exists(song): im.paste(Image.open(song).convert('RGB').resize((2*r, 2*r), Image.LANCZOS), (cx-r, cy-r))
+    d.text((360*s, 130*s), 'Get Lucky', font=F(40*s, True), fill='white')
+    d.text((362*s, 194*s), 'Daft Punk', font=F(20*s), fill=(226, 200, 204))
     d.rounded_rectangle((362*s, 304*s, (w-40)*s, 309*s), 2*s, fill=(140, 96, 102)); d.rounded_rectangle((362*s, 304*s, 520*s, 309*s), 2*s, fill='white'); d.ellipse((513*s, 299*s, 528*s, 314*s), fill='white')
-    d.text((362*s, 320*s), '1:27', font=F(13*s), fill=(226, 200, 204)); d.text(((w-70)*s, 320*s), '3:33', font=F(13*s), fill=(226, 200, 204))
+    d.text((362*s, 320*s), '1:27', font=F(13*s), fill=(226, 200, 204)); d.text(((w-70)*s, 320*s), '4:08', font=F(13*s), fill=(226, 200, 204))
 
 def folder(im, d, s, w, h):
     d.rectangle((0, 40*s, 150*s, h*s), fill=(36, 39, 52))

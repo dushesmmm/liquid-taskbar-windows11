@@ -52,7 +52,7 @@ float3 scene(float2 p){
   c=tone(t+cl*(.06+.10*halo));
   float2 sg=q*46.,si=floor(sg);float sh=hash(si+sd),sr=hash(si+91.);
   float st=step(.90,sh)*smoothstep(.075+.05*sr,.0,length(frac(sg)-.5-(float2(sr,hash(si+37.))-.5)*.7));
-  c+=tone(1.)*st*smoothstep(.10,.42,q.y)*max(0.,1.-halo*2.4)*(1.-cl)*(.35+.3*sin(uTime*(.5+sr)+sr*40.)+.45*uHigh)*.9;
+  c+=tone(1.)*st*smoothstep(.10,.42,q.y)*max(0.,1.-halo*2.4)*(1.-cl)*(.50+.05*sin(uTime*(.15+.3*sr)+sr*40.))*.9;
   c+=tone(1.)*meteor(q)*(1.-cl)*.9;
   float disc=smoothstep(px,-px,ds-.074);
   c=lerp(c,tone(.93+.07*smoothstep(-.07,.07,q.y-sun.y)),disc*(1.-.35*cl));

@@ -152,8 +152,8 @@ static class Program
         finally
         {
             Peek.Hide();
-            if (CanReplace) Wallpaper.WallLink.Quit(); // держат тот же exe, обновление его не заменит
             if (Taskbar.Hidden) Taskbar.Restore();
+            if (CanReplace) Wallpaper.WallLink.Quit(); // держат тот же exe, обновление его не заменит
         }
     }
 }

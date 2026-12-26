@@ -22,5 +22,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $hash = (Get-FileHash dist\LiquidTaskbarSetup.exe).Hash
-          "Installer for Windows 11 x64, .NET 8 included. Not sure? Click ``Try for 15 minutes`` in it.`n`nУстановщик для Windows 11 x64, .NET 8 внутри. Не уверен - нажми в нём «Попробовать 15 минут».`n`nSHA256: ``$hash``" | Set-Content notes.md
+          (Get-Content docs\RELEASE.md -Raw -Encoding utf8) + "Installer for Windows 11 x64, .NET 8 included. Not sure? Click ``Try for 15 minutes`` in it.`n`nУстановщик для Windows 11 x64, .NET 8 внутри. Не уверен - нажми в нём «Попробовать 15 минут».`n`nSHA256: ``$hash``" | Set-Content notes.md
           gh release create $env:GITHUB_REF_NAME dist\LiquidTaskbarSetup.exe --title "Liquid Taskbar $env:GITHUB_REF_NAME" --notes-file notes.md

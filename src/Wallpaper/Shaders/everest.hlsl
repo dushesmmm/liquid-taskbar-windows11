@@ -120,7 +120,7 @@ float3 scene(float2 p){
     float3 s=tone(t+ci*.13);
     float2 g=p*50.,i=floor(g);float sh=hash(i+sd),r=hash(i+91.);
     float st=step(.90,sh)*smoothstep(.07+.05*r,0.,length(frac(g)-.5-(float2(r,hash(i+37.))-.5)*.7));
-    s+=tone(1.)*st*smoothstep(.16,.46,p.y)*(1.-ci)*(.35+.2*sin(uTime*(.5+r)+r*40.)+.4*uHigh);
+    s+=tone(1.)*st*smoothstep(.16,.46,p.y)*(1.-ci)*(.45+.05*sin(uTime*(.15+.3*r)+r*40.));
     c+=T*(s+tone(1.)*meteor(p)*(1.-ci));}
   // под плашкой чуть темнее, чтобы белый текст читался
   c*=1.-.20*exp(-pow(abs(p.x)/.30,4.)-pow(abs(p.y)/.16,4.));

@@ -49,10 +49,11 @@ static class SettingsPages
     {
         p.Toggle(T("Живые обои"), T("Фон в цветах обложки, часы и музыка"), () => S.Wallpaper, () => { S.Wallpaper = !S.Wallpaper; S.Save(); WallLink.Sync(); });
         p.Pick(T("Фон"), "", [T("Шёлк"), T("Жидкий цвет"), T("Горы"), T("Капли"), T("Сияние"), T("Орбита"), T("Рифлёное стекло"), T("Дюны"), T("Эверест"), T("У каждой песни свой")], (int)S.WallScene, i => Change(() => S.WallScene = (WallScene)i));
-        p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
+        p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое"), T("Нет")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
         p.Choice(T("Плашка"), [T("Обычная"), T("Обложка"), T("Строка"), T("Часы")], (int)S.WallPlate, i => Change(() => S.WallPlate = (WallPlate)i));
         p.Choice(T("Под песней"), [T("Столбики"), T("Время"), T("Дорожка"), T("Ничего")], (int)S.WallTrack, i => Change(() => S.WallTrack = (WallTrack)i));
         p.Choice(T("Движение"), [T("Плавное"), T("Экономное"), T("Без движения")], (int)S.WallMotion, i => Change(() => S.WallMotion = (WallMotion)i));
+        p.Toggle(T("Двигать на паузе"), T("И когда музыки нет"), () => S.WallIdle, () => { S.WallIdle = !S.WallIdle; S.Save(); WallLink.Sync(); });
 
         void Change(Action change)
         {
@@ -93,6 +94,7 @@ static class SettingsPages
     {
         p.Toggle(T("Окна ныряют в стекло"), T("Сворачиваются в бар и всплывают обратно"), () => S.DiveWindows, () => { S.DiveWindows = !S.DiveWindows; S.Save(); BarHost.DiveChanged(); });
         p.Toggle(T("На всех мониторах"), "", () => Screen.UseAll, () => Rebuild(() => { S.AllScreens = !Screen.UseAll; Screen.Override = null; }));
+        p.Toggle(T("Свой калькулятор"), T("Стеклянный, вместо калькулятора Windows"), () => S.OwnCalculator, () => { S.OwnCalculator = !S.OwnCalculator; S.Save(); });
         if (!Program.CanReplace) return;
         p.Toggle(T("Поверх окон"), T("Развёрнутые окна доходят до низа экрана"), () => S.OverWindows, () => { S.OverWindows = !S.OverWindows; S.Save(); BarHost.SpaceChanged(); });
         p.Toggle(T("Родная панель задач"), T("Бар встанет над ней"), () => S.NativeTaskbar, () => { S.NativeTaskbar = !S.NativeTaskbar; S.Save(); BarHost.TaskbarChanged(); });
@@ -112,11 +114,26 @@ static class SettingsPages
     static void System(SettingsPanel p)
     {
         p.Toggle(T("Запускать вместе с Windows"), "", () => Autostart.On, () => Autostart.On = !Autostart.On);
-        p.Toggle(T("Лёгкое стекло"), T("Почти вдвое меньше нагрузка на видеокарту"), () => S.LightGlass ?? Gfx.Weak, () => { Rebuild(() => S.LightGlass = !(S.LightGlass ?? Gfx.Weak)); WallLink.Sync(); });
+        p.Toggle(T("Лёгкое стекло"), T("Почти вдвое меньше нагрузка на видеокарту"), () => S.LightGlass ?? Gfx.Weak, () => { Rebuild(() => S.LightGlass = !(S.LightGlass ?? Gfx.Weak)); });
         var all = Lang.All;
         p.Choice(T("Язык"), [.. all.Select(l => l.Name)], all.FindIndex(l => l.Code == Lang.Code), i => Rebuild(() => S.Language = all[i].Code));
+        p.Toggle(T("Искать обновления раз в день"), T("Спрашивает GitHub, сам не ставит"), () => S.CheckUpdates, () => { S.CheckUpdates = !S.CheckUpdates; S.Save(); BarHost.AskUpdates(); });
+        var (say, press) = Update();
+        p.Link(T("Обновления"), say, "\uE72C", press);
         p.Link(T("О программе"), T("Версия {0}", typeof(SettingsPages).Assembly.GetName().Version!.ToString(3)), Out, () => Shell.Open(Site));
     }
+
+    /// <summary>Что сказать об обновлении и что сделает щелчок.</summary>
+    public static (string Say, Action Press) Update() => Updates.Now switch
+    {
+        Updates.Stage.Asking => (T("Проверяю..."), () => { }),
+        Updates.Stage.Latest => (T("Стоит последняя версия"), Updates.Check),
+        Updates.Stage.Found when Updates.Installed => (T("Есть {0}, нажми - поставлю", Updates.Version), Updates.Install),
+        Updates.Stage.Found => (T("Есть {0}, открыть страницу", Updates.Version), () => Shell.Open(Updates.Page)),
+        Updates.Stage.Loading => (T("Скачиваю, {0}%", Updates.Percent), () => { }),
+        Updates.Stage.Failed => (T("Не получилось, нажми ещё раз"), Updates.Check),
+        _ => (T("Проверить сейчас"), Updates.Check),
+    };
 
     static void Rebuild(Action change)
     {

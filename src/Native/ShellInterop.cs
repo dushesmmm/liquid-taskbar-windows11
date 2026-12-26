@@ -102,10 +102,25 @@ static class Shell
     /// <summary>Значок файла, ярлыка или shell:AppsFolder\ид, BGRA сверху вниз.</summary>
     public static (byte[] Pixels, int Width, int Height)? Icon(string path, int size)
     {
-        if (SHCreateItemFromParsingName(path, 0, typeof(IShellItemImageFactory).GUID, out var item) < 0 || item == null) return null;
+        // Сразу после запуска Windows часто отвечает «ещё не готово» (E_PENDING), а через 20 мс тот же значок отдаёт.
+        for (var i = 0; ; i++)
+        {
+            var hr = Icon(path, size, out var icon);
+            if (hr >= 0) return icon;
+            if (i == 15 || hr == unchecked((int)0x80070002) /* нет такого файла */) return null;
+            Thread.Sleep(20);
+        }
+    }
+
+    static int Icon(string path, int size, out (byte[] Pixels, int Width, int Height)? icon)
+    {
+        icon = null;
+        var hr = SHCreateItemFromParsingName(path, 0, typeof(IShellItemImageFactory).GUID, out var item);
+        if (hr < 0 || item == null) return Math.Min(hr, -1);
         try
         {
-            if (item.GetImage(((long)size << 32) | (uint)size, 0x4 /* ICONONLY */, out var bmp) < 0) return null;
+            hr = item.GetImage(((long)size << 32) | (uint)size, 0x4 /* ICONONLY */, out var bmp);
+            if (hr < 0) return hr;
             try
             {
                 GetObjectW(bmp, Marshal.SizeOf<Bitmap>(), out var b);
@@ -114,7 +129,9 @@ static class Shell
                 var dc = GetDC(0);
                 var lines = GetDIBits(dc, bmp, 0, b.Height, data, ref info, 0);
                 ReleaseDC(0, dc);
-                return lines == 0 ? null : (data, b.Width, b.Height);
+                if (lines == 0) return -1;
+                icon = (data, b.Width, b.Height);
+                return 0;
             }
             finally { Win32.DeleteObject(bmp); }
         }

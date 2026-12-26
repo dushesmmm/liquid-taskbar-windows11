@@ -13,6 +13,7 @@ static class BarMenu
     public static void Show(BarWindow bar, BarItem? from = null) => bar.OpenMenu(
     [
         .. TrialDialog.MinutesLeft is not { } left ? [] : new MenuItem[] { new(T("Оставить бар (проба, ещё {0} мин)", left), TrialDialog.Keep), MenuItem.Line },
+        .. Updates.Now == Updates.Stage.Found ? new MenuItem[] { new(T("Обновить до {0}", Updates.Version), SettingsPages.Update().Press), MenuItem.Line } : [],
         new(T("Настройки бара"), () => SettingsPanel.Open(bar)),
         new(T("Диспетчер задач"), TaskManager.Open),
         MenuItem.Line,

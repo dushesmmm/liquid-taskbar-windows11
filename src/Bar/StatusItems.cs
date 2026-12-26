@@ -67,11 +67,10 @@ abstract class GlyphItem : BarItem
         Face.Children.InsertAtTop(text.Root);
     }
 
-    protected void Set(string icon, string? label = null, bool instead = false)
+    protected void Set(string icon, string? label = null)
     {
         glyph.Set(icon);
         glyph.Place(Metrics.TextPad, (Metrics.Height - glyph.Size.Y) / 2);
-        glyph.Root.IsVisible = !instead;
         var under = Sys.Network.Ghost(icon);
         ghost.Root.IsVisible = under != null;
         if (under != null) ghost.Set(under);
@@ -79,7 +78,25 @@ abstract class GlyphItem : BarItem
         text.Root.IsVisible = label != null;
         if (label == null) return;
         text.Set(label);
-        text.Place(instead ? (Width - text.Size.X) / 2 : 30, (Metrics.Height - text.Size.Y) / 2);
+        text.Place(30, (Metrics.Height - text.Size.Y) / 2);
+    }
+
+    bool? flipped;
+
+    /// <summary>Значок уходит в точку, на его месте вырастает число, и обратно.</summary>
+    protected void Flip(string icon, string number, bool on)
+    {
+        Set(icon, number);
+        text.Place((Width - text.Size.X) / 2, (Metrics.Height - text.Size.Y) / 2);
+        foreach (var t in new[] { ghost, glyph, text }) t.Root.CenterPoint = new(t.Size / 2, 0);
+        if (flipped == on) return;
+        if (flipped == null) { text.Root.Opacity = 0; text.Root.Scale = new(0.6f, 0.6f, 1); } // только появился
+        flipped = on;
+        Motion.Fade(glyph.Root, on ? 0 : 1, 160);
+        Motion.Fade(ghost.Root, on ? 0 : 0.35f, 160);
+        Motion.Fade(text.Root, on ? 1 : 0, 160);
+        foreach (var t in new[] { ghost, glyph }) Motion.Scale(t.Root, on ? 0.4f : 1);
+        Motion.Scale(text.Root, on ? 1 : 0.6f);
     }
 }
 
@@ -105,11 +122,12 @@ sealed class NetworkItem : GlyphItem
     }
 }
 
-/// <summary>Громкость. Колесо меняет, средний клик глушит, левый открывает быстрые настройки. Пока крутишь, вместо значка видно число.</summary>
+/// <summary>Громкость. Колесо меняет, средний клик глушит, левый открывает быстрые настройки. Под мышью и пока крутишь, вместо значка видно число.</summary>
 sealed class VolumeItem : GlyphItem
 {
     readonly Volume volume;
     int shown;
+    bool over;
 
     public VolumeItem(Volume volume, Theme theme, float scale) : base(theme, scale)
     {
@@ -123,10 +141,17 @@ sealed class VolumeItem : GlyphItem
         var level = volume.Level;
         if (level == shown) { Settle(); return; } // только заглушили или сменили устройство
         shown = level;
-        Set(Icon, level.ToString(), instead: true);
+        Flip(Icon, level.ToString(), true);
     }
 
-    public void Settle() => Set(Icon);
+    // Без звука число обманывало бы: остаётся перечёркнутый значок.
+    public void Settle() => Flip(Icon, volume.Level.ToString(), over && !volume.Muted);
+
+    protected override void HoverChanged(bool over)
+    {
+        this.over = over;
+        Settle();
+    }
 
     string Icon => volume.Icon;
 

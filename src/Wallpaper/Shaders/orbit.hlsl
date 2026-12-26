@@ -14,7 +14,7 @@ float stars(float2 p,float n,float rare,float px,float s){ // сетка, в р�
   if(h>rare)return 0.;
   float2 o=.2+.6*float2(hash(k+31.7),hash(k+77.1));
   float m=hash(k+5.3),d=length(g-c-o)/n,w=px*(.62+.75*m*m);
-  float tw=1.+(.16+.5*uHigh)*sin(uTime*(.7+1.6*m)+h*900.);
+  float tw=1.+.08*sin(uTime*(.15+.3*m)+h*900.);
   return (.20+.95*m*m*m)*exp(-d*d/(w*w))*tw;}
 float3 scene(float2 p){
   float px=1./uRes.y,s=uSeed*1.37;

@@ -37,12 +37,17 @@ sealed class Settings
     public bool GlassCover { get; set; }
     /// <summary>Искать в Deezer и iTunes обложки, которых не отдал Spotify. Выключено: название песни уходит в сеть.</summary>
     public bool FindCovers { get; set; }
+    /// <summary>Раз в день спрашивать GitHub о новой версии.</summary>
+    public bool CheckUpdates { get; set; }
+    public DateTime UpdatesAsked { get; set; }
     /// <summary>Живые обои с часами и музыкой на главном мониторе. Рисует их отдельный процесс, см. Wallpaper/.</summary>
     public bool Wallpaper { get; set; }
     public Wallpaper.WallScene WallScene { get; set; }
     public Wallpaper.WallGlass WallGlass { get; set; }
     public Wallpaper.WallPlate WallPlate { get; set; }
     public Wallpaper.WallMotion WallMotion { get; set; }
+    /// <summary>Фон движется и на паузе, и когда музыки нет.</summary>
+    public bool WallIdle { get; set; } = true;
     public Wallpaper.WallTrack WallTrack { get; set; } = WindowsBar.Wallpaper.WallTrack.Time;
     public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
     public bool ShowWeather { get; set; } = true;
@@ -64,6 +69,8 @@ sealed class Settings
     public bool OverWindows { get; set; }
     /// <summary>Окна сворачиваются в стекло бара. Проба, пока выключено.</summary>
     public bool DiveWindows { get; set; }
+    /// <summary>Вместо калькулятора Windows открывать свой, стеклянный.</summary>
+    public bool OwnCalculator { get; set; } = true;
     /// <summary>Пробел на картинке в проводнике показывает её крупно.</summary>
     public bool PicturePeek { get; set; } = true;
     /// <summary>Что открывает кнопка «Работа», разбирает `WorkItem`.</summary>

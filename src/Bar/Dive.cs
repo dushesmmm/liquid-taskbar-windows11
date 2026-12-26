@@ -7,9 +7,11 @@ namespace WindowsBar.Bar;
 static class Dive
 {
     const int NoTransitions = 3; // DWMWA_TRANSITIONS_FORCEDISABLED, работает и для чужих окон
-    static readonly HashSet<nint> quiet = [];
-    static readonly Dictionary<nint, Rect> places = [];
+    static readonly HashSet<nint> known = [];
+    static readonly Dictionary<nint, (Rect Whole, Rect Seen)> places = [];
     static DiveShow? now;
+    static DiveShow? spare; // лежит под окном, на котором нажали мышь
+    static long pressed;
 
     public static bool Running => now != null;
     static bool On => Settings.Current.DiveWindows && Motion.Enabled && Gfx.Device != 0;
@@ -19,18 +21,19 @@ static class Dive
     {
         if (!On) { Release(); return; }
         var all = windows.ToHashSet();
-        foreach (var gone in quiet.Where(h => !all.Contains(h)).ToList()) { quiet.Remove(gone); places.Remove(gone); }
+        foreach (var gone in known.Where(h => !all.Contains(h)).ToList()) { known.Remove(gone); places.Remove(gone); }
         foreach (var h in all)
         {
-            if (Mute(h, 1) && quiet.Add(h) && !Win32.IsIconic(h) && Win32.GetWindowRect(h, out var r)) places[h] = r;
+            if (Mute(h, 1) && known.Add(h) && !Win32.IsIconic(h) && Win32.GetWindowRect(h, out var r)) Remember(h, r);
         }
     }
 
     public static void Release()
     {
         Stop();
-        foreach (var h in quiet) Mute(h, 0);
-        quiet.Clear();
+        DropSpare();
+        foreach (var h in known) Mute(h, 0);
+        known.Clear();
         places.Clear();
     }
 
@@ -39,15 +42,22 @@ static class Dive
     /// <summary>Запомнить место: у свёрнутого окна его уже не спросить.</summary>
     public static void Moved(nint h, Rect r)
     {
-        if (r.Left > -30000 && quiet.Contains(h) && !Win32.IsIconic(h)) places[h] = r;
+        if (spare?.Target == h && r.Left > -30000) DropSpare(); // окно потащили
+        if (r.Left > -30000 && known.Contains(h) && !Win32.IsIconic(h)) Remember(h, r);
     }
+
+    // У обычных окон по бокам и снизу невидимая рамка, за неё тянут край. На картинке она прозрачная.
+    static void Remember(nint h, Rect r) => places[h] = (r, FrameOf(h, 9 /* EXTENDED_FRAME_BOUNDS */, out var seen, 16) >= 0 && seen.Width > 0 ? seen : r);
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")]
+    static extern int FrameOf(nint h, int what, out Rect r, int size);
 
     /// <summary>Свернуть самим. false - сворачивать обычно.</summary>
     public static bool Down(nint h, Action minimize)
     {
         if (now?.Target == h && !now.Down && now.Turn(true)) return true;
         if (!Win32.GetWindowRect(h, out var r)) return false;
-        places[h] = r;
+        Remember(h, r);
         if (!Begin(h, true)) return false;
         // Сначала наша картинка на экране, потом прячем настоящее окно.
         Gfx.Commit();
@@ -56,11 +66,46 @@ static class Dive
         return true;
     }
 
+    /// <summary>На окне нажали мышь. Если это заголовок, дальше может быть кнопка «Свернуть»: окно Windows уберёт сразу, поэтому картинку кладём под него заранее, иначе на кадр будет пусто.</summary>
+    public static void Pressed(nint h)
+    {
+        DropSpare();
+        if (!On || now != null || !known.Contains(h) || Win32.IsIconic(h) || !Win32.GetWindowRect(h, out var r)) return;
+        Win32.GetCursorPos(out var m);
+        if (m.Y < r.Top || m.Y > r.Top + Caption || m.X < r.Left || m.X > r.Right) return;
+        Remember(h, r);
+        if (BarHost.BarAt(r) is not { } bar) return;
+        pressed = Environment.TickCount64;
+        spare = DiveShow.Start(h, r, places[h].Seen, bar, true, wait: true);
+        if (spare != null) Gfx.Commit();
+    }
+
+    const int Caption = 60; // выше заголовка не бывает и на крупном масштабе
+
+    /// <summary>Нажали, но не свернули - картинка не нужна. Зовётся раз в секунду.</summary>
+    public static void Expire()
+    {
+        if (spare != null && Environment.TickCount64 - pressed > 1500) DropSpare();
+    }
+
+    static void DropSpare()
+    {
+        spare?.Dispose();
+        spare = null;
+    }
+
     /// <summary>Окно свернулось само: своей кнопкой или клавишами.</summary>
     public static void Minimized(nint h)
     {
         if (now?.Target == h && now.Down) return; // сворачиваем мы сами
-        if (Begin(h, true)) Gfx.Commit();
+        if (spare?.Target == h)
+        {
+            Stop();
+            (now, spare) = (spare, null);
+            now!.Go();
+            Gfx.Commit();
+        }
+        else if (Begin(h, true)) Gfx.Commit();
     }
 
     /// <summary>Поднять. Настоящее окно покажется, когда картинка долетит.</summary>
@@ -72,10 +117,10 @@ static class Dive
 
     static bool Begin(nint h, bool down)
     {
-        if (!On || !quiet.Contains(h) || !places.TryGetValue(h, out var r)) return false;
+        if (!On || !known.Contains(h) || !places.TryGetValue(h, out var at)) return false;
         Stop();
-        if (BarHost.BarAt(r) is not { } bar) return false;
-        now = DiveShow.Start(h, r, bar, down);
+        if (BarHost.BarAt(at.Whole) is not { } bar) return false;
+        now = DiveShow.Start(h, at.Whole, at.Seen, bar, down);
         return now != null;
     }
 

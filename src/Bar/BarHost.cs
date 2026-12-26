@@ -47,11 +47,11 @@ sealed partial class BarHost : Window
         Rebuild();
         SyncTaskbar();
         Win32.SetTimer(Hwnd, TickTimer, 1000, 0); TickClock();
-        KeysChanged();
+        KeysChanged(); ListenUpdates();
         if (Program.ShowTray) TrayWindow.Start(() => Win32.PostMessageW(hwnd, TrayMessage, 0, 0));
         onWindow = OnWindowEvent;
-        // FOREGROUND; MINIMIZE; CREATE..REORDER; LOCATIONCHANGE; CLOAKED, UNCLOAKED
-        foreach (var (from, to) in new (uint, uint)[] { (3, 3), (0x16, 0x17), (0x8001, 0x8004), (0x800B, 0x800B), (0x8017, 0x8018) })
+        // FOREGROUND; CAPTURESTART; MINIMIZE; CREATE..REORDER; LOCATIONCHANGE; CLOAKED, UNCLOAKED
+        foreach (var (from, to) in new (uint, uint)[] { (3, 3), (8, 8), (0x16, 0x17), (0x8001, 0x8004), (0x800B, 0x800B), (0x8017, 0x8018) })
             hooks.Add(Win32.SetWinEventHook(from, to, 0, onWindow, 0, 0, 2 /* SKIPOWNPROCESS */));
     }
 
@@ -122,6 +122,7 @@ sealed partial class BarHost : Window
 
     void OnWindowEvent(nint hook, uint ev, nint hwnd, int obj, int child, uint thread, uint time)
     {
+        if (ev == 8) { Dive.Pressed(Win32.GetAncestor(hwnd, 2 /* ROOT */)); return; }
         if (obj != 0 || child != 0 || hwnd == 0) return; // курсор, каретка, элементы внутри окна
         if (ev == 0x8002 && Taskbar.Replaced && Taskbar.Is(hwnd)) SyncTaskbar(); // проводник показал панель снова
         if (ev == 0x16) Dive.Minimized(hwnd);
@@ -189,9 +190,9 @@ sealed partial class BarHost : Window
                 bars.ForEach(b => b.UpdateLoad());
             }
         }
-        if (ticks % 60 == 0) bars.ForEach(b => b.UpdateWeather()); // старые данные убираем
+        if (ticks % 60 == 0) { AskUpdates(); bars.ForEach(b => b.UpdateWeather()); } // старые данные убираем
         if (ticks % 10 == 0) services.Network.Refresh(); // об уровне Wi-Fi Windows не сообщает
-        bars.ForEach(b => b.Tick());
+        bars.ForEach(b => b.Tick()); Dive.Expire();
         CheckFullscreen();
     }
 
@@ -276,9 +277,8 @@ sealed partial class BarHost : Window
             case 0x7E or 0x1A or 0x2E0: // DISPLAYCHANGE, SETTINGCHANGE, DPICHANGED идут пачками
                 Win32.SetTimer(Hwnd, RebuildTimer, 400, 0);
                 return null;
-            case TrayMessage:
-                QuickPanel.TrayChanged();
-                return 0;
+            case UpdateMessage: SettingsPanel.Reread("Система"); return 0;
+            case TrayMessage: QuickPanel.TrayChanged(); return 0;
             case QuitMessage:
                 Win32.PostQuitMessage(0);
                 return 0;

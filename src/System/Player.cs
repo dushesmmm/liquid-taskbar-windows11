@@ -22,6 +22,7 @@ sealed class Player
     GlobalSystemMediaTransportControlsSession? session;
     volatile Track? track;
     string coverOf = "";
+    readonly Timer? demo;
 
     /// <summary>null - ничего не включали.</summary>
     public Track? Track => track;
@@ -32,7 +33,14 @@ sealed class Player
     public Player(Action changed, int cover = CoverSize)
     {
         (this.changed, side) = (changed, (uint)cover);
-        if (Demo.On) track = Demo.Song(cover);
+        if (Demo.On) // настоящие плееры не слушаем
+        {
+            DemoSong.Read();
+            track = DemoSong.Now(cover);
+            Run(ShowDemo);
+            demo = new(_ => { if (DemoSong.Read()) Run(ShowDemo); }, null, 100, 100);
+            return;
+        }
         Run(async () =>
         {
             manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
@@ -41,13 +49,22 @@ sealed class Player
         });
     }
 
+    async Task ShowDemo()
+    {
+        var now = DemoSong.Now((int)side);
+        if (DemoSong.CoverFile() is { } file && await Decode(file) is { } art) now = now with { Cover = art };
+        if (track?.Cover is { } old && now.Cover.AsSpan().SequenceEqual(old)) now = now with { Cover = old };
+        track = now;
+        changed();
+    }
+
     public void Toggle()
     {
-        if (Demo.On) { track = track! with { Playing = !track.Playing }; changed(); return; } // настоящий плеер не трогаем
+        if (Demo.On) { DemoSong.Toggle(); return; }
         Run(async () => { if (session != null) await session.TryTogglePlayPauseAsync(); });
     }
-    public void Next() => Run(async () => { if (session != null) await session.TrySkipNextAsync(); });
-    public void Previous() => Run(async () => { if (session != null) await session.TrySkipPreviousAsync(); });
+    public void Next() => Run(async () => { if (Demo.On) DemoSong.Skip(1); else if (session != null) await session.TrySkipNextAsync(); });
+    public void Previous() => Run(async () => { if (Demo.On) DemoSong.Skip(-1); else if (session != null) await session.TrySkipPreviousAsync(); });
 
     void Run(Func<Task> work) => Task.Run(async () =>
     {
@@ -117,8 +134,6 @@ sealed class Player
                 break;
             }
         }
-        if (Demo.On && now?.Title.Contains(Demo.Title) != true) return; // на видео - только эта песня
-        if (Demo.On) now = now! with { Playing = track!.Playing };
         ReadTime();
         if (now == track) return;
         track = now;
@@ -170,14 +185,14 @@ sealed class Player
     volatile Place? place;
 
     /// <summary>Длина песни в секундах, 0 - плеер её не говорит.</summary>
-    public float Length => Demo.On ? 213 : place?.Length ?? 0;
+    public float Length => Demo.On ? DemoSong.Length : place?.Length ?? 0;
 
     /// <summary>Секунда песни. Плеер сообщает её изредка, между сообщениями считаем сами.</summary>
     public float Position
     {
         get
         {
-            if (Demo.On) return 74 + Environment.TickCount64 / 1000 % 139;
+            if (Demo.On) return DemoSong.Position;
             if (place is not { } p) return 0;
             return Math.Clamp(p.At + (p.Runs ? (Environment.TickCount64 - p.Read) / 1000f : 0), 0, p.Length);
         }
@@ -198,6 +213,7 @@ sealed class Player
     /// <summary>Больше не слушать плееры.</summary>
     public void Stop() => Run(() =>
     {
+        demo?.Dispose();
         foreach (var s in heard)
         {
             s.MediaPropertiesChanged -= OnProperties;

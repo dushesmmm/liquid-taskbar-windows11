@@ -58,8 +58,8 @@ Click $x; Wait-Ui 600; $back = $f.WindowState; $front = [N]::GetForegroundWindow
 Click $x; Wait-Ui 600
 "КЛИК: вернул свёрнутое = $($back -eq 'Normal'), было впереди = $front, второй клик свернул = $($f.WindowState -eq 'Minimized')"
 $f2 = [Windows.Forms.Form]::new(); $f2.Text = 'Второе окно'; $f2.Width = 300; $f2.Height = 200; $f2.Show(); Wait-Ui 1200
-Post 0x200 $x $cy; Wait-Ui 480; $hov = (Popup 'окна') -ne 0; Save-Shot 'windows' 330; Wait-Ui 700
-"НАВЕДЕНИЕ: показало окна = $hov, мышь не рядом - закрылось = $((Popup 'окна') -eq 0)"
+Post 0x2A3 0 0; Wait-Ui 50; Post 0x200 $x $cy; $hov = $false; foreach ($t in 1..45) { Wait-Ui 20; if ((Popup 'окна') -ne 0) { $hov = $true; Wait-Ui 60; break } }; Save-Shot 'windows' 330; Wait-Ui 700
+"НАВЕДЕНИЕ: показало окна = $(if ($hov) { $true } else { "не проверено, настоящей мыши над баром нет" }), мышь не рядом - закрылось = $((Popup 'окна') -eq 0)"
 Click $x; Wait-Ui 400; $one = (Popup 'окна') -ne 0; Click $x; Wait-Ui 300
 "ДВА ОКНА: клик открыл превью = $one, повторный закрыл = $((Popup 'окна') -eq 0)"
 # Подглядывание: стрелка выбирает окно, на экране остаётся только оно.

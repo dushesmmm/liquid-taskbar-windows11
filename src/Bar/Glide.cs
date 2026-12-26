@@ -22,7 +22,7 @@ sealed class Glide : IDisposable
         Win32.GetWindowRect(window, out from);
         if (from.Left == to.Left && from.Top == to.Top) return;
         if (!Motion.Enabled) { Move(1); return; }
-        pulse = new(() => post(Step), 240); // чаще экрана не бывает, значит на каждую развёртку
+        pulse = new(() => post(Step)) { Rate = 240 }; // чаще экрана не бывает, значит на каждую развёртку
         pulse.Start();
     }
 

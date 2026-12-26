@@ -47,6 +47,7 @@ sealed class AppItem : BarItem
             case MouseButton.Left when Entry.Windows.Count > 1:
                 if (!PreviewPopup.Open(this, bar.AnchorOf(this), pinned: true)) BarMenu.ShowWindows(this, bar);
                 break;
+            case MouseButton.Left when Entry.Windows.Count == 0 && CalcPanel.Replaces(Entry.Pin.Launch): CalcPanel.Open(bar.AnchorOf(this)); break;
             case MouseButton.Left:
                 AppActions.Click(Entry);
                 GlassPopup.CloseCurrent();

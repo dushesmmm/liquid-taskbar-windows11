@@ -31,7 +31,7 @@ try {
   Key (Popup 'меню') 0x28; Key (Popup 'меню') 0x0D; Wait-Ui 500; $v = Popup 'настройки'; Key $v 0x26 8; Key $v 0x28 3
   if ($v -eq 0) { 'НАСТРОЙКИ: не открылся, менять на ходу не проверено' } else {
     Key $v 0x27 16; Wait-Ui 1300; "на ходу 60 + 2x2, ждём 64: $([F]::Gaps()) $(Now)"
-    Key $v 0x28; Key $v 0x27 8; Wait-Ui 1300; "на ходу 60 + 2x10, ждём 80: $([F]::Gaps()) $(Now)"
-    Key $v 0x25 8; Key $v 0x26; Key $v 0x25 16; Wait-Ui 1300; "обратно 44, ждём 48: $([F]::Gaps()) $(Now)" }
+    $v = Popup 'настройки'; Key $v 0x28; Key $v 0x27 8; Wait-Ui 1300; "на ходу 60 + 2x10, ждём 80: $([F]::Gaps()) $(Now)"
+    $v = Popup 'настройки'; Key $v 0x25 8; Key $v 0x26; Key $v 0x25 16; Wait-Ui 1300; "обратно 44, ждём 48: $([F]::Gaps()) $(Now)" }
 } finally { & $exe --quit | Out-Null; if (-not $bar.WaitForExit(3000)) { 'ВЫХОД: ЗАВИС'; Stop-Process -Id $bar.Id -Force }; Wait-Ui 700; "вышел, ждём 48: $([F]::Gaps()) $(Now)"; $forms | ForEach-Object { $_.Close() } }
 if (Test-Path "$data\errors.log") { 'ОШИБКИ:'; Get-Content "$data\errors.log" -TotalCount 8 -Encoding UTF8 }

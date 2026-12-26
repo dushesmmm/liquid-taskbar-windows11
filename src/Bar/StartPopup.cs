@@ -212,7 +212,8 @@ sealed class StartPopup : GlassPopup
     void Start(Kind kind, string launch)
     {
         var parts = kind == Kind.Page ? launch.Split('|') : [launch];
-        Shell.Open(parts[0], args: parts.ElementAtOrDefault(1));
+        if (kind == Kind.App && CalcPanel.Replaces(launch)) CalcPanel.Open(bar);
+        else Shell.Open(parts[0], args: parts.ElementAtOrDefault(1));
         if (kind != Kind.Web) engine.Usage.Add(launch);
     }
 

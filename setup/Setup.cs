@@ -44,7 +44,10 @@ static class Setup
             var chosen = new Dictionary<string, object>();
             var trial = args.Contains("/trial") && !Installed;
             if (trial) AddTrial(chosen, true);
-            Install(chosen, !trial, _ => { });
+            // Обновление просит сам бар: автозапуск остаётся как был, потом поднимаем его снова. Сорвалось - поднимаем прежний.
+            var update = args.Contains("/update") && Installed;
+            try { Install(chosen, update ? Autostarts : !trial, _ => { }); }
+            finally { if (update && File.Exists(Exe)) Launch(); }
             return 0;
         }
         catch (Exception e)
@@ -78,8 +81,12 @@ static class Setup
         if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
         using (var p = Payload) using (var zip = new ZipArchive(p)) zip.ExtractToDirectory(fresh);
         // Сначала рядом, потом на место: сбой посередине не оставит половину программы.
-        Remove(Folder);
-        Directory.Move(fresh, Folder);
+        var old = Folder + ".old";
+        Remove(old);
+        if (Directory.Exists(Folder)) { Check(Folder); Patiently(() => Directory.Move(Folder, old)); }
+        try { Patiently(() => Directory.Move(fresh, Folder)); }
+        catch { if (Directory.Exists(old) && !Directory.Exists(Folder)) Directory.Move(old, Folder); throw; }
+        Remove(old);
 
         tell(Lang.T("Записываю настройки"));
         if (chosen.Count > 0)
@@ -109,6 +116,8 @@ static class Setup
         }
         MakeShortcut();
     }
+
+    static bool Autostarts { get { using (var run = Registry.CurrentUser.OpenSubKey(RunKey)) return run != null && run.GetValue(RunName) != null; } }
 
     public const int TrialMinutes = 15;
 
@@ -160,10 +169,20 @@ static class Setup
     static void Remove(string folder)
     {
         if (!Directory.Exists(folder)) return;
+        Check(folder);
+        Patiently(() => Directory.Delete(folder, true));
+    }
+
+    static void Check(string folder)
+    {
         if (Directory.EnumerateFileSystemEntries(folder).Any() && !File.Exists(Path.Combine(folder, "WindowsBar.dll")))
             throw new InvalidOperationException("в папке " + folder + " лежит что-то чужое");
+    }
+
+    static void Patiently(Action act)
+    {
         for (var i = 0; ; i++)
-            try { Directory.Delete(folder, true); return; }
+            try { act(); return; }
             catch (Exception e) when (i < 20 && (e is IOException || e is UnauthorizedAccessException)) { Thread.Sleep(200); } // файл ещё занят
     }
 

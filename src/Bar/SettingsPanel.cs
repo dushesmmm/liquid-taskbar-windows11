@@ -121,6 +121,9 @@ sealed class SettingsPanel : SliderPopup
         Motion.Fade(content, 1, 120);
     }
 
+    /// <summary>Если открыт этот раздел - перечитать.</summary>
+    public static void Reread(string name) { if (Top<SettingsPanel>() is { } p && SettingsPages.All[p.page].Name == name) p.Refresh(); }
+
     /// <summary>Перечитать раздел, выбранная строка остаётся.</summary>
     public void Refresh()
     {

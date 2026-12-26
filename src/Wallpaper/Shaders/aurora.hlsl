@@ -46,8 +46,8 @@ float3 stars(float2 p){
     float z=k==0?26.:58.;float2 q=p*z+float(k)*37.+uSeed*11.,id=floor(q),o=float2(hash(id+3.1),hash(id+7.7))*.7+.15;
     float n=hash(id+19.3),r=length(q-id-o)/z*1080.;
     float m=smoothstep(k==0?.80:.74,1.,n);
-    float tw=.75+.25*sin(uTime*(.5+n*1.3)+n*90.);
-    c+=pal(.80+.2*hash(id+5.))*m*tw*(k==0?exp(-r*r*.45)*.95:exp(-r*r*.9)*.60)*(1.+.3*uHigh);
+    float tw=.9+.08*sin(uTime*(.15+n*.3)+n*90.);
+    c+=pal(.80+.2*hash(id+5.))*m*tw*(k==0?exp(-r*r*.45)*.95:exp(-r*r*.9)*.60);
   }
   return c;}
 float3 sky(float2 p,float soft){

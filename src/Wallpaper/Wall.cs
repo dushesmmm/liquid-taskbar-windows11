@@ -28,7 +28,7 @@ sealed class Wall : Window
     // Слабой видеокарте фон считаем мельче и реже: он плавный, разницу почти не видно.
     readonly bool light = Light;
     readonly WallMotion motion = Settings.Current.WallMotion;
-    static bool Light => Settings.Current.LightGlass ?? Gfx.Weak;
+    static bool Light => Gfx.Weak; // «Лёгкое стекло» - про бар, обоям своё «Движение»
     readonly float seed = Random.Shared.Next(1, 40);
     float time = 12, bass, mid, high, round;
     Vector2 size;
@@ -80,6 +80,7 @@ sealed class Wall : Window
     /// <summary>Слой между картинкой рабочего стола и значками. Проводник создаёт его по просьбе, это сообщение шлют все программы с живыми обоями.</summary>
     static nint Behind()
     {
+        if (Demo.On && Demo.Wall != 0) return Demo.Wall;
         var desktop = Win32.FindWindowW("Progman", null);
         if (desktop == 0) return 0;
         if (FindWindowExW(desktop, 0, "WorkerW", null) is var ready and not 0) return ready;
@@ -101,14 +102,14 @@ sealed class Wall : Window
         var root = c.CreateContainerVisual();
         target.Root = root;
         var screenSize = new Vector2(place.Width, place.Height);
-        canvas = new(place.Width, place.Height, motion == WallMotion.Calm ? 0.5f : light ? 0.6f : 1);
+        canvas = new(place.Width, place.Height);
         var sheet = c.CreateSpriteVisual();
         (sheet.Brush, sheet.Size) = (canvas.Brush, screenSize);
         plate = new(screenSize, unit);
         root.Children.InsertAtTop(sheet);
         root.Children.InsertAtTop(plate.Root);
 
-        pulse = new(() => Win32.PostMessageW(Hwnd, FrameDue, 0, 0), motion == WallMotion.Calm ? 20 : light || Still ? 30 : 48);
+        pulse = new(() => Win32.PostMessageW(Hwnd, FrameDue, 0, 0));
         player = new(() => Win32.PostMessageW(Hwnd, TrackChanged, 0, 0), CoverPixels);
         Arrange();
         (size, round) = (plate.Size, plate.Round);
@@ -166,7 +167,10 @@ sealed class Wall : Window
     {
         var (s, t) = (Settings.Current, player.Track);
         timed = player.Length > 0;
-        canvas.Use(s.WallScene == WallScene.Auto ? Pick(t) : s.WallScene, s.WallGlass);
+        var scene = s.WallScene == WallScene.Auto ? Pick(t) : s.WallScene;
+        var (detail, rate) = WallCost.Of(scene, motion, light);
+        canvas.Use(scene, s.WallGlass, detail);
+        pulse.Rate = Demo.On ? 1000 : rate; // в съёмке - каждая развёртка: 48 кадров обоев в записи на 60 дрожат
         bare = 0;
         if (t == null) palette.Flow(Palette.Calm());
         else if (t.Cover is { } cover) palette.Flow(Palette.Of(cover, CoverPixels));
@@ -194,8 +198,10 @@ sealed class Wall : Window
     bool Still => motion == WallMotion.Still;
     bool Playing => player.Track is { Playing: true } && !Still;
 
+    bool Drifts => Playing || !Still && Settings.Current.WallIdle;
+
     // Кадры нужны, пока играет музыка или что-то ещё не доехало до места.
-    bool Busy => Playing || palette.Moving || canvas.Mixing || bass + mid + high > 0.02f || Vector2.Distance(size, plate.Size) > 0.3f;
+    bool Busy => Drifts || palette.Moving || canvas.Mixing || bass + mid + high > 0.02f || Vector2.Distance(size, plate.Size) > 0.3f;
 
     void Wake()
     {
@@ -206,7 +212,7 @@ sealed class Wall : Window
         pulse.Start();
     }
 
-    // Музыка на паузе или обои закрыты окном - кадров нет, и видеокарта свободна.
+    // Двигаться нечему или обои закрыты окном - кадров нет, и видеокарта свободна.
     void Rest()
     {
         if (!moving) return;
@@ -220,8 +226,8 @@ sealed class Wall : Window
         var now = Stopwatch.GetTimestamp();
         var dt = last == 0 ? 0.02f : MathF.Min(0.1f, (float)Stopwatch.GetElapsedTime(last, now).TotalSeconds);
         last = now;
-        if (Playing) { spectrum.Step(); time = (time + dt * (1 + 0.4f * bass)) % (2 * Loop); } // громче бас - быстрее всё движется
-        else spectrum.Fall();
+        if (Drifts) time = (time + dt * (1 + 0.4f * bass)) % (2 * Loop); // громче бас - быстрее всё движется
+        if (Playing) spectrum.Step(); else spectrum.Fall();
         var levels = spectrum.Levels;
         // Музыку подхватываем мягко: фон дышит, а не мигает в такт.
         Follow(ref bass, Average(levels, 0, 5), dt);

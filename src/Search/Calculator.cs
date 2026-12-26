@@ -14,12 +14,20 @@ static class Calculator
         if (!Lang.IsRussian) text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d),(?=\d{3}(?!\d))", "");
         var s = text.Replace(" ", "").TrimEnd('=').Replace(',', '.').Replace('х', '*').Replace('x', '*').Replace('×', '*').Replace('÷', '/').Replace(':', '/');
         if (s.Length < 3 || !s.Any(char.IsDigit) || s.IndexOfAny(['+', '-', '*', '/', '^', '%'], 1) < 0) return null;
+        return Value(s) is { } v ? Format(v) : null;
+    }
+
+    public static string Format(double v) =>
+        Math.Abs(v) >= 1e15 ? v.ToString("0.######E+0", Ru) : Math.Round(v, 10).ToString("#,0.##########", Ru).Replace('\u00A0', ' ');
+
+    /// <summary>Посчитать запись с точкой в дробях и знаками + - * / ^ %. null - ошибка или деление на ноль.</summary>
+    public static double? Value(string s)
+    {
         var i = 0;
         try
         {
             var v = Sum();
-            if (i != s.Length || double.IsNaN(v) || double.IsInfinity(v)) return null;
-            return Math.Abs(v) >= 1e15 ? v.ToString("0.######E+0", Ru) : Math.Round(v, 10).ToString("#,0.##########", Ru).Replace('\u00A0', ' ');
+            return i != s.Length || double.IsNaN(v) || double.IsInfinity(v) ? null : v;
         }
         catch (FormatException) { return null; }
 

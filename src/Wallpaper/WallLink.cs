@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using WindowsBar.Sys;
 
 namespace WindowsBar.Wallpaper;
 
@@ -13,12 +14,23 @@ static class WallLink
     /// <summary>Привести обои к настройкам: запустить, обновить вид или закрыть. Зовёт бар.</summary>
     public static void Sync()
     {
+        if (Demo.On) { Signal(LookEvent); return; }
         if (!Program.CanReplace) return; // пробный запуск рядом с настоящим баром его обои не трогает
         if (!Settings.Current.Wallpaper) Quit();
-        else if (!Signal(LookEvent)) Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--wallpaper") { UseShellExecute = false })?.Dispose();
+        else if (!Signal(LookEvent))
+        {
+            started?.Dispose();
+            started = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--wallpaper") { UseShellExecute = false });
+        }
     }
 
-    public static void Quit() => Signal(QuitEvent);
+    static Process? started;
+
+    /// <summary>Только что запущенные обои сигнал ещё не слушают. Без ожидания они остались бы жить после бара.</summary>
+    public static void Quit()
+    {
+        for (var i = 0; !Signal(QuitEvent) && i < 60 && started is { HasExited: false }; i++) Thread.Sleep(50);
+    }
 
     static bool Signal(string name)
     {

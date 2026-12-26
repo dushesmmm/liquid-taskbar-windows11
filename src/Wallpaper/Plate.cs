@@ -22,6 +22,8 @@ sealed class Plate
     Action place = () => { };
     TrackBlock? block;
     object? shape; // от чего зависит место часов
+    (WallPlate, WallTrack, string?, string?, int)? shown; // что лежит сейчас
+    float lasts;
     byte[]? cover;
     int coverSize;
     Vector3[] colours = [];
@@ -45,8 +47,16 @@ sealed class Plate
     /// <param name="length">Длина песни, 0 - плеер её не говорит, тогда вместо времени столбики.</param>
     public void Show(WallPlate kind, WallTrack mode, Track? track, int coverPixels, Vector3[] palette, float length)
     {
+        // На паузе плеер иногда забывает длину той же песни.
+        if (length <= 0 && shown is var (_, _, title, artist, _) && track != null && (title, artist) == (track.Title, track.Artist)) length = lasts;
+        lasts = length;
         if (length <= 0 && mode is WallTrack.Time or WallTrack.Wave) mode = WallTrack.Bars;
         if (track == null && kind == WallPlate.Cover) kind = WallPlate.Classic; // без обложки показывать нечего
+        // Плей и пауза песню не меняют: трогать нечего, иначе она мигнёт.
+        var same = track?.Cover is { } art ? cover != null && art.AsSpan().SequenceEqual(cover) : cover == null && (track == null || colours.AsSpan().SequenceEqual(palette));
+        var next = (kind, mode, track?.Title, track?.Artist, (int)length);
+        if (same && shown.Equals(next)) return;
+        shown = next;
         (cover, coverSize, colours) = (track?.Cover, coverPixels, palette);
         var (oldFace, oldSong) = (face, song);
         face = Gfx.Compositor.CreateContainerVisual();

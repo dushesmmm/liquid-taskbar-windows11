@@ -7,17 +7,20 @@ namespace WindowsBar.Wallpaper;
 sealed class Pulse : IDisposable
 {
     readonly Action beat;
-    readonly double period;
+    double period;
     readonly ManualResetEventSlim on = new(false);
     volatile bool closed;
     int waiting; // кадр ещё не нарисован - новый не просим, иначе очередь копится
 
     /// <param name="beat">Зовётся из своего потока.</param>
-    public Pulse(Action beat, int perSecond)
+    public Pulse(Action beat)
     {
-        (this.beat, period) = (beat, 1.0 / perSecond);
+        this.beat = beat;
         new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.AboveNormal }.Start();
     }
+
+    /// <summary>Кадров в секунду.</summary>
+    public int Rate { set => Volatile.Write(ref period, 1.0 / value); }
 
     public void Start() => on.Set();
     public void Stop() => on.Reset();
@@ -37,7 +40,7 @@ sealed class Pulse : IDisposable
             var now = Stopwatch.GetTimestamp();
             if (before != 0 && Stopwatch.GetElapsedTime(before, now).TotalSeconds is var g and < 0.05) gap += (g - gap) * 0.05;
             before = now;
-            if (last != 0 && Stopwatch.GetElapsedTime(last, now).TotalSeconds < period - gap / 2) continue;
+            if (last != 0 && Stopwatch.GetElapsedTime(last, now).TotalSeconds < Volatile.Read(ref period) - gap / 2) continue;
             last = now;
             if (Interlocked.Exchange(ref waiting, 1) == 0) beat();
         }
