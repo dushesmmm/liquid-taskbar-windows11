@@ -9,7 +9,8 @@ sealed class Island
 {
     // Шагов преломления. Каждый стоит видеокарте отдельного прохода, поэтому стоят они через равный сдвиг картинки, а не через равное расстояние:
     // у края чаще, к середине реже. Самая большая ступенька - LensPower / Rings, меньше трёх точек.
-    const int Rings = 10;
+    // Семь слоёв вместо одиннадцати почти вдвое легче, ступеньки видны только вблизи. На пяти край уже рваный.
+    static int Rings => Settings.Current.LightGlass ?? Gfx.Weak ? 6 : 10;
     const float LensDepth = 16;    // ширина гнутого края
     const float LensPower = 22;    // насколько край сдвигает картинку
 
@@ -37,13 +38,13 @@ sealed class Island
         if (bare) { }
         else if (backdrop == null) Add(c.CreateHostBackdropBrush(), null, 0);
         else
-            for (var i = 0; i <= Rings; i++)
+            for (int i = 0, rings = Rings; i <= rings; i++)
             {
                 // Вложенные фигуры: чем ближе к краю, тем сильнее картинка растянута от середины.
                 var brush = c.CreateSurfaceBrush(backdrop.Surface);
                 brush.Stretch = CompositionStretch.None;
                 brush.HorizontalAlignmentRatio = brush.VerticalAlignmentRatio = 0;
-                Add(brush, brush, LensDepth * (1 - MathF.Sqrt(1 - (float)i / Rings)));
+                Add(brush, brush, LensDepth * (1 - MathF.Sqrt(1 - (float)i / rings)));
             }
         body = c.CreateColorBrush(tint);
         if (!bare) Add(body, null, 0);

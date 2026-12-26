@@ -343,3 +343,5 @@ Win+V, буфер обмена = Win+V, clipboard
 В проводнике = In File Explorer
 Версия {0} = Version {0}
 Диспетчер задач = Task Manager
+Лёгкое стекло = Lighter glass
+Почти вдвое меньше нагрузка на видеокарту = Almost half the load on the graphics card

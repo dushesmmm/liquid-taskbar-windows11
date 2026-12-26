@@ -56,7 +56,8 @@ try {
   Page 2; Row 0; "СЕКУНДЫ: $((Saved).ClockSeconds)"; Shot
   Page 3; Row 0; "ПОГРУЖЕНИЕ: $((Saved).DiveWindows)"; Shot; Row 0
   Key 0x09; Shot; Key 0x09; Shot
-  Key 0x26 8; Key 0x28; Key 0x27; Wait-Ui 600; "ЯЗЫК СТРЕЛКОЙ: $((Saved).Language)"; Shot
+  Row 1; $a = (Saved).LightGlass; Shot; Row 1; "ЛЁГКОЕ СТЕКЛО: $a, потом $((Saved).LightGlass)"
+  Key 0x26 8; Key 0x28 2; Key 0x27; Wait-Ui 600; "ЯЗЫК СТРЕЛКОЙ: $((Saved).Language)"; Shot
   Page 1; Row 3; "ГОРОД: открылся = $((Popup 'Город') -ne 0), настройки закрылись = $((Panel) -eq 0)"
   $p = Popup 'Город'; Send $p 0x100 0x1B; Wait-Ui 300
   "БАР ЖИВ: $(-not $bar.HasExited)"

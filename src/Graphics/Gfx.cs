@@ -18,6 +18,9 @@ static class Gfx
     public static IDWriteFactory Write { get; private set; } = null!;
     /// <summary>IDCompositionDevice, 0 - живых картинок окон не будет.</summary>
     public static nint Device { get; private set; }
+    static bool? weak;
+    /// <summary>Рабочий стол рисует встроенная видеокарта: своей памяти у неё почти нет.</summary>
+    public static bool Weak => weak ??= FindWeak();
     static CompositionGraphicsDevice device = null!;
     static ID2D1Device d2d = null!; // держим живым, пока живёт device
 
@@ -50,6 +53,17 @@ static class Gfx
         device = CompositionGraphicsDevice.FromAbi(p);
         Marshal.Release(p);
         d3d.Dispose();
+    }
+
+    static bool FindWeak()
+    {
+        try
+        {
+            using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
+            if (factory.EnumAdapters1(0, out var adapter).Failure) return false;
+            using (adapter) return (ulong)adapter.Description1.DedicatedVideoMemory < 1UL << 30;
+        }
+        catch (Exception e) { Log.Error(e); return false; }
     }
 
     /// <summary>Показать накопленные изменения. Обычный Compositor делает это сам.</summary>

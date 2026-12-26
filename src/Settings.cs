@@ -30,6 +30,8 @@ sealed class Settings
     public List<string>? Blocks { get; set; }
     /// <summary>Значки программ прозрачные, без цвета.</summary>
     public bool GlassIcons { get; set; } = true;
+    /// <summary>Меньше слоёв у линзы. null - по видеокарте.</summary>
+    public bool? LightGlass { get; set; }
     /// <summary>Островок с музыкой. Пока там Spotify, его значка на баре нет.</summary>
     public bool ShowMusic { get; set; } = true;
     public bool GlassCover { get; set; }
