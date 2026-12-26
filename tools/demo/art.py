@@ -2,6 +2,8 @@
 import math, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 out = sys.argv[1]
+EN = dict(l.rstrip('\n').split(' = ') for l in open(__file__.replace('art.py', 'en.txt'), encoding='utf-8') if ' = ' in l) if sys.argv[2:] == ['en'] else {}
+tr = lambda s: EN.get(s, s)
 F = lambda s, b=False: ImageFont.truetype('C:/Windows/Fonts/' + ('seguisb.ttf' if b else 'segoeui.ttf'), s)
 M = lambda s: ImageFont.truetype('C:/Windows/Fonts/consola.ttf', s)
 
@@ -27,14 +29,14 @@ def frame(name, title, w, h, body, dark=False):
 
 def site(im, d, s, w, h):
     d.rounded_rectangle((18*s, 52*s, (w-18)*s, 84*s), 16*s, fill=(40, 43, 58)); d.text((36*s, 58*s), 'example.com/liquid', font=F(14*s), fill=(160, 166, 190))
-    d.text((60*s, 130*s), 'Стекло, а не панель', font=F(44*s, True), fill=(240, 242, 252)); d.text((62*s, 196*s), 'Бар, который хочется трогать', font=F(20*s), fill=(150, 156, 180))
+    d.text((60*s, 130*s), tr('Стекло, а не панель'), font=F(44*s, True), fill=(240, 242, 252)); d.text((62*s, 196*s), tr('Бар, который хочется трогать'), font=F(20*s), fill=(150, 156, 180))
     for i, c in enumerate([(98, 72, 214), (32, 118, 184), (190, 74, 118)]):
-        x = 60 + i * 280; d.rounded_rectangle((x*s, 260*s, (x+256)*s, 420*s), 22*s, fill=c); d.text(((x+22)*s, 376*s), ['Свет', 'Воздух', 'Тепло'][i], font=F(20*s, True), fill='white')
+        x = 60 + i * 280; d.rounded_rectangle((x*s, 260*s, (x+256)*s, 420*s), 22*s, fill=c); d.text(((x+22)*s, 376*s), [tr('Свет'), tr('Воздух'), tr('Тепло')][i], font=F(20*s, True), fill='white')
     for i in range(5): d.rounded_rectangle((60*s, (452+i*26)*s, (w-70-(i*97) % 240)*s, (462+i*26)*s), 5*s, fill=(48, 52, 70))
 
 def shop(im, d, s, w, h):
     d.rounded_rectangle((18*s, 52*s, (w-18)*s, 84*s), 16*s, fill=(40, 43, 58)); d.text((36*s, 58*s), 'example.com/plants', font=F(14*s), fill=(160, 166, 190))
-    d.text((50*s, 108*s), 'Растения для дома', font=F(30*s, True), fill=(230, 244, 236))
+    d.text((50*s, 108*s), tr('Растения для дома'), font=F(30*s, True), fill=(230, 244, 236))
     for i in range(6):
         x, y = 50 + i % 3 * 260, 170 + i // 3 * 210; d.rounded_rectangle((x*s, y*s, (x+236)*s, (y+186)*s), 18*s, fill=(34, 62, 56))
         cx, cy = (x+118)*s, (y+92)*s
@@ -44,7 +46,7 @@ def shop(im, d, s, w, h):
 
 def code(im, d, s, w, h):
     P, B, G, Y, T, C = (198, 146, 255), (122, 190, 255), (150, 220, 150), (240, 200, 120), (220, 224, 238), (110, 116, 140)
-    lines = [[('import', P), (' { glass } ', T), ('from', P), (" './liquid'", G)], [], [('// один островок - одна мысль', C)], [('export function', P), (' Bar', B), ('({ items }) {', T)], [('  const', P), (' blur = ', T), ('glass', B), ('({ edge: ', T), ('12', Y), (' })', T)], [('  return', P), (' items.', T), ('map', B), ('(item => (', T)], [('    <', T), ('Island', B), (' key={item.id} style={blur}>', T)], [('      {item.icon}', T)], [('    </', T), ('Island', B), ('>', T)], [('  ))', T)], [('}', T)]]
+    lines = [[('import', P), (' { glass } ', T), ('from', P), (" './liquid'", G)], [], [(tr('// один островок - одна мысль'), C)], [('export function', P), (' Bar', B), ('({ items }) {', T)], [('  const', P), (' blur = ', T), ('glass', B), ('({ edge: ', T), ('12', Y), (' })', T)], [('  return', P), (' items.', T), ('map', B), ('(item => (', T)], [('    <', T), ('Island', B), (' key={item.id} style={blur}>', T)], [('      {item.icon}', T)], [('    </', T), ('Island', B), ('>', T)], [('  ))', T)], [('}', T)]]
     d.rectangle((0, 40*s, 170*s, h*s), fill=(26, 28, 38))
     for i, n in enumerate(['src', '  bar.jsx', '  glass.js', '  spring.js', 'package.json']): d.text((18*s, (58+i*28)*s), n, font=F(14*s), fill=T if i == 1 else (140, 146, 170))
     for i, l in enumerate(lines):
@@ -72,9 +74,9 @@ def player(im, d, s, w, h):
 
 def folder(im, d, s, w, h):
     d.rectangle((0, 40*s, 150*s, h*s), fill=(36, 39, 52))
-    for i, n in enumerate(['Документы', 'Картинки', 'Музыка', 'Видео']): d.text((22*s, (62+i*34)*s), n, font=F(14*s, i == 1), fill=(232, 235, 246) if i == 1 else (150, 156, 180))
+    for i, n in enumerate([tr('Документы'), tr('Картинки'), tr('Музыка'), tr('Видео')]): d.text((22*s, (62+i*34)*s), n, font=F(14*s, i == 1), fill=(232, 235, 246) if i == 1 else (150, 156, 180))
     big = Image.open(out + '/photo.png')
-    for i, n in enumerate(['Горы', 'Закат', 'Вечер', 'Рассвет', 'Туман', 'Хребет']):
+    for i, n in enumerate([tr('Горы'), tr('Закат'), tr('Вечер'), tr('Рассвет'), tr('Туман'), tr('Хребет')]):
         x, y = 180 + i % 3 * 250, 66 + i // 3 * 210; t = big.crop((40+i*50, 60, 40+i*50+440, 60+300)).resize((220*s, 150*s), Image.LANCZOS)
         if i % 2: t = t.transpose(Image.FLIP_LEFT_RIGHT)
         if i == 0: d.rounded_rectangle(((x-10)*s, (y-10)*s, (x+230)*s, (y+182)*s), 12*s, fill=(56, 62, 86))
@@ -87,6 +89,6 @@ def cursor():
     im.resize((32, 40), Image.LANCZOS).save(out + '/cursor.png')
 
 wallpaper(); cursor()
-frame('site', 'Liquid - браузер', 980, 620, site, True); frame('shop', 'Растения - браузер', 860, 600, shop, True)
-frame('code', 'bar.jsx - редактор', 900, 440, code, True); frame('photo', 'Горы.jpg - фото', 760, 520, photo, True)
-frame('player', 'Плеер', 780, 400, player, True); frame('folder', 'Картинки', 960, 500, folder, True)
+frame('site', tr('Liquid - браузер'), 980, 620, site, True); frame('shop', tr('Растения - браузер'), 860, 600, shop, True)
+frame('code', tr('bar.jsx - редактор'), 900, 440, code, True); frame('photo', tr('Горы.jpg - фото'), 760, 520, photo, True)
+frame('player', tr('Плеер'), 780, 400, player, True); frame('folder', tr('Картинки'), 960, 500, folder, True)

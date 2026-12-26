@@ -97,7 +97,7 @@ sealed class Tokens : IDisposable
     public static string Short(long n) => n switch
     {
         >= 10_000_000 => $"{n / 1_000_000}M",
-        >= 1_000_000 => (n / 100_000 / 10.0).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) + "M",
+        >= 1_000_000 => (n / 100_000 / 10.0).ToString("0.0", Lang.Culture) + "M",
         >= 1000 => $"{n / 1000}K",
         _ => n.ToString(),
     };

@@ -1,10 +1,12 @@
-# Как помочь
+# Contributing
 
-Присылай pull request. В описании напиши, что меняешь и зачем, а если меняется вид - приложи картинку до и после. Для большой переделки сначала открой issue, чтобы не делать её зря.
+[По-русски](CONTRIBUTING.ru.md)
 
-## Собрать и проверить
+Send a pull request. Say what you change and why, and add before and after pictures if the look changes. For something big, open an issue first so the work isn't wasted.
 
-Нужны Windows 11 x64 и .NET SDK 8.
+## Build and test
+
+You need Windows 11 x64 and .NET SDK 8.
 
 ```powershell
 dotnet build src -c Release
@@ -12,17 +14,22 @@ src\bin\Release\net8.0-windows10.0.22621.0\WindowsBar.exe --try
 powershell -ExecutionPolicy Bypass -File tools\check.ps1
 ```
 
-С ключом `--try` бар стоит рядом с родной панелью и не прячет её. Одновременно работает только один бар, поэтому установленный сначала закрой: правый клик, «Выйти».
+With `--try` the bar stands next to the Windows taskbar and does not hide it. Only one bar can run at a time, so quit the installed one first: right-click, "Quit".
 
-Проверки лежат в `tools`. `check.ps1` смотрит стекло, память и нагрузку, `check-start.ps1` - «Пуск» и поиск, `check-look.ps1` - размеры и быстрые настройки, `check-apps.ps1` - программы. `check-shell.ps1` прячет родную панель по-настоящему.
+The checks are in `tools` and print in Russian. `check.ps1` looks at the glass, memory and load, `check-start.ps1` at Start and search, `check-look.ps1` at sizes and quick settings, `check-apps.ps1` at apps. `check-shell.ps1` really hides the Windows taskbar.
 
-## Перевод
+## Translate
 
-Пока все надписи стоят прямо в коде, в основном в `src/Bar`. Первый, кто возьмётся за перевод, пусть вынесет их в один файл: такой pull request приму с радостью.
+1. Copy `src/Languages/en.txt` to `<code>.txt`, for example `de.txt`.
+2. Put the language's own name after `Русский =`, then translate the text to the right of each ` = `. The left side is the Russian text from the code, leave it as is. Keep `{0}` too.
+3. Build and run `tools\check-lang.ps1 -Lang de`. It opens the panels and saves them to `shots\lang-de.png`, so you can see whether everything fits.
 
-## Код
+The installer uses the same file.
 
-- Файл до 300 строк, один файл - одна задача.
-- Комментарий объясняет, почему сделано так. По-русски или по-английски.
-- Перед правкой окон и графики прочитай [docs/GOTCHAS.md](docs/GOTCHAS.md): там собраны грабли Windows.
-- Системные файлы не меняем, в чужие процессы не внедряемся, прав администратора не просим, телеметрию не добавляем.
+## Code
+
+- A file is up to 300 lines and does one job.
+- A comment says why it is done this way. Russian or English.
+- New labels go through `T("...")` in Russian, with a line in every file in `src/Languages`.
+- [docs/GOTCHAS.md](docs/GOTCHAS.md) lists the Windows traps we hit. It is in Russian, but worth a machine translation before you touch windows or graphics.
+- No changes to system files, no injecting into other processes, no admin rights, no telemetry.

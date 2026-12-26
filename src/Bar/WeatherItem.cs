@@ -46,7 +46,7 @@ sealed class WeatherItem : BarItem
 
     public override void Click(MouseButton button, BarWindow bar)
     {
-        if (button != MouseButton.Left) BarMenu.ShowWith(this, bar, new MenuItem("Город", () => PlacePanel.Open(bar, this)), new MenuItem("Обновить погоду", weather.Refresh));
+        if (button != MouseButton.Left) BarMenu.ShowWith(this, bar, new MenuItem(T("Город"), () => PlacePanel.Open(bar, this)), new MenuItem(T("Обновить погоду"), weather.Refresh));
         else if (weather.Now is { } f) WeatherPopup.Open(f, bar.AnchorOf(this));
         else weather.Refresh();
     }
@@ -56,7 +56,6 @@ sealed class WeatherItem : BarItem
 sealed class WeatherPopup : GlassPopup
 {
     const float Inset = 18, Head = 96, Row = 34;
-    static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
 
     public static void Open(Forecast f, Anchor at)
     {
@@ -70,8 +69,8 @@ sealed class WeatherPopup : GlassPopup
         Text(Weather.Degrees(f.Now), 34, FontWeight.SemiBold, Inset + 60, Inset + 24, 0);
         var place = Settings.Current.WeatherPlace;
         Text(string.IsNullOrEmpty(place) ? Weather.Name(f.Sky) : place, 14, FontWeight.SemiBold, Size.X - Inset, Inset + 10, 1);
-        Text($"Ощущается {Weather.Degrees(f.Feels)}", 12, FontWeight.Normal, Size.X - Inset, Inset + 29, 1);
-        Text($"Ветер {Math.Round(f.Wind)} м/с", 12, FontWeight.Normal, Size.X - Inset, Inset + 46, 1);
+        Text(T("Ощущается {0}", Weather.Degrees(f.Feels)), 12, FontWeight.Normal, Size.X - Inset, Inset + 29, 1);
+        Text(Weather.Breeze(f.Wind), 12, FontWeight.Normal, Size.X - Inset, Inset + 46, 1);
 
         var line = Gfx.Compositor.CreateSpriteVisual();
         line.Brush = Gfx.Compositor.CreateColorBrush(Look.Hover);
@@ -83,8 +82,8 @@ sealed class WeatherPopup : GlassPopup
         {
             var d = f.Days[i];
             var y = Head + 4 + i * Row + Row / 2;
-            var name = d.Date == DateTime.Today ? "Сегодня" : d.Date.ToString("dddd", Ru);
-            Text(char.ToUpper(name[0], Ru) + name[1..], 14, FontWeight.Normal, Inset, y, 0);
+            var name = d.Date == DateTime.Today ? T("Сегодня") : d.Date.ToString("dddd", Lang.Culture);
+            Text(char.ToUpper(name[0], Lang.Culture) + name[1..], 14, FontWeight.Normal, Inset, y, 0);
             Picture(d.Sky, true, 22, new(136, y - 11));
             Text(Weather.Degrees(d.Min), 14, FontWeight.Normal, 212, y, 1, 0.6f);
             Text(Weather.Degrees(d.Max), 14, FontWeight.SemiBold, Size.X - Inset, y, 1);

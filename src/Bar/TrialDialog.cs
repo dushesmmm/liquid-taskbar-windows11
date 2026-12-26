@@ -53,10 +53,10 @@ sealed class TrialDialog : GlassWindow
         Group.Children.InsertAtTop(panel.Shadow);
         Group.Children.InsertAtTop(panel.Root);
         var all = panel.Content.Children;
-        Write(all, "15 минут прошли. Оставить бар?", 20, FontWeight.SemiBold, look.Text, Inset, Inset);
-        Write(all, "Если удалить, вернётся обычная панель задач.", 14, FontWeight.Normal, look.TextDim, Inset, Inset + 36);
-        Button(all, 0, "Удалить", look.Hover, look.Text, look);
-        Button(all, 1, "Оставить", look.Text, look.Ink, look);
+        Write(all, T("15 минут прошли. Оставить бар?"), 20, FontWeight.SemiBold, look.Text, Inset, Inset);
+        Write(all, T("Если удалить, вернётся обычная панель задач."), 14, FontWeight.Normal, look.TextDim, Inset, Inset + 36);
+        Button(all, 0, T("Удалить"), look.Hover, look.Text, look);
+        Button(all, 1, T("Оставить"), look.Text, look.Ink, look);
         Group.Opacity = 0;
         Show();
         Motion.Fade(Group, 1, 200);

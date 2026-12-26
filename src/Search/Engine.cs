@@ -43,7 +43,7 @@ sealed class Engine
         if (DateTime.UtcNow - loaded > TimeSpan.FromMinutes(5))
         {
             apps = Catalog.Read();
-            if (Sys.Demo.On) apps = [.. apps.Where(Sys.Demo.Shows)];
+            if (Sys.Demo.On) apps = [.. apps.Where(Sys.Demo.Shows).Select(a => a with { Name = T(a.Name) }).Where(a => Lang.IsRussian || !a.Name.Any(c => c is >= 'а' and <= 'я'))];
             loaded = DateTime.UtcNow;
         }
         ready?.Invoke();
@@ -63,14 +63,14 @@ sealed class Engine
         foreach (var a in apps)
             if (Math.Max(m.Score(a.Name), Nicknames.Score(a.Name, m)) is >= Threshold and var s) list.Add(new(Kind.App, a.Name, "", a.Launch, s + 8 + Usage.Bonus(a.Launch, a.AppId), a));
         var pages = WindowsPages.All
-            .Select(p => (Page: p, Score: Math.Max(m.Score(p.Name), p.Words.Split(' ').Max(m.Score) - 14)))
+            .Select(p => (Page: p, Score: Math.Max(Math.Max(m.Score(p.Name), m.Score(T(p.Name))), p.Words.Split(' ').Max(m.Score) - 14)))
             .Where(p => p.Score >= Threshold + 6).OrderByDescending(p => p.Score).Take(MaxPages);
-        foreach (var (p, s) in pages) list.Add(new(Kind.Page, p.Name, "Параметры Windows", p.Uri, s + Usage.Bonus(p.Uri, null)));
+        foreach (var (p, s) in pages) list.Add(new(Kind.Page, T(p.Name), T("Параметры Windows"), p.Uri, s + Usage.Bonus(p.Uri, null)));
         // Сайт нужен, когда самой программы нет.
         if (Nicknames.Site(m) is var (title, address) && !apps.Any(a => a.Name.StartsWith(title, StringComparison.OrdinalIgnoreCase)))
-            list.Add(new(Kind.Web, title, new Uri(address).Host, address, 98));
+            list.Add(new(Kind.Web, T(title), new Uri(address).Host, address, 98));
         list = list.OrderByDescending(r => r.Score).ThenBy(r => r.Title.Length).Take(MaxRows).ToList();
-        if (Calculator.Solve(text) is { } answer) list.Insert(0, new(Kind.Answer, answer, "Enter скопирует", answer, 200));
+        if (Calculator.Solve(text) is { } answer) list.Insert(0, new(Kind.Answer, answer, T("Enter скопирует"), answer, 200));
         return list.Take(MaxRows).ToList();
     }
 

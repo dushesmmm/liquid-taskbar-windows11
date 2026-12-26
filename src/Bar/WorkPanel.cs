@@ -47,7 +47,7 @@ sealed class WorkPanel : ListPanel
             if (ask == Ask.Folder && asked == n) rows.Add(Field);
         }
         if (ask == Ask.New) rows.Add(Field);
-        if (wrong) rows.Add(new("\uE7BA", "Не понял", ask == Ask.Folder ? "Такой папки нет" : "Нужен адрес, папка или программа"));
+        if (wrong) rows.Add(new("\uE7BA", T("Не понял"), ask == Ask.Folder ? T("Такой папки нет") : T("Нужен адрес, папка или программа")));
         Show(rows);
         if (ask != Ask.None) Reveal(asked + (wrong ? 1 : 0));
     }
@@ -58,11 +58,11 @@ sealed class WorkPanel : ListPanel
     {
         var item = items[n];
         List<MenuItem> menu = [];
-        if (n > 0) menu.Add(new("Выше", () => Move(n, n - 1)));
-        if (n < items.Count - 1) menu.Add(new("Ниже", () => Move(n, n + 1)));
-        if (!item.IsSite && !item.IsPath) menu.Add(new("Папка проекта", () => Begin(Ask.Folder, n, item.Folder ?? "")));
-        else menu.Add(new("Изменить", () => Begin(Ask.Change, n, item.Target)));
-        menu.Add(new("Удалить", () => { items.RemoveAt(n); Save(); }));
+        if (n > 0) menu.Add(new(T("Выше"), () => Move(n, n - 1)));
+        if (n < items.Count - 1) menu.Add(new(T("Ниже"), () => Move(n, n + 1)));
+        if (!item.IsSite && !item.IsPath) menu.Add(new(T("Папка проекта"), () => Begin(Ask.Folder, n, item.Folder ?? "")));
+        else menu.Add(new(T("Изменить"), () => Begin(Ask.Change, n, item.Target)));
+        menu.Add(new(T("Удалить"), () => { items.RemoveAt(n); Save(); }));
         GlassMenu.Open(menu, at);
     }
 
@@ -82,7 +82,7 @@ sealed class WorkPanel : ListPanel
     void Begin(Ask what, int row, string text = "")
     {
         (ask, asked, wrong) = (what, row, false);
-        input = new(what == Ask.Folder ? "Папка, например C:\\Projects\\site" : "Сайт, папка или программа", text: text);
+        input = new(what == Ask.Folder ? T("Папка, например C:\\Projects\\site") : T("Сайт, папка или программа"), text: text);
         Refresh();
     }
 

@@ -58,6 +58,8 @@ sealed class Settings
     public bool ClockDate { get; set; } = true;
     public bool AllScreens { get; set; }
     public ThemeMode Theme { get; set; }
+    /// <summary>Код языка, null - как в Windows.</summary>
+    public string? Language { get; set; }
     /// <summary>Поставили попробовать: когда спросить, оставить ли бар. null - стоит насовсем.</summary>
     public DateTime? TrialEnds { get; set; }
     public bool TrialAutostart { get; set; }

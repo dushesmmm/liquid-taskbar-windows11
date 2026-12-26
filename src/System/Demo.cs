@@ -11,14 +11,14 @@ static class Demo
     /// <summary>Окно открыл сценарий съёмки. Чужих окон на видео быть не должно.</summary>
     public static bool IsOurs(nint window) => GetPropW(window, "BarDemo") != 0;
 
-    public static readonly string[] Wifi = ["Дом", "Дом 5 ГГц", "Кофейня", "Гости", "Сосед"];
-    public static readonly string[] Clips = ["npm run build && npm run preview", "https://github.com/dushesmmm/liquid-taskbar-windows11", "Встречаемся в 19:00 у входа", "#7C5CFF"];
+    public static string[] Wifi => [T("Дом"), T("Дом 5 ГГц"), T("Кофейня"), T("Гости"), T("Сосед")];
+    public static string[] Clips => ["npm run build && npm run preview", "https://github.com/dushesmmm/liquid-taskbar-windows11", T("Встречаемся в 19:00 у входа"), "#7C5CFF"];
 
     public static Forecast Weather => new(21, 22, 3, Sky.Partly, true, new[] { Sky.Partly, Sky.Clear, Sky.Clear, Sky.Rain, Sky.Cloudy }
         .Select((s, i) => new Day(DateTime.Today.AddDays(i), s, 12 + i % 3, 21 + i * 2 % 5)).ToList(), DateTime.UtcNow);
 
     public static List<(string Name, string Id, bool Current)> Sound(bool microphones) =>
-        microphones ? [("Микрофон", "m", true)] : [("Колонки", "a", true), ("Наушники", "b", false)];
+        microphones ? [(T("Микрофон"), "m", true)] : [(T("Колонки"), "a", true), (T("Наушники"), "b", false)];
 
     public static Limits Limits { get; } = new(new(38, DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 7900), new(21, DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 270_000));
     public static TokenCount Tokens { get; } = new(120_000, 292_000, 0, 0);

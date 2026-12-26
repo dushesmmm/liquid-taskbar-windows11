@@ -50,7 +50,7 @@ sealed class NetworkPopup : GlassPopup
         Add(chart.Root);
         (kind, name, peak, down, up) = (Text(15, true), Text(13, opacity: 0.7f), Text(11, opacity: 0.7f), Text(15, true), Text(15, true));
         foreach (var t in new[] { kind, name, peak, down, up }) Add(t.Root);
-        foreach (var (x, title, opacity, value) in new[] { (Inset, "Загрузка", 0.95f, down), (Inset + half + Gap, "Отдача", Chart.Pale, up) })
+        foreach (var (x, title, opacity, value) in new[] { (Inset, T("Загрузка"), 0.95f, down), (Inset + half + Gap, T("Отдача"), Chart.Pale, up) })
         {
             Box(x, tilesTop, half, Tile);
             var dot = Island.Fill(new(8), 4, Gfx.Compositor.CreateColorBrush(Look.Text));
@@ -61,7 +61,7 @@ sealed class NetworkPopup : GlassPopup
             t.Set(title);
             t.Place(x + 26, tilesTop + 19 - t.Size.Y / 2);
             Add(t.Root);
-            value.Set("0 Б/с");
+            value.Set(T("{0:0} Б/с", 0));
             value.Place(x + 12, tilesTop + 30);
         }
         Draw();

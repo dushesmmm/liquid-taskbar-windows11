@@ -5,11 +5,13 @@ namespace WindowsBar.Search;
 /// <summary>Счёт в строке поиска: + - * / ^, скобки, проценты, запятая или точка.</summary>
 static class Calculator
 {
-    static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
+    static CultureInfo Ru => Lang.Culture;
 
     /// <summary>null - это не пример.</summary>
     public static string? Solve(string text)
     {
+        // У нас запятая отделяет дробь, у остальных - тысячи: 1,250.
+        if (!Lang.IsRussian) text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d),(?=\d{3}(?!\d))", "");
         var s = text.Replace(" ", "").TrimEnd('=').Replace(',', '.').Replace('х', '*').Replace('x', '*').Replace('×', '*').Replace('÷', '/').Replace(':', '/');
         if (s.Length < 3 || !s.Any(char.IsDigit) || s.IndexOfAny(['+', '-', '*', '/', '^', '%'], 1) < 0) return null;
         var i = 0;

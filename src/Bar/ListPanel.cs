@@ -39,7 +39,7 @@ abstract class ListPanel : GlassPopup
         if (back) this.back = new("\uE72B", new(Inset - 4, (Head - StartButton.Size) / 2), Look, Scale);
         right = new(button, new(Size.X - Inset - StartButton.Size + 4, (Head - StartButton.Size) / 2), Look, Scale);
         var name = new TextVisual(16, FontWeight.SemiBold, Look.Text, Scale);
-        name.Set(title);
+        name.Set(T(title));
         name.Place(back ? Inset + StartButton.Size + 6 : Inset + 6, (Head - name.Size.Y) / 2);
 
         view.Size = new(Size.X, room);
@@ -53,7 +53,7 @@ abstract class ListPanel : GlassPopup
         footMark = Mark(new(RowWidth, FootH - 10), 12);
         footMark.Offset = new(Side, Size.Y - FootH + 2, 0);
         var link = new TextVisual(13, FontWeight.Normal, Look.Text, Scale);
-        link.Set(more);
+        link.Set(T(more));
         link.Root.Opacity = 0.75f;
         link.Place(Inset + 6, Size.Y - FootH + 2 + (FootH - 10 - link.Size.Y) / 2);
         foreach (var v in new Visual[] { view, right.Root, name.Root, footMark, link.Root }) Panel.Content.Children.InsertAtTop(v);

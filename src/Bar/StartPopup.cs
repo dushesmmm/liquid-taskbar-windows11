@@ -131,7 +131,7 @@ sealed class StartPopup : GlassPopup
     {
         var results = engine.Merge(quick, files);
         var old = keep && selected > 0 && selected < shown.Count ? shown[selected].Launch : null;
-        shown = [.. results, new(Kind.Web, $"Найти в Google: {line.Text.Trim()}", "", "https://www.google.com/search?q=" + Uri.EscapeDataString(line.Text.Trim()), 0)];
+        shown = [.. results, new(Kind.Web, T("Найти в Google: {0}", line.Text.Trim()), "", "https://www.google.com/search?q=" + Uri.EscapeDataString(line.Text.Trim()), 0)];
         for (var i = 0; i < rows.Count - 1; i++) rows[i].Set(i < results.Count ? results[i] : null);
         rows[^1].Set(shown[^1]); // всегда внизу, поэтому не прыгает
         // Google сам выбирается, только если на компьютере точно ничего не нашлось.
@@ -143,7 +143,7 @@ sealed class StartPopup : GlassPopup
     void DrawLine()
     {
         var empty = line.Text.Length == 0;
-        text.Set(empty ? "Поиск" : line.Text, Wide - TextX - TextRight);
+        text.Set(empty ? T("Поиск") : line.Text, Wide - TextX - TextRight);
         text.Root.Opacity = empty ? 0.5f : 1;
         text.Place(Inset + TextX, (Head - text.Size.Y) / 2);
         var x = MathF.Min(TextVisual.Measure(line.Text[..line.Caret], 18), Wide - TextX - TextRight);

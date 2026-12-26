@@ -13,7 +13,7 @@ static class Places
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var json = await http.GetStringAsync($"https://geocoding-api.open-meteo.com/v1/search?count=8&language=ru&format=json&name={Uri.EscapeDataString(name)}");
+            var json = await http.GetStringAsync($"https://geocoding-api.open-meteo.com/v1/search?count=8&language={Lang.Code}&format=json&name={Uri.EscapeDataString(name)}");
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("results", out var found)) return [];
             return found.EnumerateArray().Select(p => new Place(Text(p, "name"),

@@ -83,12 +83,17 @@ sealed class Weather : IDisposable
         _ => Sky.Cloudy,
     };
 
-    public static string Degrees(int t) => t > 0 ? $"+{t}°" : $"{t}°";
+    // Мили и Фаренгейт - там, где так принято, и только с нерусским текстом.
+    static bool Miles => !Lang.IsRussian && !RegionInfo.CurrentRegion.IsMetric;
+
+    public static string Degrees(int t) => Miles ? $"{Math.Round(t * 1.8 + 32)}°" : t > 0 && Lang.IsRussian ? $"+{t}°" : $"{t}°";
+
+    public static string Breeze(double metres) => Miles ? T("Ветер {0} миль/ч", Math.Round(metres * 2.237)) : T("Ветер {0} м/с", Math.Round(metres));
 
     public static string Name(Sky s) => s switch
     {
-        Sky.Clear => "Ясно", Sky.Partly => "Переменная облачность", Sky.Cloudy => "Облачно", Sky.Fog => "Туман",
-        Sky.Rain => "Дождь", Sky.Snow => "Снег", _ => "Гроза",
+        Sky.Clear => T("Ясно"), Sky.Partly => T("Переменная облачность"), Sky.Cloudy => T("Облачно"), Sky.Fog => T("Туман"),
+        Sky.Rain => T("Дождь"), Sky.Snow => T("Снег"), _ => T("Гроза"),
     };
 
     public void Dispose()

@@ -71,7 +71,7 @@ static class ClipboardHistory
         return Titled(await Pictures.Read(stream, box, box));
     }
 
-    static (string Title, (byte[], int, int) Image) Titled(Picture p) => ($"Картинка {p.FullWidth}x{p.FullHeight}", (p.Pixels, p.Width, p.Height));
+    static (string Title, (byte[], int, int) Image) Titled(Picture p) => (T("Картинка {0}x{1}", p.FullWidth, p.FullHeight), (p.Pixels, p.Width, p.Height));
 
     public static bool Take(Clip c) => c.Pin is { } p ? ClipboardPins.Take(p) : Clipboard.SetHistoryItemAsContent(c.Item!) == SetHistoryItemAsContentStatus.Success;
     public static void Delete(Clip c) => Clipboard.DeleteItemFromHistory(c.Item!);

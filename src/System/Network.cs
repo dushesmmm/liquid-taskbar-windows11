@@ -51,7 +51,7 @@ sealed class Network
         });
     }
 
-    public const string Nothing = "Не подключено";
+    public static string Nothing => T("Не подключено");
 
     public string Glyph() => Now().Glyph;
 
@@ -74,15 +74,15 @@ sealed class Network
         try
         {
             var p = NetworkInformation.GetInternetConnectionProfile();
-            if (p == null) return (Off, "Сеть", Nothing);
+            if (p == null) return (Off, T("Сеть"), Nothing);
             // VPN подменяет собой настоящее подключение: ищем то, поверх которого он работает.
             const int ethernet = 6, wifi = 71;
             if (p.NetworkAdapter?.IanaInterfaceType is not (ethernet or wifi))
                 p = NetworkInformation.GetConnectionProfiles().FirstOrDefault(x => x.IsWlanConnectionProfile && x.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None) ?? p;
             return p.IsWlanConnectionProfile
                 ? (Wifi[Math.Clamp((int)(p.GetSignalBars() ?? 4), 0, 4)], "Wi-Fi", p.ProfileName)
-                : (Wired, "Кабель", "Подключён");
+                : (Wired, T("Кабель"), T("Подключён"));
         }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { return (Off, "Сеть", Nothing); }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { return (Off, T("Сеть"), Nothing); }
     }
 }

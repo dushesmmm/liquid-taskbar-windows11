@@ -16,7 +16,7 @@ static class JumpList
 
     public static List<JumpGroup> For(AppIdentity app)
     {
-        if (Sys.Demo.On) return [new("Задачи", [new("Новое окно", "", null, null), new("Новое окно в режиме инкогнито", "", null, null)])];
+        if (Sys.Demo.On) return [new(T("Задачи"), [new(T("Новое окно"), "", null, null), new(T("Новое окно в режиме инкогнито"), "", null, null)])];
         var id = app.IsExplorer ? AppIdentity.ExplorerId : app.AppId ?? (app.Exe == null ? null : KnownFolders.Encode(app.Exe));
         if (id == null) return [];
         try
@@ -24,7 +24,7 @@ static class JumpList
             var file = Path.Combine(Folder, Hash(id) + ".customDestinations-ms");
             var groups = File.Exists(file) ? Parse(File.ReadAllBytes(file), id) : [];
             // Своего списка нет - Windows сама помнит, что открывали.
-            if (groups.Count == 0) groups.Add(app.IsExplorer ? Known(id, 1, "Часто открываемые") : Known(id, 0, "Недавние"));
+            if (groups.Count == 0) groups.Add(app.IsExplorer ? Known(id, 1, T("Часто открываемые")) : Known(id, 0, T("Недавние")));
             groups.RemoveAll(g => g.Entries.Count == 0);
             return groups;
         }
@@ -49,7 +49,7 @@ static class JumpList
             for (var i = 0; i < count; i++)
             {
                 var type = Int();
-                if (type == 1) groups.Add(Int() == 1 ? Known(id, 1, "Часто открываемые") : Known(id, 0, "Недавние"));
+                if (type == 1) groups.Add(Int() == 1 ? Known(id, 1, T("Часто открываемые")) : Known(id, 0, T("Недавние")));
                 else if (type is 0 or 2)
                 {
                     var title = type == 0 ? Encoding.Unicode.GetString(Bytes(BitConverter.ToUInt16(Bytes(2)) * 2)) : null;
@@ -61,7 +61,7 @@ static class JumpList
                         if (((IPersistStream)link).Load(stream) < 0) return groups;
                         if (FromLink(link) is { } e && entries.Count < MaxPerGroup) entries.Add(e);
                     }
-                    groups.Add(new(title == null ? "Задачи" : JumpListInterop.Resolve(title), entries));
+                    groups.Add(new(title == null ? T("Задачи") : JumpListInterop.Resolve(title), entries));
                 }
                 else return groups;
                 if ((uint)Int() != 0xBABFFBAB) return groups;

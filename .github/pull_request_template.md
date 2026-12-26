@@ -1,5 +1,5 @@
-## Что меняется и зачем
+## What changes and why
 
-## Как проверено
+## How it was tested
 
-<!-- Сборка Windows, масштаб экрана, какие скрипты из tools запускал. Если меняется вид - картинка до и после. -->
+<!-- Windows build, screen scale, which scripts from tools you ran. Before and after pictures if the look changes. Russian is fine too. -->

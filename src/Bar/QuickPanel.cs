@@ -62,14 +62,14 @@ sealed class QuickPanel : SliderPopup
         Panel.Content.Children.InsertAtTop(volume.Root);
         Sliders.Add(volume);
 
-        Button(0, "\uEF3C", "Пипетка", () => { Close(false); ColorPicker.Start(bar.Screen.Scale); });
-        Button(1, "\uE8C6", "Снимок", () => Leave("ms-screenclip:"));
-        Button(2, "\uE714", "Запись", () => { Close(false); SystemState.Record(); });
-        Toggle(3, "\uE793", "Тёмная", SystemState.Dark, SystemState.SetDark);
-        Button(4, "\uE7F4", "Экраны", PickDisplays);
-        Button(5, "\uEC15", "Трансляция", () => Leave("ms-settings-connectabledevices:devicediscovery"));
-        Button(6, "\uE9D9", "Диспетчер", () => Leave("taskmgr.exe"));
-        work = Button(7, "\uE821", "Работа", () =>
+        Button(0, "\uEF3C", T("Пипетка"), () => { Close(false); ColorPicker.Start(bar.Screen.Scale); });
+        Button(1, "\uE8C6", T("Снимок"), () => Leave("ms-screenclip:"));
+        Button(2, "\uE714", T("Запись"), () => { Close(false); SystemState.Record(); });
+        Toggle(3, "\uE793", T("Тёмная"), SystemState.Dark, SystemState.SetDark);
+        Button(4, "\uE7F4", T("Экраны"), PickDisplays);
+        Button(5, "\uEC15", T("Трансляция"), () => Leave("ms-settings-connectabledevices:devicediscovery"));
+        Button(6, "\uE9D9", T("Диспетчер"), () => Leave("taskmgr.exe"));
+        work = Button(7, "\uE821", T("Работа"), () =>
         {
             if (!WorkSet.Items.Exists(w => w.On)) { WorkPanel.Open(bar, from, this); return; } // открывать нечего
             Close(false);
@@ -83,7 +83,7 @@ sealed class QuickPanel : SliderPopup
         if (SystemState.Battery is { } percent)
         {
             var t = new TextVisual(13, FontWeight.Normal, Look.Text, Scale);
-            t.Set($"Заряд {percent}%");
+            t.Set(T("Заряд {0}%", percent));
             t.Place(Inset + StartButton.Size + 8, FootTop + (StartButton.Size - t.Size.Y) / 2);
             Panel.Content.Children.InsertAtTop(t.Root);
         }
@@ -182,7 +182,7 @@ sealed class QuickPanel : SliderPopup
     void ShowBluetooth(bool? on)
     {
         bluetoothOn = on == true;
-        bluetooth.Set("\uE702", "Bluetooth", on switch { true => "Включён", false => "Выключен", _ => "Нет" }, bluetoothOn);
+        bluetooth.Set("\uE702", "Bluetooth", on switch { true => T("Включён"), false => T("Выключен"), _ => T("Нет") }, bluetoothOn);
     }
 
     void ShowNetwork()
@@ -195,7 +195,7 @@ sealed class QuickPanel : SliderPopup
     {
         var v = bar.Services.Volume;
         var device = outputs.Find(o => o.Current).Name;
-        sound.Set(v.Icon, v.Muted ? "Без звука" : "Звук", device ?? "…", !v.Muted);
+        sound.Set(v.Icon, v.Muted ? T("Без звука") : T("Звук"), device ?? "…", !v.Muted);
         if (Held != volume) volume.Show(v.Level);
         volume.SetIcon(v.Icon);
     }
@@ -203,21 +203,21 @@ sealed class QuickPanel : SliderPopup
     void ShowMicrophone()
     {
         var muted = Microphone.Muted;
-        microphone.Set(muted == true ? "\uF781" : "\uE720", muted == true ? "Заглушён" : "Микрофон",
-            muted == null ? "Нет" : inputs.Find(o => o.Current).Name ?? "…", muted == false);
+        microphone.Set(muted == true ? "\uF781" : "\uE720", muted == true ? T("Заглушён") : T("Микрофон"),
+            muted == null ? T("Нет") : inputs.Find(o => o.Current).Name ?? "…", muted == false);
     }
 
     void Pick(List<(string Name, string Id, bool Current)> devices, float x) => GlassMenu.Open(
     [
         .. devices.Select(d => new MenuItem(d.Name, () => { SoundDevices.Use(d.Id); LoadSound(); }, d.Current)),
         MenuItem.Line,
-        new("Настройки звука", () => Shell.Open("ms-settings:sound")),
+        new(T("Настройки звука"), () => Shell.Open("ms-settings:sound")),
     ], PointAt(new(x, SlidersTop), keep: true));
 
     void PickDisplays()
     {
         var now = Displays.Now;
-        GlassMenu.Open(Displays.All.Select(d => new MenuItem(d.Name, () => { if (d.Mode != now) Displays.Use(d.Mode); }, d.Mode == now)).ToList(),
+        GlassMenu.Open(Displays.All.Select(d => new MenuItem(T(d.Name), () => { if (d.Mode != now) Displays.Use(d.Mode); }, d.Mode == now)).ToList(),
             PointAt(new(Inset + Small, ButtonsTop + QuickButton.Height + Gap), keep: true));
     }
 

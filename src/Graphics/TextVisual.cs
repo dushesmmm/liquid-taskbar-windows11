@@ -22,7 +22,7 @@ sealed class TextVisual(float size, FontWeight weight, Windows.UI.Color color, f
         if (text == shown) return;
         shown = text;
         using var format = Gfx.Write.CreateTextFormat(icon ? IconFont : TextFont, null, weight,
-            FontStyle.Normal, FontStretch.Normal, size, "ru-RU");
+            FontStyle.Normal, FontStretch.Normal, size, Lang.Culture.Name);
         format.WordWrapping = WordWrapping.NoWrap;
         using var layout = Gfx.Write.CreateTextLayout(text, format, maxWidth, 100);
         using var dots = Gfx.Write.CreateEllipsisTrimmingSign(format);
@@ -47,7 +47,7 @@ sealed class TextVisual(float size, FontWeight weight, Windows.UI.Color color, f
     public static float Measure(string text, float size, bool icon = false)
     {
         if (text.Length == 0) return 0;
-        using var format = Gfx.Write.CreateTextFormat(icon ? IconFont : TextFont, null, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size, "ru-RU");
+        using var format = Gfx.Write.CreateTextFormat(icon ? IconFont : TextFont, null, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal, size, Lang.Culture.Name);
         format.WordWrapping = WordWrapping.NoWrap;
         using var layout = Gfx.Write.CreateTextLayout(text, format, 10_000, 100);
         return layout.Metrics.WidthIncludingTrailingWhitespace;

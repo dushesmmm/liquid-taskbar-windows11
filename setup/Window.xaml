@@ -29,6 +29,14 @@
         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#40FFFFFF"/></Trigger>
           <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="White"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" CornerRadius="11" Background="Transparent" Padding="12,5"><ContentPresenter/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#1FFFFFFF"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#F2FFFFFF"/><Setter Property="Foreground" Value="#1B1D27"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#14FFFFFF"/><Setter Property="BorderBrush" Value="#24FFFFFF"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="20"/><Setter Property="Padding" Value="18,12"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
     <Style x:Key="Head" TargetType="TextBlock"><Setter Property="Opacity" Value="0.6"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,2,0,4"/></Style>
   </Window.Resources>
@@ -38,6 +46,8 @@
       <TextBlock x:Name="Heading" Text="Liquid Taskbar" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
       <TextBlock x:Name="Lead" Text="Выбери, что нужно. Потом всё это меняется правым кликом по бару." Opacity="0.7"/>
     </StackPanel>
+    <Border HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="14" Background="#1AFFFFFF" Padding="3">
+      <StackPanel x:Name="Languages" Orientation="Horizontal"/></Border>
     <Grid x:Name="Choices" Grid.Row="1">
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <StackPanel>
@@ -67,7 +77,7 @@
           <CheckBox x:Name="PicturePeek" Content="Просмотр картинок по пробелу" IsChecked="True"/>
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
-          <TextBlock Style="{StaticResource Head}" Text="Работа"/>
+          <TextBlock Style="{StaticResource Head}" Text="Поведение"/>
           <CheckBox x:Name="Replace" Content="Спрятать родную панель задач" IsChecked="True"/>
           <CheckBox x:Name="AllScreens" Content="На всех мониторах"/>
           <CheckBox x:Name="Auto" Content="Запускать вместе с Windows" IsChecked="True"/>

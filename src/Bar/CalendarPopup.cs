@@ -10,7 +10,9 @@ sealed class CalendarPopup : GlassPopup
 {
     const float Cell = 38, Inset = 16, Head = 40, Days = 26;
     static readonly Vector2 PanelSize = new(7 * Cell + 2 * Inset, Head + Days + 6 * Cell + 2 * Inset);
-    static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
+    static CultureInfo Ru => Lang.Culture;
+    // Неделя начинается так, как настроено в Windows.
+    static int First => (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
     DateTime month = FirstOf(DateTime.Today);
 
@@ -34,16 +36,16 @@ sealed class CalendarPopup : GlassPopup
     {
         var content = Panel.Content.Children;
         content.RemoveAll();
-        var name = month.ToString("MMMM yyyy", Ru);
+        var name = month.ToString(Lang.Code is "ru" or "en" ? "MMMM yyyy" : Ru.DateTimeFormat.YearMonthPattern, Ru);
         Text(char.ToUpper(name[0], Ru) + name[1..], 16, FontWeight.SemiBold, new(Inset + 8, Inset), new(0, Head));
         Text("\uE70E", 12, FontWeight.Normal, new(Inset + 5 * Cell, Inset), new(Cell, Head), icon: true);
         Text("\uE70D", 12, FontWeight.Normal, new(Inset + 6 * Cell, Inset), new(Cell, Head), icon: true);
 
         var names = Ru.DateTimeFormat.ShortestDayNames;
         for (var i = 0; i < 7; i++)
-            Text(names[(i + 1) % 7].ToLower(Ru), 12, FontWeight.Normal, new(Inset + i * Cell, Inset + Head), new(Cell, Days), dim: true);
+            Text(Lang.IsRussian ? names[(i + First) % 7].ToLower(Ru) : names[(i + First) % 7], 12, FontWeight.Normal, new(Inset + i * Cell, Inset + Head), new(Cell, Days), dim: true);
 
-        var first = month.AddDays(-(((int)month.DayOfWeek + 6) % 7)); // понедельник
+        var first = month.AddDays(-(((int)month.DayOfWeek - First + 7) % 7));
         var middle = 0f;
         for (var i = 0; i < 42; i++)
         {

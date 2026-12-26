@@ -89,18 +89,18 @@ sealed class ClaudeItem : BarItem
     public override void Click(MouseButton button, BarWindow bar)
     {
         if (button != MouseButton.Left) { base.Click(button, bar); return; }
-        var items = new List<MenuItem> { new("Потрачено у Claude") };
+        var items = new List<MenuItem> { new(T("Потрачено у Claude")) };
         var limits = services.Limits.Now;
-        if (limits?.Hours is { } h) items.Add(new($"За 5 часов: {h.Spent:P0}, {Until(h)}"));
-        if (limits?.Week is { } w) items.Add(new($"За неделю: {w.Spent:P0}, {Until(w)}"));
+        if (limits?.Hours is { } h) items.Add(new(T("За 5 часов: {0:P0}, {1}", h.Spent, Until(h))));
+        if (limits?.Week is { } w) items.Add(new(T("За неделю: {0:P0}, {1}", w.Spent, Until(w))));
         var connected = ClaudeLimits.Connected;
-        if (limits == null) items.Add(new(connected == true ? "Появится после ответа Claude" : "Лимит не подключён"));
+        if (limits == null) items.Add(new(connected == true ? T("Появится после ответа Claude") : T("Лимит не подключён")));
         items.Add(MenuItem.Line);
-        items.Add(new($"Сегодня: {Tokens.Short(services.Tokens.Today.Fresh)} токенов"));
+        items.Add(new(T("Сегодня: {0} токенов", Tokens.Short(services.Tokens.Today.Fresh))));
         if (connected is { } on)
         {
             items.Add(MenuItem.Line);
-            items.Add(new(on ? "Отключить лимит" : "Подключить лимит", () => ClaudeLimits.Connect(!on)));
+            items.Add(new(on ? T("Отключить лимит") : T("Подключить лимит"), () => ClaudeLimits.Connect(!on)));
         }
         GlassMenu.Open(items, bar.AnchorOf(this));
     }
@@ -108,7 +108,7 @@ sealed class ClaudeItem : BarItem
     static string Until(Limit l)
     {
         var at = DateTimeOffset.FromUnixTimeSeconds(l.Reset).LocalDateTime;
-        if (at <= DateTime.Now) return "уже обновился";
-        return "обновится " + (at.Date == DateTime.Today ? "" : at.ToString("d MMM ", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))) + $"в {at:HH:mm}";
+        if (at <= DateTime.Now) return T("уже обновился");
+        return at.Date == DateTime.Today ? T("обновится в {0:HH:mm}", at) : T("обновится {0:d MMM} в {0:HH:mm}", at);
     }
 }

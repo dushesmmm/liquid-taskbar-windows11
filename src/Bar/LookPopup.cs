@@ -24,12 +24,12 @@ sealed class LookPopup : SliderPopup
     LookPopup(Anchor at) : base(new(Wide + 2 * Inset, Head + 2 * Row + 26 + 26 + Inset), at, "Бар: вид")
     {
         var s = Settings.Current;
-        Add("Высота бара", " px", Settings.MinHeight, Settings.MaxHeight, s.BarHeight, v => { s.BarHeight = v; BarHost.Resized(); });
-        Add(WindowsBar.Native.Taskbar.Replaced ? "Отступ сверху и снизу" : "Отступ от низа экрана", " px", 0, Settings.MaxBottom, s.BarBottom, v => { s.BarBottom = v; BarHost.Resized(); });
-        Add("Прозрачность стекла", "%", 0, 100, s.GlassClear, v => { s.GlassClear = v; Panel.Tint(Look.Panel); BarHost.Retint(); });
+        Add(T("Высота бара"), " px", Settings.MinHeight, Settings.MaxHeight, s.BarHeight, v => { s.BarHeight = v; BarHost.Resized(); });
+        Add(WindowsBar.Native.Taskbar.Replaced ? T("Отступ сверху и снизу") : T("Отступ от низа экрана"), " px", 0, Settings.MaxBottom, s.BarBottom, v => { s.BarBottom = v; BarHost.Resized(); });
+        Add(T("Прозрачность стекла"), "%", 0, 100, s.GlassClear, v => { s.GlassClear = v; Panel.Tint(Look.Panel); BarHost.Retint(); });
 
         var title = new TextVisual(15, FontWeight.SemiBold, Look.Text, Scale);
-        title.Set("Вид бара");
+        title.Set(T("Вид бара"));
         title.Place(Inset, (Head - title.Size.Y) / 2 + 2);
         reset = new("\uE7A7", new(Size.X - Inset - StartButton.Size + 8, (Head - StartButton.Size) / 2 + 2), Look, Scale);
         Panel.Content.Children.InsertAtTop(title.Root);

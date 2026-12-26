@@ -1,19 +1,20 @@
 ﻿# Снимает видео для README: свой фон и окна поверх всего на главном мониторе, около полутора минут. Мышь и клавиатуру не трогает.
-# Нужны Python с Pillow и imageio-ffmpeg. Итог: dist\video\raw.mp4 и cam.txt, дальше монтирует cut.py.
-param([string]$Out = "$(Split-Path (Split-Path $PSScriptRoot))\dist\video")
+# Нужны Python с Pillow и imageio-ffmpeg. Итог: dist\video-<язык>\raw.mp4 и cam.txt, дальше монтирует cut.py.
+param([string]$Lang = "ru", [string]$Out = "$(Split-Path (Split-Path $PSScriptRoot))\dist\video-$Lang")
 trap { "ОШИБКА: $($_.Exception.GetBaseException())"; break }
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; New-Item -ItemType Directory -Force $Out | Out-Null
 $root = Split-Path (Split-Path $PSScriptRoot); $data = "$Out\data"
 $exe = "$root\src\bin\Release\net8.0-windows10.0.22621.0\WindowsBar.exe"
 if (Test-Path $data) { Remove-Item $data -Recurse -Force }
 New-Item -ItemType Directory -Force $data | Out-Null
-python "$PSScriptRoot\art.py" $Out; if ($LASTEXITCODE) { throw 'картинки не нарисовались' }
+python "$PSScriptRoot\art.py" $Out $Lang; if ($LASTEXITCODE) { throw 'картинки не нарисовались' }
 $ffmpeg = python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())'
-function Pin($n, $id) { @{ Name = $n; Launch = "shell:AppsFolder\$id"; AppId = $id } }
+$names = @{}; if ($Lang -ne 'ru') { Get-Content "$root\src\Languages\$Lang.txt" -Encoding UTF8 | Where-Object { $_ -match ' = ' } | ForEach-Object { $k, $v = $_ -split ' = ', 2; $names[$k] = $v } }
+function Pin($n, $id) { if ($names[$n]) { $n = $names[$n] }; @{ Name = $n; Launch = "shell:AppsFolder\$id"; AppId = $id } }
 $apps = @((Pin 'Проводник' 'Microsoft.Windows.Explorer'), (Pin 'Google Chrome' 'Chrome'), (Pin 'Блокнот' 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App'), (Pin 'Paint' 'Microsoft.Paint_8wekyb3d8bbwe!App'), (Pin 'Калькулятор' 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App'))
 $more = @((Pin 'Камера' 'Microsoft.WindowsCamera_8wekyb3d8bbwe!App'), (Pin 'Ножницы' 'Microsoft.ScreenSketch_8wekyb3d8bbwe!App'), (Pin 'Часы' 'Microsoft.WindowsAlarms_8wekyb3d8bbwe!App'), (Pin 'Терминал' 'Microsoft.WindowsTerminal_8wekyb3d8bbwe!App'), (Pin 'Microsoft Edge' 'MSEdge'))
 $apps = @(@{ Name = 'Spotify'; Launch = 'shell:AppsFolder\DemoPlayer'; AppId = 'DemoPlayer'; Exe = 'Spotify.exe' }) + $apps
-$json = @{ Pins = $apps; StartPins = $apps[1..9] + $more; WeatherLatitude = 0; WeatherLongitude = 0; WeatherPlace = 'Город'; ShowTokens = $true; ShowLoad = $true; Work = @('https://github.com', 'https://figma.com', 'C:\Projects\site', '-Блокнот') } | ConvertTo-Json -Depth 4
+$json = @{ Pins = $apps; StartPins = $apps[1..9] + $more; WeatherLatitude = 0; WeatherLongitude = 0; WeatherPlace = $(if ($Lang -eq 'ru') { 'Город' } else { 'London' }); Language = $Lang; ShowTokens = $true; ShowLoad = $true; Work = @('https://github.com', 'https://figma.com', 'C:\Projects\site', "-$((Pin 'Блокнот' '').Name)") } | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText("$data\settings.json", $json)
 $env:WINDOWSBAR_DATA = $data
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -21,6 +22,7 @@ Add-Type -Path "$PSScriptRoot\Show.cs" -ReferencedAssemblies System.Windows.Form
 Copy-Item "$Out\photo.png" $data
 $bar = $null; $rec = $null
 try {
+  if ($Lang -ne "ru") { [Show]::Speak("$PSScriptRoot\$Lang.txt") }
   [Show]::Prepare($Out)
   $bar = Start-Process $exe '--try --tray --theme dark --demo' -PassThru
   Start-Sleep -Milliseconds 2500; if ($bar.HasExited) { throw "бар не запустился, код $($bar.ExitCode)" }

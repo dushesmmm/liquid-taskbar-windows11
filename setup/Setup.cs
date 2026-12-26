@@ -33,10 +33,12 @@ static class Setup
     static int Main(string[] args)
     {
         var silent = args.Contains("/silent");
+        object saved;
+        Lang.Start(ReadSettings().TryGetValue("Language", out saved) ? saved as string : null);
         try
         {
             if (Environment.OSVersion.Version.Build < 22000 && !silent)
-                return Say("Нужна Windows 11: на десятке нет такого стекла.");
+                return Say(Lang.T("Нужна Windows 11: на десятке нет такого стекла."));
             if (IsUninstaller) return Uninstaller(args, silent);
             if (!silent) return View.Run();
             var chosen = new Dictionary<string, object>();
@@ -48,7 +50,7 @@ static class Setup
         catch (Exception e)
         {
             if (silent) { Console.Error.WriteLine(e); return 1; }
-            return Say("Не получилось: " + e.Message);
+            return Say(Lang.T("Не получилось:") + " " + e.Message);
         }
     }
 
@@ -69,9 +71,9 @@ static class Setup
     /// <summary>Меняет только выбранное, остальные настройки остаются прежними.</summary>
     public static void Install(Dictionary<string, object> chosen, bool autostart, Action<string> tell)
     {
-        tell("Закрываю прежний бар");
+        tell(Lang.T("Закрываю прежний бар"));
         Stop();
-        tell("Распаковываю");
+        tell(Lang.T("Распаковываю"));
         var fresh = Folder + ".new";
         if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
         using (var p = Payload) using (var zip = new ZipArchive(p)) zip.ExtractToDirectory(fresh);
@@ -79,7 +81,7 @@ static class Setup
         Remove(Folder);
         Directory.Move(fresh, Folder);
 
-        tell("Записываю настройки");
+        tell(Lang.T("Записываю настройки"));
         if (chosen.Count > 0)
         {
             var all = ReadSettings();
@@ -175,7 +177,7 @@ static class Setup
             var forget = args.Contains("/forget");
             if (!silent)
             {
-                var a = System.Windows.MessageBox.Show("Удалить Liquid Taskbar?\n\nДа - удалить вместе с настройками.\nНет - удалить, настройки оставить.", Product, System.Windows.MessageBoxButton.YesNoCancel);
+                var a = System.Windows.MessageBox.Show(Lang.T("Удалить Liquid Taskbar?\n\nДа - удалить вместе с настройками.\nНет - удалить, настройки оставить."), Product, System.Windows.MessageBoxButton.YesNoCancel);
                 if (a == System.Windows.MessageBoxResult.Cancel || a == System.Windows.MessageBoxResult.None) return 0;
                 forget = a == System.Windows.MessageBoxResult.Yes;
             }
@@ -193,7 +195,7 @@ static class Setup
         Remove(Folder);
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
         if (args.Contains("/forget") && Directory.Exists(Data)) Directory.Delete(Data, true);
-        if (!silent) System.Windows.MessageBox.Show("Готово, бар удалён. Родная панель на месте.", Product);
+        if (!silent) System.Windows.MessageBox.Show(Lang.T("Готово, бар удалён. Родная панель на месте."), Product);
         return 0;
     }
 }

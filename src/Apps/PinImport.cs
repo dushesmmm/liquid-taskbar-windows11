@@ -66,7 +66,7 @@ static class PinImport
         var id = Shell.FileProperty(link, PropertyKey.AppId);
         var exe = Shell.FileProperty(link, PropertyKey.LinkTarget);
         var name = Path.GetFileNameWithoutExtension(link);
-        if (id == AppIdentity.ExplorerId) return new("Проводник", AppIdentity.ExplorerPath, id, AppIdentity.ExplorerPath);
+        if (id == AppIdentity.ExplorerId) return new(T("Проводник"), AppIdentity.ExplorerPath, id, AppIdentity.ExplorerPath);
         return new(name, link, id, exe != null && Path.IsPathRooted(exe) ? exe : null);
     }
 

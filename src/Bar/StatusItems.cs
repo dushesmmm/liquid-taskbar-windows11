@@ -9,7 +9,9 @@ namespace WindowsBar.Bar;
 /// <summary>Время и дата в две строки.</summary>
 sealed class ClockItem : BarItem
 {
-    static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
+    static CultureInfo Ru => Lang.Culture;
+    // Двенадцать часов с AM и PM - если так настроено в Windows. По-русски так не пишут.
+    static bool Half => !Lang.IsRussian && CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('t');
     readonly TextVisual time, date;
 
     protected override float Grow => 1.04f;
@@ -27,7 +29,7 @@ sealed class ClockItem : BarItem
     {
         var now = DateTime.Now;
         var o = Settings.Current;
-        time.Set(now.ToString(o.ClockSeconds ? "HH:mm:ss" : "HH:mm", Ru));
+        time.Set(now.ToString((Half ? "h:mm" : "HH:mm") + (o.ClockSeconds ? ":ss" : "") + (Half ? " tt" : ""), Ru));
         // С днём недели хватает числа: «Пт 25». Без него нужен месяц.
         var format = (o.ClockWeekday, o.ClockDate) switch { (true, true) => "ddd d", (true, false) => "dddd", (false, true) => "d MMM", _ => "" };
         date.Root.IsVisible = format.Length > 0;
@@ -99,7 +101,7 @@ sealed class NetworkItem : GlyphItem
     public override void Click(MouseButton button, BarWindow bar)
     {
         if (button == MouseButton.Left) QuickPanel.Open(bar, this);
-        else BarMenu.ShowWith(this, bar, new MenuItem("Настройки сети", () => Shell.Open("ms-settings:network")));
+        else BarMenu.ShowWith(this, bar, new MenuItem(T("Настройки сети"), () => Shell.Open("ms-settings:network")));
     }
 }
 
@@ -135,15 +137,15 @@ sealed class VolumeItem : GlyphItem
         if (button == MouseButton.Left) QuickPanel.Open(bar, this);
         else if (button == MouseButton.Middle) volume.ToggleMute();
         else BarMenu.ShowWith(this, bar,
-            new MenuItem(volume.Muted ? "Включить звук" : "Без звука", volume.ToggleMute),
-            new MenuItem("Клавиши громкости через бар", () =>
+            new MenuItem(volume.Muted ? T("Включить звук") : T("Без звука"), volume.ToggleMute),
+            new MenuItem(T("Клавиши громкости через бар"), () =>
             {
                 Settings.Current.VolumeKeys = !Settings.Current.VolumeKeys;
                 Settings.Current.Save();
                 BarHost.KeysChanged();
             }, Settings.Current.VolumeKeys),
-            new MenuItem("Микшер громкости", () => Shell.Open("ms-settings:apps-volume")),
-            new MenuItem("Настройки звука", () => Shell.Open("ms-settings:sound")));
+            new MenuItem(T("Микшер громкости"), () => Shell.Open("ms-settings:apps-volume")),
+            new MenuItem(T("Настройки звука"), () => Shell.Open("ms-settings:sound")));
     }
 }
 

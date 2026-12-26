@@ -1,12 +1,12 @@
 ---
-name: Что-то сломалось
-about: Бар падает, выглядит криво или делает не то
+name: Something is broken
+about: The bar crashes, looks wrong or does the wrong thing. Можно по-русски
 ---
 
-**Что произошло и чего ты ждал**
+**What happened and what you expected**
 
-**Как повторить**
+**How to repeat it**
 
-**Компьютер:** сборка Windows (Win+R, `winver`), масштаб экрана, видеокарта
+**Computer:** Windows build (Win+R, `winver`), screen scale, graphics card
 
-**Ошибки:** последние строки `%LOCALAPPDATA%\WindowsBar\errors.log`, если файл есть. Перед отправкой глянь, нет ли там личных путей.
+**Errors:** the last lines of `%LOCALAPPDATA%\WindowsBar\errors.log`, if the file exists. Check them for personal paths before you post.

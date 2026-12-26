@@ -4,7 +4,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $work = "$root\dist\work"; $app = "$work\app"
 if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item -ItemType Directory -Force $work | Out-Null
-dotnet publish "$root\src" -c Release -o $app -v q -nologo -p:SelfContained=true -p:Version=$Version -p:DebugType=none
+# Своя папка сборки: иначе файлы с .NET внутри перемешаются с обычной сборкой из src\bin.
+dotnet publish "$root\src" -c Release -o $app --artifacts-path "$work\build" -v q -nologo -p:SelfContained=true -p:Version=$Version -p:DebugType=none
 if ($LASTEXITCODE) { throw 'бар не собрался' }
 Copy-Item "$root\LICENSE" $app
 
@@ -13,8 +14,9 @@ $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $refs = 'mscorlib', 'System', 'System.Core', 'System.Xaml', 'System.Xml', 'Microsoft.CSharp', 'System.IO.Compression', 'System.IO.Compression.FileSystem', 'System.Web.Extensions' | ForEach-Object { "/r:$net\$_.dll" }
 $refs += 'WindowsBase', 'PresentationCore', 'PresentationFramework' | ForEach-Object { "/r:$net\WPF\$_.dll" }
 "using System.Reflection; [assembly: AssemblyVersion(`"$Version.0`")] [assembly: AssemblyFileVersion(`"$Version.0`")] [assembly: AssemblyTitle(`"Liquid Taskbar`")] [assembly: AssemblyProduct(`"Liquid Taskbar`")] [assembly: AssemblyCompany(`"dushesmmm`")] [assembly: AssemblyCopyright(`"MIT, dushesmmm`")]" | Set-Content "$work\Info.cs" -Encoding UTF8
+$langs = Get-ChildItem "$root\src\Languages\*.txt" | ForEach-Object { "/res:$($_.FullName),lang.$($_.BaseName)" }
 function Build($out, $more) {
-  & dotnet "$sdk\Roslyn\bincore\csc.dll" /nologo /noconfig /nostdlib /target:winexe /platform:x64 /optimize "/win32icon:$root\src\app.ico" /langversion:latest "/win32manifest:$PSScriptRoot\setup.manifest" "/out:$out" $refs $more "$PSScriptRoot\Setup.cs" "$PSScriptRoot\View.cs" "$work\Info.cs"
+  & dotnet "$sdk\Roslyn\bincore\csc.dll" /nologo /noconfig /nostdlib /target:winexe /platform:x64 /optimize "/win32icon:$root\src\app.ico" /langversion:latest "/win32manifest:$PSScriptRoot\setup.manifest" "/out:$out" $refs $more $langs "$PSScriptRoot\Setup.cs" "$PSScriptRoot\View.cs" "$PSScriptRoot\Lang.cs" "$work\Info.cs"
   if ($LASTEXITCODE) { throw "не собрался $out" }
 }
 Build "$app\Uninstall.exe" @()

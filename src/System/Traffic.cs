@@ -59,8 +59,8 @@ sealed class Traffic
 
     public static string Text(float bytes) => bytes switch
     {
-        >= 1024 * 1024 => $"{bytes / 1024 / 1024:0.0} МБ/с",
-        >= 1024 => $"{bytes / 1024:0} КБ/с",
-        _ => $"{bytes:0} Б/с",
+        >= 1024 * 1024 => T("{0:0.0} МБ/с", bytes / 1024 / 1024),
+        >= 1024 => T("{0:0} КБ/с", bytes / 1024),
+        _ => T("{0:0} Б/с", bytes),
     };
 }

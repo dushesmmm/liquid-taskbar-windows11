@@ -38,10 +38,10 @@ sealed class ClipboardPanel : ListPanel
     void Fill((List<Clip> Pinned, List<Clip>? History, bool Enabled) now)
     {
         var rows = now.Pinned.Select(Line).ToList();
-        if (!now.Enabled) rows.Add(new("\uE77F", "Журнал выключен", "Нажми, чтобы включить в «Параметрах»", Do: More));
-        else if (now.History == null) rows.Add(new("\uE77F", "Windows не отдала журнал", "Нажми ещё раз", Do: Refresh));
+        if (!now.Enabled) rows.Add(new("\uE77F", T("Журнал выключен"), T("Нажми, чтобы включить в «Параметрах»"), Do: More));
+        else if (now.History == null) rows.Add(new("\uE77F", T("Windows не отдала журнал"), T("Нажми ещё раз"), Do: Refresh));
         else rows.AddRange(now.History.Where(c => !ClipboardPins.Has(c.Image == null ? c.Text : null, c.Item?.Id ?? "")).Select(Line));
-        if (rows.Count == 0) rows.Add(new("\uE77F", "Пока пусто", "Скопируй что-нибудь"));
+        if (rows.Count == 0) rows.Add(new("\uE77F", T("Пока пусто"), T("Скопируй что-нибудь")));
         Show(rows);
         if (filled) return;
         filled = true;
@@ -51,9 +51,9 @@ sealed class ClipboardPanel : ListPanel
 
     ListRow Line(Clip c)
     {
-        MenuItem pin = new(c.Pin != null ? "Открепить" : "Закрепить", () => TogglePin(c));
-        List<MenuItem> menu = [new("Вставить", () => Use(c)), pin];
-        if (c.Pin == null) menu.Add(new("Удалить", () => { ClipboardHistory.Delete(c); Refresh(); }));
+        MenuItem pin = new(c.Pin != null ? T("Открепить") : T("Закрепить"), () => TogglePin(c));
+        List<MenuItem> menu = [new(T("Вставить"), () => Use(c)), pin];
+        if (c.Pin == null) menu.Add(new(T("Удалить"), () => { ClipboardHistory.Delete(c); Refresh(); }));
         return new(c.Image == null ? "\uE8C8" : "\uE91B", Regex.Replace(c.Text.Trim(), @"\s+", " "),
             Do: () => Use(c), Menu: at => GlassMenu.Open(menu, at), Picture: Brush(c), Pin: () => TogglePin(c), Pinned: c.Pin != null);
     }
@@ -96,7 +96,7 @@ sealed class ClipboardPanel : ListPanel
     }
 
     protected override void RightButton(Anchor at) =>
-        GlassMenu.Open([new(ClipboardPins.All.Count > 0 ? "Очистить всё, кроме закреплённого" : "Очистить весь журнал", () => { ClipboardHistory.Clear(); Refresh(); })], at);
+        GlassMenu.Open([new(ClipboardPins.All.Count > 0 ? T("Очистить всё, кроме закреплённого") : T("Очистить весь журнал"), () => { ClipboardHistory.Clear(); Refresh(); })], at);
 
     protected override void More()
     {

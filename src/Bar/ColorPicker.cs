@@ -61,7 +61,7 @@ sealed class ColorPicker : Window
             case 0x202:
                 Follow();
                 Clipboard.Write(Hwnd, hex);
-                label.Finish("Скопировано");
+                label.Finish(T("Скопировано"));
                 Dispose();
                 return 0;
             case 0x205:

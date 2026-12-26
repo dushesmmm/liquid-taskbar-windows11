@@ -27,6 +27,9 @@ static class View
     sealed class Town { public string Name, Where; public double Latitude, Longitude; public override string ToString() { return Name + (Where.Length > 0 ? " - " + Where : ""); } }
 
     static Window window;
+    // Что написано на окне: по этому списку оно переводится заново, когда меняют язык.
+    static readonly Dictionary<FrameworkElement, Func<string>> labels = new Dictionary<FrameworkElement, Func<string>>();
+    static bool languagePicked;
     static Town town;
     static bool done;
     static string asked;
@@ -34,10 +37,52 @@ static class View
     static T Get<T>(string name) where T : class { return window.FindName(name) as T; }
     static bool On(string name) { return Get<CheckBox>(name).IsChecked == true; }
 
+    static void Write(string name, Func<string> text)
+    {
+        var e = Get<FrameworkElement>(name);
+        labels[e] = text;
+        Put(e, text());
+    }
+
+    static void Write(string name, string russian) { Write(name, () => Lang.T(russian)); }
+
+    static void Put(FrameworkElement e, string text)
+    {
+        var block = e as TextBlock;
+        if (block != null) block.Text = text; else ((ContentControl)e).Content = text;
+    }
+
+    static void Collect(DependencyObject from)
+    {
+        foreach (var e in LogicalTreeHelper.GetChildren(from).OfType<FrameworkElement>())
+        {
+            var block = e as TextBlock; var control = e as ContentControl;
+            var russian = block != null ? block.Text : control != null ? control.Content as string : null;
+            if (!string.IsNullOrEmpty(russian)) labels[e] = () => Lang.T(russian);
+            Collect(e);
+        }
+    }
+
+    static void Translate() { foreach (var l in labels) Put(l.Key, l.Value()); }
+
+    static void AddLanguages()
+    {
+        foreach (var l in Lang.All)
+        {
+            var code = l.Key;
+            var b = new RadioButton { Content = l.Value, IsChecked = code == Lang.Code };
+            b.Checked += (_, __) => { Lang.Use(code); languagePicked = true; Translate(); };
+            Get<StackPanel>("Languages").Children.Add(b);
+        }
+    }
+
     public static int Run()
     {
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("window.xaml")) window = (Window)XamlReader.Load(s);
+        using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("window.xaml")) using (var text = new StreamReader(s)) window = (Window)XamlReader.Parse(text.ReadToEnd());
+        Collect(window);
+        Translate();
+        AddLanguages();
         window.SourceInitialized += (_, __) => Glass();
         Get<CheckBox>("ShowTokens").IsChecked = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
         FillOld();
@@ -80,34 +125,33 @@ static class View
         if (old.TryGetValue("WeatherLatitude", out lat) && lat != null && old.TryGetValue("WeatherLongitude", out lon) && lon != null)
         {
             old.TryGetValue("WeatherPlace", out place);
-            town = new Town { Name = place as string ?? "Прежнее место", Where = "", Latitude = Convert.ToDouble(lat), Longitude = Convert.ToDouble(lon) };
+            town = new Town { Name = place as string ?? Lang.T("Прежнее место"), Where = "", Latitude = Convert.ToDouble(lat), Longitude = Convert.ToDouble(lon) };
             Get<TextBox>("TownName").Text = town.Name;
-            Get<TextBlock>("TownNote").Text = "Стоит сейчас. Чтобы сменить, напиши другой город";
+            Write("TownNote", "Стоит сейчас. Чтобы сменить, напиши другой город");
         }
         else Get<CheckBox>("ShowWeather").IsChecked = false;
-        if (old.Count > 0) Get<Button>("Go").Content = "Обновить";
+        if (old.Count > 0) Write("Go", "Обновить");
     }
 
     static async Task FindTown()
     {
         var name = Get<TextBox>("TownName").Text.Trim();
-        var note = Get<TextBlock>("TownNote");
         var list = Get<ListBox>("TownList");
         if (name.Length < 2 || name == asked) return;
         asked = name;
-        note.Text = "Ищу";
+        Write("TownNote", "Ищу");
         try
         {
             List<Town> found;
             using (var web = new WebClient { Encoding = System.Text.Encoding.UTF8 })
-                found = Parse(await web.DownloadStringTaskAsync("https://geocoding-api.open-meteo.com/v1/search?count=6&language=ru&format=json&name=" + Uri.EscapeDataString(name)));
+                found = Parse(await web.DownloadStringTaskAsync("https://geocoding-api.open-meteo.com/v1/search?count=6&language=" + Lang.Code + "&format=json&name=" + Uri.EscapeDataString(name)));
             if (name != asked) return; // пока ждали, набрали другое
             list.ItemsSource = found;
             list.Visibility = found.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            note.Text = found.Count > 0 ? "Выбери из списка" : "Такого города не нашлось";
+            Write("TownNote", found.Count > 0 ? "Выбери из списка" : "Такого города не нашлось");
             if (found.Count > 0) list.SelectedIndex = 0;
         }
-        catch (WebException) { note.Text = "Нет интернета. Город можно выбрать потом: правый клик по бару, «Погода»"; }
+        catch (WebException) { Write("TownNote", "Нет интернета. Город можно выбрать потом: правый клик по бару, «Погода»"); }
     }
 
     static List<Town> Parse(string json)
@@ -128,32 +172,32 @@ static class View
     {
         if (t == null) return;
         town = t;
-        Get<TextBlock>("TownNote").Text = "Погода будет для: " + t;
+        Write("TownNote", () => Lang.T("Погода будет для:") + " " + t);
     }
 
     static async Task Install(bool trial)
     {
         var go = Get<Button>("Go");
-        var note = Get<TextBlock>("Note");
         if (done) { window.Close(); return; }
-        if (On("ShowWeather") && town == null) { note.Text = "Для погоды нужен город: напиши его или выключи погоду."; return; }
+        if (On("ShowWeather") && town == null) { Write("Note", "Для погоды нужен город: напиши его или выключи погоду."); return; }
         var chosen = Plain.ToDictionary(n => n, n => (object)On(n));
         chosen["NativeTaskbar"] = !On("Replace");
         if (town != null) { chosen["WeatherLatitude"] = town.Latitude; chosen["WeatherLongitude"] = town.Longitude; chosen["WeatherPlace"] = town.Name; }
+        if (languagePicked) chosen["Language"] = Lang.Code; // иначе бар берёт язык Windows
         var auto = On("Auto");
         chosen["TrialEnds"] = null;
         if (trial) { Setup.AddTrial(chosen, auto); auto = false; }
         Get<Button>("Try").IsEnabled = false;
-        go.IsEnabled = Get<Grid>("Choices").IsEnabled = false;
+        go.IsEnabled = Get<Grid>("Choices").IsEnabled = Get<StackPanel>("Languages").IsEnabled = false;
         try
         {
-            await Task.Run(() => Setup.Install(chosen, auto, s => window.Dispatcher.Invoke(() => note.Text = s)));
+            await Task.Run(() => Setup.Install(chosen, auto, s => window.Dispatcher.Invoke(() => Write("Note", () => s))));
             done = true;
             Setup.Launch();
-            note.Text = trial ? "Бар внизу экрана. Через 15 минут он спросит, остаться ему или удалиться." : "Готово, бар внизу экрана. Правый клик по нему - все настройки. Удалить можно в «Параметрах», «Установленные приложения».";
-            go.Content = "Закрыть";
+            Write("Note", trial ? "Бар внизу экрана. Через 15 минут он спросит, остаться ему или удалиться." : "Готово, бар внизу экрана. Правый клик по нему - все настройки. Удалить можно в «Параметрах», «Установленные приложения».");
+            Write("Go", "Закрыть");
         }
-        catch (Exception e) { note.Text = "Не получилось: " + e.Message; Get<Grid>("Choices").IsEnabled = Get<Button>("Try").IsEnabled = true; }
+        catch (Exception e) { Write("Note", () => Lang.T("Не получилось:") + " " + e.Message); Get<Grid>("Choices").IsEnabled = Get<StackPanel>("Languages").IsEnabled = Get<Button>("Try").IsEnabled = true; }
         go.IsEnabled = true;
     }
 }

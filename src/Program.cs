@@ -16,6 +16,7 @@ static class Program
     static void Find(string[] queries)
     {
         using var output = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false));
+        Settings.Load(); // язык
         var engine = new Search.Engine();
         engine.Refresh();
         foreach (var q in queries)

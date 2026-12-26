@@ -41,7 +41,7 @@ sealed record AppIdentity(string? AppId, string? Exe)
     string? Describe()
     {
         if (Exe == null) return null;
-        if (IsExplorer) return "Проводник";
+        if (IsExplorer) return T("Проводник");
         try
         {
             var d = FileVersionInfo.GetVersionInfo(Exe).FileDescription;

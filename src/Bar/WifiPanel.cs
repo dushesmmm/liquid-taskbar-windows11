@@ -10,7 +10,7 @@ sealed class WifiPanel : ListPanel
 {
     const nint ScanTimer = 21, WaitTimer = 22;
     readonly Wlan wlan;
-    static InputRow Password => new("Пароль", secret: true);
+    static InputRow Password => new(T("Пароль"), secret: true);
     InputRow input = Password;
     WifiNetwork? asking;
     List<WifiNetwork>? networks = [];
@@ -55,7 +55,7 @@ sealed class WifiPanel : ListPanel
         {
             Win32.KillTimer(Hwnd, WaitTimer);
             busy = null;
-            if (!ok) Fail(name, "Не вышло, нажми и введи пароль");
+            if (!ok) Fail(name, T("Не вышло, нажми и введи пароль"));
         }
         Later(Task.Run(wlan.List), l => { networks = l; Draw(); });
     }
@@ -70,19 +70,19 @@ sealed class WifiPanel : ListPanel
 
     void Fill()
     {
-        if (!wlan.HasCard) { Show([new("\uEB55", "Нет адаптера Wi-Fi")]); return; }
-        if (!radioOn) { Show([new("\uEB55", "Wi-Fi выключен", "Нажми, чтобы включить", Do: TurnOn)]); return; }
+        if (!wlan.HasCard) { Show([new("\uEB55", T("Нет адаптера Wi-Fi"))]); return; }
+        if (!radioOn) { Show([new("\uEB55", T("Wi-Fi выключен"), T("Нажми, чтобы включить"), Do: TurnOn)]); return; }
         if (networks == null)
         {
-            Show([new("\uE81D", "Windows не показывает сети", "Нажми и включи доступ к местоположению", Do: () => { Shell.Open("ms-settings:privacy-location"); Close(false); })]);
+            Show([new("\uE81D", T("Windows не показывает сети"), T("Нажми и включи доступ к местоположению"), Do: () => { Shell.Open("ms-settings:privacy-location"); Close(false); })]);
             return;
         }
-        if (networks.Count == 0) { Show([new("\uE701", "Ищу сети…")]); return; }
+        if (networks.Count == 0) { Show([new("\uE701", T("Ищу сети…"))]); return; }
         var rows = new List<ListRow>();
         foreach (var n in networks)
         {
-            var note = n.Name == busy ? "Подключаюсь…" : n.Connected ? "Подключено" : n.Name == failed ? trouble
-                : n.Known ? "Сохранена" : n.Free ? "Без пароля" : n.ByPassword ? "" : "Нужен логин";
+            var note = n.Name == busy ? T("Подключаюсь…") : n.Connected ? T("Подключено") : n.Name == failed ? trouble
+                : n.Known ? T("Сохранена") : n.Free ? T("Без пароля") : n.ByPassword ? "" : T("Нужен логин");
             rows.Add(new(Network.Bars(n.Quality), n.Name, note, n.Connected, () => Pick(n), n.Known ? at => Menu(n, at) : null));
             if (n.Hex == asking?.Hex) rows.Add(new("", "", Input: true));
         }
@@ -113,14 +113,14 @@ sealed class WifiPanel : ListPanel
 
     void Menu(WifiNetwork n, Anchor at) => GlassMenu.Open(
     [
-        n.Connected ? new("Отключиться", () => Task.Run(wlan.Disconnect)) : new("Подключиться", () => Pick(n)),
-        new("Забыть сеть", () => Later(Task.Run(() => { wlan.Forget(n.Profile); return true; }), _ => Refresh())),
+        n.Connected ? new(T("Отключиться"), () => Task.Run(wlan.Disconnect)) : new(T("Подключиться"), () => Pick(n)),
+        new(T("Забыть сеть"), () => Later(Task.Run(() => { wlan.Forget(n.Profile); return true; }), _ => Refresh())),
     ], at);
 
     void Enter()
     {
         if (asking is not { } n) return;
-        if (input.Text.Length is < 8 or > 64) { Fail(n.Name, "В пароле от 8 символов"); Fill(); return; }
+        if (input.Text.Length is < 8 or > 64) { Fail(n.Name, T("В пароле от 8 символов")); Fill(); return; }
         var password = input.Text;
         Try(n, () => wlan.Join(n, password));
     }
@@ -158,7 +158,7 @@ sealed class WifiPanel : ListPanel
         if (msg == 0x113 && w == WaitTimer)
         {
             Win32.KillTimer(Hwnd, WaitTimer);
-            if (busy is { } name) { busy = null; Fail(name, "Сеть не ответила"); Fill(); }
+            if (busy is { } name) { busy = null; Fail(name, T("Сеть не ответила")); Fill(); }
             return 0;
         }
         return base.OnMessage(msg, w, l);

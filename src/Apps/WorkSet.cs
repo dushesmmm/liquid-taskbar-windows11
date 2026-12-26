@@ -10,7 +10,7 @@ sealed record WorkItem(string Target, string? Folder, bool On)
     public bool IsSite => Target.StartsWith("http://") || Target.StartsWith("https://");
     public bool IsPath => Target.Length > 2 && Target[1] == ':';
     public string Title => IsSite ? new Uri(Target).Host.Replace("www.", "") : IsPath ? Path.GetFileName(Target.TrimEnd('\\')) is { Length: > 0 } name ? name : Target : Target;
-    public string Note => IsSite || IsPath ? Target : Folder ?? "Программа";
+    public string Note => IsSite || IsPath ? Target : Folder ?? T("Программа");
 
     public static WorkItem Read(string s)
     {

@@ -7,7 +7,7 @@ namespace WindowsBar.Bar;
 sealed class PlacePanel : ListPanel
 {
     readonly BarWindow bar;
-    readonly InputRow input = new("Город, например Казань");
+    readonly InputRow input = new(T("Город, например Казань"));
     List<Place>? found = [];
     bool asked, busy;
 
@@ -26,10 +26,10 @@ sealed class PlacePanel : ListPanel
     protected override void Refresh()
     {
         List<ListRow> rows = [new("", "", Input: true)];
-        if (busy) rows.Add(new("\uE721", "Ищу"));
-        else if (found == null) rows.Add(new("\uEB55", "Не вышло спросить", "Проверь интернет и нажми Enter ещё раз"));
-        else if (asked && found.Count == 0) rows.Add(new("\uE7BA", "Такого города не нашлось"));
-        else if (!asked && Settings.Current.WeatherPlace is { Length: > 0 } now) rows.Add(new("\uE707", now, "Стоит сейчас", true));
+        if (busy) rows.Add(new("\uE721", T("Ищу")));
+        else if (found == null) rows.Add(new("\uEB55", T("Не вышло спросить"), T("Проверь интернет и нажми Enter ещё раз")));
+        else if (asked && found.Count == 0) rows.Add(new("\uE7BA", T("Такого города не нашлось")));
+        else if (!asked && Settings.Current.WeatherPlace is { Length: > 0 } now) rows.Add(new("\uE707", now, T("Стоит сейчас"), true));
         if (!busy) rows.AddRange((found ?? []).Select(p => new ListRow("\uE707", p.Name, p.Where, Do: () => Pick(p))));
         Show(rows);
     }
