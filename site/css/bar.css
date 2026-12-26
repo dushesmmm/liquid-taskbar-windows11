@@ -1,0 +1,30 @@
+/* Размеры из Metrics (src/Graphics/Theme.cs) при высоте 44. 1em = 10 точек, растёт с высотой бара. */
+.bar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:10px;font-size:calc(var(--h)/44*10px);line-height:1.2;color:var(--fg);--fg:#fff;--hover:#ffffff28;font-family:var(--text)}
+[data-theme=light] .bar,[data-theme=light] .panel{--fg:#101420;--hover:#0000001c}
+.isle{display:flex;align-items:center;height:4.4em;border-radius:1.8em;padding:0 .4em;position:relative}
+.it{position:relative;display:flex;align-items:center;justify-content:center;height:3.6em;min-width:3.6em;border-radius:1.4em;color:var(--fg);transition:background-color .15s}
+button.it:hover{background:var(--hover)}button.it:active svg,button.it:active canvas{transform:scale(.9)}
+.it:focus-visible{outline-offset:-2px;border-radius:1.4em}
+.it svg{width:2em;height:2em;display:block;transition:transform .12s}.it b{font-size:1.3em;font-weight:600}.it small{font-size:1.15em}
+.isle.start .it svg{width:2.4em;height:2.4em}
+.song{gap:.9em;padding:0 .6em 0 .5em;justify-content:flex-start;width:13.6em}.song canvas{display:block;width:3em;height:3em;border-radius:.6em}
+.song span,.clock span{display:grid;gap:.1em;white-space:nowrap}.song span>*{overflow:hidden;text-overflow:ellipsis}
+.pulse{gap:.3em}.pulse i{width:.3em;height:2em;border-radius:.2em;background:currentColor;transform:scaleY(.2)}
+.appb{width:4em;touch-action:none}.appb .app{width:2.4em;height:2.4em}.appb.held{z-index:2;background:none!important}
+.appb u{position:absolute;bottom:-.1em;left:50%;width:.4em;height:.3em;margin-left:-.2em;border-radius:.2em;background:currentColor;opacity:0;transition:width .2s,margin .2s}
+.appb.open u{opacity:1}.appb.front u{width:1.4em;margin-left:-.7em}
+.app .a{fill:currentColor}.app .b{fill:currentColor;opacity:.42}.app .c{fill:currentColor;opacity:.75}.app .line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.color .app .b{opacity:1}.color .app .c{opacity:1}
+.color [data-app=folder] .b{fill:#e3a11b}.color [data-app=folder] .a{fill:#ffd35c}
+.color [data-app=web] .b{fill:#1f7bff}.color [data-app=web] .a{fill:#9fd0ff}.color [data-app=web] .c{fill:#e6f3ff}
+.color [data-app=code] .b{fill:#2a2f45}.color [data-app=code] .line{stroke:#7fe0b0}
+.color [data-app=photo] .b{fill:#f08a5d}.color [data-app=photo] .a{fill:#5a3b7e}
+.color [data-app=calc] .b{fill:#e9ebf2}.color [data-app=calc] .a{fill:#39405a}
+.ring svg{position:absolute;inset:.5em;width:2.6em;height:2.6em}.ring svg+svg{inset:1.15em;width:1.3em;height:1.3em}
+.it.weather{gap:.4em;padding:0 .7em}.it.weather span{font-size:1.3em;font-weight:600}
+.it.clock{padding:0 .9em;text-align:center}
+.tip{position:absolute;bottom:100%;translate:-50% 0;margin-bottom:12px;padding:5px 12px;border-radius:14px;background:#1e202af0;color:#fff;font:600 14px var(--text);opacity:0;transition:opacity .15s;pointer-events:none}.tip.on{opacity:1}
+.plain .isle,.plain .panel{background:#ffffff1f;backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px #ffffff59,0 8px 24px #0005}
+@media(max-width:900px){.isle.claude,.song span,.it.weather{display:none}.song{width:auto;padding:0 .3em}.bar{gap:6px}}
+@media(max-width:520px){.it.wifi,.it.volume,.isle.music .pulse{display:none}.appb{width:3.6em}}
+@media(max-width:400px){.bar{gap:4px;font-size:9px}.isle.music{display:none}}

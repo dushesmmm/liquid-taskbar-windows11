@@ -1,0 +1,23 @@
+# Сайт из папки site на GitHub Pages. Только вручную: Actions, site, Run workflow.
+# Один раз до первого запуска: Settings, Pages, Source: GitHub Actions.
+name: site
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.out.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: out
+        uses: actions/deploy-pages@v4

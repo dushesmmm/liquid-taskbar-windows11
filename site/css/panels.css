@@ -1,0 +1,39 @@
+/* Содержимое панелей. Само стекло рисует видеокарта. */
+.layer{position:absolute;inset:0;pointer-events:none}
+.panel{position:absolute;pointer-events:auto;opacity:0;border-radius:22px;padding:14px;color:var(--fg);--fg:#fff;--hover:#ffffff28;--fill:#fff;--ink2:#1a1c26;font-size:14px;line-height:1.35;transform-origin:50% 100%;max-height:calc(100% - 80px);overflow:auto;scrollbar-width:none;outline:none}
+[data-theme=light] .panel{--fill:#101420;--ink2:#fff}
+.panel svg{width:20px;height:20px;flex:none}.panel button{color:inherit;border-radius:12px;transition:background-color .12s}.panel button:hover{background:var(--hover)}
+.panel :focus-visible{outline-color:currentColor;outline-offset:1px}.panel small{font-size:12px}
+.startmenu{width:min(460px,calc(100vw - 24px));min-height:330px}
+.find{display:flex;align-items:center;gap:12px;padding:6px 8px 14px}.find input{flex:1;background:none;border:0;outline:0;color:inherit;font:18px var(--text)}.find input::placeholder{color:inherit;opacity:.75}
+.found.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 10px;text-align:center;font-size:13px}.panel .tile svg{width:30px;height:30px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px}.row.sel{background:var(--hover)}.row span{display:grid}.sum b{font-size:18px}
+.none{padding:8px 12px;margin:0}
+.menu{padding:7px;min-width:180px}.menu .row{padding:8px 12px}.menu hr{border:0;height:1px;background:currentColor;opacity:.2;margin:5px 12px}
+.quick{width:min(340px,calc(100vw - 24px));display:grid;gap:10px}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel .sw{display:flex;align-items:center;gap:10px;padding:10px;background:#ffffff1c;border-radius:16px}.panel .sw:hover{background:#ffffff30}
+.sw i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#ffffff2e;flex:none}.sw[aria-pressed=true] i{background:var(--fill);color:var(--ink2)}
+.sw span{display:grid}.sw b{font-weight:600;font-size:13px;line-height:1.2}
+.slide{position:relative;display:flex;align-items:center;height:34px;border-radius:17px;background:linear-gradient(var(--fill) 0 0) 0/calc(34px + (100% - 34px)*var(--v)) 100% no-repeat,#ffffff30;overflow:hidden}
+.slide:has(:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+.slide svg{margin-left:7px;color:var(--ink2);pointer-events:none}.slide input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.weather.panel{width:270px;padding:16px 18px}.panel header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.weather header svg{width:38px;height:38px}.weather header>b{font-size:28px;font-weight:600}.weather header span{display:grid;margin-left:auto;text-align:end}
+.day{display:grid;grid-template-columns:1fr 20px 38px 38px;align-items:center;gap:6px;padding:6px 0;text-align:end}.day span{text-align:start}
+.calendar{width:290px;padding:16px}.calendar header b{flex:1;font-size:16px;font-weight:600}.calendar header button{width:32px;height:32px;font-size:20px;line-height:28px;text-align:center}
+.month{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.month>*{height:34px;line-height:34px}.month .far{opacity:.45}.month .now{background:var(--fill);color:var(--ink2);border-radius:50%;width:34px;margin:auto;font-weight:600}
+.calc.panel{width:248px;padding:12px}.old{display:grid;min-height:46px;align-content:end}.old button{display:flex;justify-content:space-between;gap:10px;padding:2px 6px;font-size:13px}.old span{overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.live{text-align:end;padding:2px 6px;min-height:22px}.line{text-align:end;font:300 34px/44px var(--display);padding:0 6px 10px;white-space:nowrap;overflow:hidden}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.panel .keys button{height:50px;border-radius:50%;text-align:center;font-size:19px;background:#ffffff1f;display:grid;place-items:center}.panel .keys button:hover{background:#ffffff3d}
+.panel .keys .fn,.panel .keys .op{background:#ffffff38}.panel .keys .eq{background:var(--fill);color:var(--ink2)}
+.preview{padding:6px}.shot{display:block;padding:8px 10px 10px}.shot span{display:block;font-size:13px;padding-bottom:7px}.shot canvas{display:block;border-radius:8px}
+.settings{width:min(560px,calc(100vw - 24px));padding:18px 20px}.settings h2{font-size:17px;margin:0 0 12px}.settings .scenes{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 10px;margin-bottom:18px}
+.settings .scene{font-size:12px;line-height:1.2;text-align:center}.settings .scene:hover{background:none}.settings .scene img{border-radius:8px;outline-offset:2px}.settings .scene[aria-pressed=true] img{outline-color:var(--fill)}
+.set{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:16px;min-height:40px}.set .slide{height:24px;background-size:calc(24px + (100% - 24px)*var(--v)) 100%}
+.set input[type=checkbox]{appearance:none;justify-self:end;width:42px;height:24px;margin:0;border-radius:12px;background:#ffffff38;position:relative;cursor:pointer;transition:background-color .15s}
+.set input[type=checkbox]:before{content:'';position:absolute;inset:4px auto 4px 4px;width:16px;border-radius:50%;background:var(--fg);transition:translate .15s}.set input:checked{background:var(--fill)}.set input[type=checkbox]:checked:before{translate:18px 0;background:var(--ink2)}
+.panel .reset{padding:8px 14px;margin:8px 0 0 -14px}
+[data-theme=light] .panel :is(.sw,.keys button:not(.eq),.sw[aria-pressed=false] i,.set input:not(:checked)){background-color:#10142018}
+[data-theme=light] .panel .slide{background-color:#10142024}
+@media(max-width:900px){.settings .scenes{grid-template-columns:repeat(3,1fr)}}

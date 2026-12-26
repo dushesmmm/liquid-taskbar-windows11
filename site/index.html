@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid Taskbar - a glass taskbar for Windows 11</title>
+<meta name="description" content="A glass bar that replaces the Windows 11 taskbar, with its own Start, search, music and live wallpaper. Try it right in the browser. Free and open source.">
+<meta property="og:title" content="Liquid Taskbar - a glass taskbar for Windows 11">
+<meta property="og:description" content="Try the bar right in the browser: open Start, drag windows under the glass, change the wallpaper.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://dushesmmm.github.io/liquid-taskbar-windows11/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1a0813">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="css/page.css">
+<link rel="stylesheet" href="css/bar.css">
+<link rel="stylesheet" href="css/panels.css">
+<link rel="modulepreload" href="js/main.js">
+</head>
+<body>
+<section class="desk">
+  <canvas id="glass" aria-hidden="true"></canvas>
+  <div class="hero">
+    <nav aria-label="Language"><button type="button" data-lang="en">English</button><button type="button" data-lang="ru" lang="ru">Русский</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></nav>
+    <h1 data-t="h1">A glass bar for Windows 11</h1>
+    <p class="sub" data-t="sub">It takes the place of the taskbar. The one at the bottom of this screen works, so go ahead and click it.</p>
+    <a class="get" data-fill="#fff" data-t="get" href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest/download/LiquidTaskbarSetup.exe">Download for Windows 11</a>
+    <p class="free" data-t="free">Free, MIT license, <a href="https://github.com/dushesmmm/liquid-taskbar-windows11">code on GitHub</a></p>
+    <div class="try">
+      <h2 data-t="try">Things to try</h2>
+      <ul>
+        <li><button type="button" data-show="peek" data-t="peek">Hover over an app to see its window</button></li>
+        <li><button type="button" data-show="dive" data-t="dive">Click the Photos icon and watch it dive</button></li>
+        <li><button type="button" data-show="music" data-t="music">Click the bars next to the song</button></li>
+        <li><button type="button" data-show="search" data-t="search">Open Start and type “calcluator”</button></li>
+        <li><button type="button" data-show="wall" data-t="wall">Right-click the bar and change the wallpaper</button></li>
+        <li><button type="button" data-show="drag" data-t="drag">Drag a window under the glass</button></li>
+      </ul>
+    </div>
+  </div>
+  <div class="layer"></div>
+  <div class="bar"></div>
+  <div class="dim"></div>
+</section>
+
+<main>
+  <section class="two">
+    <div>
+      <h2 data-t="trialH">Try it for 15 minutes</h2>
+      <p data-t="trialP">The installer has a “Try for 15 minutes” button. The bar takes the taskbar’s place but stays out of startup. When the time is up, it asks what to do. Press Delete and it removes itself together with its settings.</p>
+      <p data-t="trialP2">The Windows taskbar comes back whenever you quit the bar. If the bar crashes, a separate guard process brings the taskbar back.</p>
+    </div>
+    <div class="ask" aria-hidden="true"><div><b data-t="askH">15 minutes are up. Keep the bar?</b><span data-t="askP">Remove it and the Windows taskbar comes back.</span><i data-t="askNo">Delete</i><i data-t="askYes">Keep</i></div></div>
+  </section>
+
+  <section>
+    <h2 data-t="wallH">Nine live backgrounds</h2>
+    <p data-t="wallP">They take their colors from the album cover and move with the music. Pick one and it goes on the desktop above.</p>
+    <div class="scenes" id="scenes"></div>
+    <p class="note" data-t="wallP2">On an RTX 4060 the wallpaper takes 1 to 7% of the card, or about <span class="solid">1-2%</span> in low power mode. Nothing is drawn while a window covers the desktop.</p>
+  </section>
+
+  <section>
+    <h2 data-t="listH">What changes</h2>
+    <div class="lists">
+      <div><h3 data-t="listA">Gets its own version</h3><ul>
+        <li data-t="a1">Start and search: forgives typos, knows shortcuts like “ds” and “gh”, does math</li><li data-t="a2">Alt+Tab, Win+Tab and Win+V</li><li data-t="a3">Quick settings with Wi-Fi, Bluetooth and a brightness slider for each monitor</li>
+        <li data-t="a4">Volume popup and tray icons</li><li data-t="a5">Calculator with history</li><li data-t="a6">Music, weather, CPU, memory and graphics card load right on the bar</li></ul></div>
+      <div><h3 data-t="listB">Not there yet</h3><ul><li data-t="b1">Notification center</li><li data-t="b2">Input language switcher</li><li data-t="b3">Virtual desktops in Win+Tab</li><li data-t="b4">Windows 10</li></ul></div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2 data-t="getH">Install</h2>
+      <ol>
+        <li data-t="get1">Download <a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest/download/LiquidTaskbarSetup.exe">LiquidTaskbarSetup.exe</a>, about 50 MB. .NET is inside, admin rights are not needed.</li>
+        <li data-t="get2">Windows will probably show a blue SmartScreen window, because the program has no paid signature. Click “More info”, then “Run anyway”.</li>
+        <li data-t="get3">Pick the parts you want, or press “Try for 15 minutes”.</li>
+      </ol>
+      <p class="note" data-t="getP">Tested on one computer: Windows 11, two 1920x1080 monitors, RTX 4060. If something breaks on yours, <a href="https://github.com/dushesmmm/liquid-taskbar-windows11/issues">tell me</a>.</p>
+    </div>
+    <div>
+      <h2 data-t="dataH">Your data</h2>
+      <p data-t="dataP">There is no telemetry. The bar asks open-meteo.com for the weather. Looking up covers on Deezer and iTunes and checking GitHub for updates are off until you turn them on.</p>
+      <p data-t="dataP2">It hooks the keyboard for Alt+Tab, Win and Space, and records nothing. <a href="https://github.com/dushesmmm/liquid-taskbar-windows11/blob/main/src/Native/SystemKeys.cs">Here is that file.</a></p>
+    </div>
+  </section>
+  <footer data-t="foot">Made by dushesmmm. Not affiliated with Microsoft, Apple or Anthropic. The songs on this page are generated in your browser.</footer>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
