@@ -3,15 +3,17 @@
 const line = s => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
 const solid = s => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${s}</svg>`;
 const fluent = d => `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+// Сетка 16, линия 1: процессор, память и видеокарта на баре.
+const chip = s => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
 
 export const icons = {
   start: solid('<rect x="3" y="3" width="8" height="8" rx="2.4"/><rect x="13" y="3" width="8" height="8" rx="2.4"/><rect x="3" y="13" width="8" height="8" rx="2.4"/><rect x="13" y="13" width="8" height="8" rx="2.4"/>'),
   cloud: solid('<path d="M7 19a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 19z"/>'),
   partly: solid('<circle cx="16" cy="8" r="3.6"/><path d="M16 1.5v1.6M21.9 8h-1.3M20.3 3.7l-1 1M11.7 3.7l1 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6.3 20.5a4 4 0 0 1-.5-7.97 5.3 5.3 0 0 1 10.2 1.4 3.4 3.4 0 0 1-.4 6.57z"/>'),
   rain: line('<path d="M7 15a4 4 0 0 1-.5-7.97 5.6 5.6 0 0 1 10.7 1.4A3.3 3.3 0 0 1 17 15M8 18.5l-.8 2M12.4 18.5l-.8 2M16.8 18.5l-.8 2"/>'),
-  cpu: line('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.8v3M15 2.8v3M9 18.2v3M15 18.2v3M2.8 9h3M2.8 15h3M18.2 9h3M18.2 15h3"/>'),
-  memory: line('<rect x="2.8" y="7" width="18.4" height="9.5" rx="1.8"/><path d="M7 10v3.4M12 10v3.4M17 10v3.4M6 16.5v2.3M10 16.5v2.3M14 16.5v2.3M18 16.5v2.3"/>'),
-  gpu: line('<rect x="2.8" y="5.5" width="18.4" height="12" rx="2.2"/><circle cx="14.5" cy="11.5" r="3.2"/><path d="M6.3 9v5M5.5 17.5v2.3M9.5 17.5v2.3"/>'),
+  cpu: chip('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M3.5 .5v1.5M3.5 14v1.5M.5 3.5h1.5M14 3.5h1.5M6.5 .5v1.5M6.5 14v1.5M.5 6.5h1.5M14 6.5h1.5M9.5 .5v1.5M9.5 14v1.5M.5 9.5h1.5M14 9.5h1.5M12.5 .5v1.5M12.5 14v1.5M.5 12.5h1.5M14 12.5h1.5"/>'),
+  memory: chip('<rect x=".5" y="2.5" width="15" height="8" rx="1.5"/><rect x="2.5" y="4.5" width="11" height="4" rx=".4"/><path d="M6 4.5v4M10 4.5v4M1.5 10.5v2a1 1 0 0 0 1 1h4L8 12l1.5 1.5h4a1 1 0 0 0 1-1v-2"/>'),
+  gpu: chip('<path d="M.5 1.5h1v13M1.5 3.5H14A1.5 1.5 0 0 1 15.5 5v5a1.5 1.5 0 0 1-1.5 1.5H1.5M3.5 11.5v2h4v-1.4M9.5 12.1v1.4h4v-2M9.5 5.5h0M11.5 5.5h0M13.5 5.5h0M9.5 7.5h2M13.5 7.5h0M9.5 9.5h0M11.5 9.5h2"/><rect x="3.5" y="5.5" width="4" height="3"/>'),
   wifi: fluent('M16.83 7.38q.62.63 1.14 1.37a.5.5 0 0 1-.83.57 8.61 8.61 0 0 0-14.2 0 .5.5 0 0 1-.82-.58 9.61 9.61 0 0 1 14.71-1.36M14.6 9.36q.71.72 1.19 1.65a.5.5 0 0 1-.89.46q-.4-.8-1.01-1.4a5.45 5.45 0 0 0-8.72 1.38.5.5 0 1 1-.89-.45q.45-.9 1.2-1.64a6.45 6.45 0 0 1 9.12 0m-1.71 2.5q.53.53.85 1.25a.5.5 0 0 1-.92.4 3.03 3.03 0 0 0-5.56-.01.5.5 0 1 1-.92-.4q.3-.72.84-1.25a4.03 4.03 0 0 1 5.7 0m-1.93 1.93a1.3 1.3 0 1 1-1.83 1.83 1.3 1.3 0 0 1 1.83-1.83'),
   bluetooth: fluent('M9.3 2.04a.5.5 0 0 1 .55.1l4 4a.5.5 0 0 1-.02.74L10.26 10l3.57 3.12a.5.5 0 0 1 .02.73l-4 4A.5.5 0 0 1 9 17.5v-6.4l-3.17 2.78a.5.5 0 0 1-.66-.76L8.74 10 5.17 6.88a.5.5 0 0 1 .66-.76L9 8.9V2.5q.01-.32.3-.46m.7 9.06v5.2l2.77-2.78zm0-2.2 2.77-2.42L10 3.7z'),
   volume: fluent('M12 3a1 1 0 0 0-1.68-.73l-3.88 3.6A.5.5 0 0 1 6.1 6H3.5C2.67 6 2 6.67 2 7.5v5c0 .83.67 1.5 1.5 1.5h2.6a.5.5 0 0 1 .34.13l3.88 3.6a1 1 0 0 0 1.68-.74zM7.12 6.6 11 3v14l-3.88-3.6A1.5 1.5 0 0 0 6.1 13H3.5a.5.5 0 0 1-.5-.5v-5c0-.28.22-.5.5-.5h2.6c.38 0 .75-.14 1.02-.4m8.14-1.97a.5.5 0 0 1 .7.04 8 8 0 0 1 0 10.66.5.5 0 0 1-.74-.66 7 7 0 0 0 0-9.34.5.5 0 0 1 .04-.7m-1.18 8.3a.5.5 0 0 1-.18-.68 4.5 4.5 0 0 0 0-4.5.5.5 0 1 1 .86-.5 5.5 5.5 0 0 1 0 5.5.5.5 0 0 1-.68.18'),

@@ -1,6 +1,6 @@
 // Тексты самой страницы: заголовок, подсказки, разделы.
 export const page = {
-  en: {
+  en: { full: 'Full screen', unfull: 'Exit full screen',
     title: 'Liquid Taskbar - a glass taskbar for Windows 11',
     h1: 'A glass bar for Windows 11', sub: 'It takes the place of the taskbar. The one at the bottom of this screen works, so go ahead and click it.',
     get: 'Download for Windows 11', free: 'Free, MIT license, <a href="https://github.com/dushesmmm/liquid-taskbar-windows11">code on GitHub</a>',
@@ -17,7 +17,7 @@ export const page = {
     getP: 'Tested on one computer: Windows 11, two 1920x1080 monitors, RTX 4060. If something breaks on yours, <a href="https://github.com/dushesmmm/liquid-taskbar-windows11/issues">tell me</a>.',
     foot: 'Made by dushesmmm. Not affiliated with Microsoft, Apple or Anthropic. The songs on this page are generated in your browser, and its weather, load and notifications are made up.',
   },
-  ru: {
+  ru: { full: 'Во весь экран', unfull: 'Выйти из полного экрана',
     title: 'Liquid Taskbar - стеклянный бар для Windows 11',
     h1: 'Стеклянный бар для Windows 11', sub: 'Встаёт на место панели задач. Бар внизу этого экрана рабочий, можно нажимать.',
     get: 'Скачать для Windows 11', free: 'Бесплатно, лицензия MIT, <a href="https://github.com/dushesmmm/liquid-taskbar-windows11">код на GitHub</a>',
@@ -34,7 +34,7 @@ export const page = {
     getP: 'Проверено на одном компьютере: Windows 11, два монитора 1920x1080, RTX 4060. Если у тебя что-то сломалось, <a href="https://github.com/dushesmmm/liquid-taskbar-windows11/issues">напиши</a>.',
     foot: 'Сделал dushesmmm. С Microsoft, Apple и Anthropic не связан. Песни на этой странице сочиняет твой браузер, а погода, загрузка и уведомления на ней выдуманы.',
   },
-  zh: {
+  zh: { full: '全屏', unfull: '退出全屏',
     title: 'Liquid Taskbar - Windows 11 玻璃任务栏',
     h1: 'Windows 11 的玻璃任务栏', sub: '它会取代系统任务栏。屏幕底部的这一条可以直接操作，点点看。',
     get: '下载 Windows 11 版', free: '免费，MIT 许可证，<a href="https://github.com/dushesmmm/liquid-taskbar-windows11">GitHub 源代码</a>',

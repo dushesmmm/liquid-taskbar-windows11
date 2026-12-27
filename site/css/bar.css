@@ -4,7 +4,7 @@
 .isle{display:flex;align-items:center;height:4.4em;border-radius:1.8em;padding:0 .4em;position:relative}
 .it{position:relative;display:flex;align-items:center;justify-content:center;height:3.6em;min-width:3.6em;border-radius:1.4em;color:var(--fg);transition:background-color .15s}
 button.it:hover{background:var(--hover)}button.it:active svg,button.it:active canvas{transform:scale(.9)}
-.it:focus-visible{outline-offset:-2px;border-radius:1.4em}
+.it:focus-visible{outline:1px solid currentColor;outline-offset:-1px;border-radius:1.4em;background:var(--hover)}
 .it svg{width:2em;height:2em;display:block;transition:transform .12s}.it b{font-size:1.3em;font-weight:600}.it small{font-size:1.15em}
 .isle.start .it svg{width:2.4em;height:2.4em}
 .song{gap:.9em;padding:0 .6em 0 .5em;justify-content:flex-start;width:13.6em}.song canvas{display:block;width:3em;height:3em;border-radius:.6em}
@@ -23,9 +23,9 @@ button.it:hover{background:var(--hover)}button.it:active svg,button.it:active ca
 .color .app-photo .b{fill:#f08a5d}.color .app-photo .a{fill:#5a3b7e}.color .app-photo circle.a{fill:#ffe2a8}
 .color .app-calc .b{fill:#e9ebf2}.color .app-calc .a{fill:#39405a}
 .color .app-tasks .b{fill:#1d6fb8}.color .app-tasks .a{fill:#bfe6ff}
-.ring svg{position:absolute;inset:.5em;width:2.6em;height:2.6em}.ring svg+svg{inset:1.15em;width:1.3em;height:1.3em}
+.ring svg{position:absolute;inset:.5em;width:2.6em;height:2.6em}.ring svg+svg{inset:.95em;width:1.7em;height:1.7em}
 .it.weather{gap:.4em;padding:0 .7em}.it.weather span{font-size:1.3em;font-weight:600}
-.it.num{gap:.4em;min-width:5.6em}.it.num svg{width:1.8em;height:1.8em}.it.num span{font-size:1.3em;font-weight:600;min-width:2em;font-variant-numeric:tabular-nums}
+.it.num{gap:.5em;min-width:6.2em}.it.num svg{width:1.7em;height:1.7em}.it.wifi svg,.it.volume svg{width:1.7em;height:1.7em}.it.num span{font-size:1.3em;font-weight:600;min-width:2em;font-variant-numeric:tabular-nums}
 .it.volume span{display:none;font-size:1.2em;font-weight:600}.it.volume:hover span{display:block}.it.volume:hover svg{display:none}
 .bar [hidden]{display:none}.faint .song canvas,.faint .player canvas{filter:grayscale(1);opacity:.7}
 .it.clock{padding:0 .9em;text-align:center}

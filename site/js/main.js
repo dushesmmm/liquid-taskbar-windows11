@@ -14,7 +14,8 @@ import { sceneGrid, mark, sceneNow } from './settings.js';
 const $ = s => document.querySelector(s), desk = $('.desk'), hero = $('.hero'), canvas = $('#glass'), layer = $('.layer');
 pickLang(); applyLang();
 
-let R = null, W = 0, H = 0, text = null, dirty = true, seen = true, time = 8, lastSky = 0, last = 0, asked = 0, slow = 0, detail = 1, edge = 0;
+let R = null, W = 0, H = 0, text = null, dirty = true, seen = true, time = 8, lastSky = 0, last = 0, asked = 0, slow = 0, detail = 1, edge = 0, pace = 12; // pace - не чаще, чем раз в столько миллисекунд
+const felt = { bass: 0, mid: 0, high: 0 }; // звук для фона, сглаженный: иначе картинка дрожит
 let colors = flat(sound.song().c), goal = colors, painted = false;
 function flat(c) { return new Float32Array(c.flatMap(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255))); }
 const wake = () => { dirty = true; if (!asked) { asked = requestAnimationFrame(frame); } };
@@ -70,17 +71,21 @@ function frame(now) { // now - время кадра, не тема
   const gap = now - last, dt = Math.min(.05, gap / 1000); last = now;
   let busy = stepPanels(dt); if (wall.step(dt, calm.matches)) busy = dirty = true; busy = wins.step(dt) || busy; busy = stepDips(dt) || busy;
   const low = state.motion === 'low', live = state.wallpaper && state.motion !== 'still' && (sound.isPlaying() || !calm.matches && state.idle), beat = sound.pulse(); showPulse(beat);
+  for (const k in felt) felt[k] += (beat[k] - felt[k]) * Math.min(1, dt * (beat[k] > felt[k] ? 12 : 4));
   const plays = sound.isPlaying() && state.wallpaper && state.track !== 'none' && state.plateOn !== 'nowhere', o = R && painted && wall.layout(R, W, H, W - 678, edge, R.dpr());
   if (o?.changed) dirty = true;
   if (goal !== colors) {
     let far = 0; colors = colors.map((v, i) => { const d = goal[i] - v; far = Math.max(far, Math.abs(d)); return v + d * (calm.matches ? 1 : Math.min(1, dt * 3)); });
     if (far < .003) colors = goal; busy = true; lastSky = 0;
   }
-  if (R && painted && (live && now - lastSky > (low ? 64 : 32) || !lastSky)) {
+  if (R && painted && (live && now - lastSky > (low ? 38 : pace) || !lastSky)) {
     if (live && lastSky) time += Math.min(.1, (now - lastSky) / 1000);
-    lastSky = now; R.sky({ time, seed: sound.song().seed, colors, live: state.wallpaper, parts: wall.parts(sceneNow(), W / H), sound: calm.matches ? { bass: 0, mid: 0, high: 0 } : beat }, o.side); dirty = true;
-    // Не успеваем за 30 кадрами - считаем фон мельче.
-    if (live && !low && gap < 400) { slow = slow * .95 + gap * .05; if (slow > 38 && detail > .4) { detail *= .8; slow = 20; R.detail(detail); lastSky = 0; } }
+    lastSky = now; R.sky({ time, seed: sound.song().seed, colors, live: state.wallpaper, parts: wall.parts(sceneNow(), W / H), sound: calm.matches ? { bass: 0, mid: 0, high: 0 } : felt }, o.side); dirty = true;
+    // Не успеваем - сначала рисуем фон через кадр, потом мельче.
+    if (live && !low && gap < 120) {
+      slow = slow * .95 + gap * .05;
+      if (slow > 24 && pace < 30) { pace = 30; slow = 17; } else if (slow > 38 && detail > .4) { detail *= .8; slow = 20; R.detail(detail); lastSky = 0; }
+    }
   }
   if (R && painted && dirty) { dirty = false; const away = 1 - wall.bareness(); wall.caption(layer, o.side); hero.inert = away < .5;
     R.frame({ text, textAlpha: away, windows: wins.drawList().map(w => ({ ...w, alpha: w.alpha * away })), card: o.main, side: o.side, taps: state.lightGlass ? 9 : 26, panes: panes(desk.getBoundingClientRect()) }); desk.classList.add('ready'); }
@@ -122,4 +127,9 @@ new ResizeObserver(() => { size(); cover(); }).observe(desk); document.fonts.rea
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(desk);
 document.addEventListener('visibilitychange', wake); setInterval(() => { tick(); wake(); }, 1000);
 $('.guide').addEventListener('click', startTour);
+// Стол во весь экран: остаётся один рабочий стол, как настоящий. Айфон так не умеет, там кнопки нет.
+const full = $('.full'); full.hidden = !document.fullscreenEnabled;
+full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : desk.requestFullscreen()).catch(() => { }));
+document.addEventListener('fullscreenchange', () => { full.dataset.t = document.fullscreenElement ? 'unfull' : 'full'; applyLang(); size(); });
+write();
 for (const n of ['pointerover', 'pointerout', 'focusin', 'transitionend']) desk.addEventListener(n, wake);

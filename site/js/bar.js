@@ -119,7 +119,8 @@ export function tick() {
   const d = new Date(), lang = document.documentElement.lang || 'en';
   parts.clockB.querySelector('b').textContent = d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: state.seconds ? '2-digit' : undefined, hour12: false });
   const { weekday, date } = state, small = parts.clockB.querySelector('small'); small.hidden = !weekday && !date;
-  small.textContent = d.toLocaleDateString(lang, weekday && date ? { weekday: 'short', day: 'numeric' } : weekday ? { weekday: 'long' } : { day: 'numeric', month: 'short' });
+  small.textContent = d.toLocaleDateString(lang, weekday && date ? { weekday: 'short' } : weekday ? { weekday: 'long' } : { day: 'numeric', month: 'short' });
+  if (weekday && date) small.textContent = small.textContent[0].toUpperCase() + small.textContent.slice(1) + ' ' + d.getDate();
   parts.clockB.ariaLabel = [...parts.clockB.querySelectorAll('b,small')].map(e => e.textContent).join(' ') + ' ' + t('clock');
 }
 function numbers() {
