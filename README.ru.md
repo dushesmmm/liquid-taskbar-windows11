@@ -107,6 +107,10 @@ Windows 11 Home, сборка 26300, два монитора 1920x1080 с мас
 - Лимит Claude Code подключается отдельной кнопкой: бар добавит строку состояния в `~/.claude/settings.json` и рядом оставит копию прежнего файла.
 - Настройки, ошибки, история калькулятора и до 300 обложек, которые дал Spotify, лежат в `%LOCALAPPDATA%\WindowsBar`.
 
+## Подпись программы
+
+Выпуски пока не подписаны. Проект подаёт заявку в SignPath Foundation. Правила подписи на английском: [Code signing policy](README.md#code-signing-policy).
+
 ## Помочь проекту
 
 Хочешь что-то улучшить, починить или перевести бар на другой язык - присылай pull request и пиши в нём, что предлагаешь. Идея без кода тоже годится, для неё есть [issues](https://github.com/dushesmmm/liquid-taskbar-windows11/issues). Как всё собрать и проверить, написано в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md).

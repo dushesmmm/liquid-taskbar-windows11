@@ -107,6 +107,14 @@ The bar brings the Windows taskbar back when you quit it. If it crashes, a separ
 - Claude Code usage is connected by a separate button. It adds a status line to `~/.claude/settings.json` and keeps a copy of the previous file next to it.
 - Settings, errors, calculator history and up to 300 covers received from Spotify are in `%LOCALAPPDATA%\WindowsBar`.
 
+## Code signing policy
+
+Releases are not signed yet. The project is applying to SignPath Foundation. Once it is accepted: free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Installers are built from this repository by [GitHub Actions](.github/workflows/release.yml), never on a personal computer.
+- Committer, reviewer and approver: [dushesmmm](https://github.com/dushesmmm). Every signing request is approved by hand.
+- Privacy policy: [Your data](#your-data). To uninstall: Settings, Installed apps.
+
 ## Help the project
 
 To improve or fix something, or to translate the bar, send a pull request and say in it what you suggest. Ideas without code are welcome in [issues](https://github.com/dushesmmm/liquid-taskbar-windows11/issues). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build and test.
