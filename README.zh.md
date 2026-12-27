@@ -1,11 +1,15 @@
 <p align="center"><img src="docs/images/icon.png" width="96" alt=""></p>
 <h1 align="center">Liquid Taskbar</h1>
 <p align="center">取代 Windows 11 任务栏的玻璃任务栏，自带开始菜单、搜索、音乐和动态壁纸。</p>
-<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>下载</b></a> · <a href="README.md">English</a> · <a href="README.ru.md">Русский</a></p>
+<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>下载</b></a> · <a href="https://dushesmmm.github.io/liquid-taskbar-windows11/?lang=zh"><b>无需安装，在线体验</b></a> · <a href="README.md">English</a> · <a href="README.ru.md">Русский</a></p>
 
 <p align="center"><img src="docs/images/demo.webp" width="800" alt="任务栏演示：窗口预览、搜索、音乐、壁纸"></p>
 
 > 中文由机器辅助翻译，尚未经母语者检查。发现错误请[告诉我](https://github.com/dushesmmm/liquid-taskbar-windows11/issues)。
+
+## 无需安装，先体验一下
+
+[在浏览器中打开](https://dushesmmm.github.io/liquid-taskbar-windows11/?lang=zh)。那里有一个带同款任务栏的桌面：可以打开“开始”、把窗口拖到玻璃下面、更换壁纸和设置。页面上的天气、负载和通知都是虚构的，托盘和电源按钮只在真正的程序里有效。
 
 ## 试用 15 分钟
 
@@ -45,7 +49,7 @@ Alt+Tab、Win+Tab 和 Win+V 也有自己的界面，剪贴板内容可以固定�
 
 <p align="center"><img src="docs/images/music.webp" width="800" alt="任务栏上的歌曲：封面、标题和频谱条"></p>
 
-显示封面、滚动标题和随声音跳动的频谱条。只要 Spotify 开着，就显示 Spotify，暂停时也一样。没有 Spotify 时，显示浏览器或其他向 Windows 报告播放内容的播放器。点击频谱条暂停，点击歌曲打开播放器。
+显示封面、滚动标题和随声音跳动的频谱条。只要 Spotify 开着，就显示 Spotify，暂停时也一样。没有 Spotify 时，显示浏览器或其他向 Windows 报告播放内容的播放器。点击频谱条暂停，点击歌曲打开播放器。把鼠标移到封面上会出现小播放器：进度、切歌、随机、循环，以及该程序自己的音量。
 
 ## 动态壁纸
 
@@ -53,13 +57,15 @@ Alt+Tab、Win+Tab 和 Win+V 也有自己的界面，剪贴板内容可以固定�
 
 背景的颜色取自专辑封面，换歌时会平滑过渡。共有九种背景：丝绸、流动色彩、山峦、水滴、极光、轨道、长虹玻璃、沙丘和珠穆朗玛峰。中间显示时钟、日期和歌曲，下方是频谱条或播放时间。卡片有四种样式，玻璃可以是清透、磨砂或厚玻璃，也可以完全去掉。
 
-在 RTX 4060 上，流畅模式占用显卡 1% 到 7%，省电模式约 1-2%。也可以让画面静止，这时几乎没有负载。桌面被窗口遮住时不会绘制。壁纸默认关闭，可在任务栏设置的“壁纸”中开启。有多台显示器时，壁纸可以铺满所有屏幕：每块屏幕各一幅，或连成一幅横跨屏幕。时钟和歌曲显示在哪块屏幕上由你选择。每多一台显示器，大约增加与第一台相同的负载。
+在 RTX 4060 上，流畅模式占用显卡 1% 到 7%，省电模式约 1-2%。也可以让画面静止，这时几乎没有负载。桌面被窗口遮住时不会绘制。壁纸默认关闭，可在任务栏设置的“壁纸”中开启。有多台显示器时，壁纸可以铺满所有屏幕：每块屏幕各一幅，或连成一幅横跨屏幕。时钟和歌曲显示在哪块屏幕上由你选择。尺寸相同、画面相同的显示器只绘制一次，所以第二台几乎不增加负载。
 
 ## 快速设置
 
 <p align="center"><img src="docs/images/quick.webp" width="800" alt="快速设置、音量、天气、日历"></p>
 
-Wi-Fi 和蓝牙都有自己的列表，还可以选择扬声器和麦克风、调节每台显示器的亮度、取色、查看托盘图标。“工作”按钮可以一键打开你常用的网站、文件夹和程序。
+Wi-Fi 和蓝牙都有自己的列表，还可以选择扬声器和麦克风、调节每台显示器的亮度、取色、查看托盘图标。托盘旁边的铃铛显示通知：点击打开程序，向侧面滑动即可移除。
+
+“工作”按钮可以一键打开你常用的网站、文件夹和程序。添加时输入名称或粘贴链接，任务栏会给出建议。
 
 悬停在 Wi-Fi 上可以看到网速，在音量图标上滚动滚轮可以调节音量。任务栏上还有五天天气、日历、处理器和内存、Claude Code 用量。在文件资源管理器中选中图片按空格，可以放大预览。
 
@@ -81,7 +87,7 @@ Windows 11 家庭版 26300，两台 1920x1080 显示器，缩放 100%，NVIDIA R
 
 在我的电脑上，任务栏 0.2 秒启动，自身占用约 35 MB 内存，空闲时处理器占用不超过 0.3%。
 
-目前没有：通知中心、输入法切换、Win+Tab 中的虚拟桌面。不支持 Windows 10。
+目前没有：通知中的按钮和回复、输入法切换、Win+Tab 中的虚拟桌面。不支持 Windows 10。
 
 ## 如果出了问题
 
@@ -93,6 +99,7 @@ Windows 11 家庭版 26300，两台 1920x1080 显示器，缩放 100%，NVIDIA R
 
 ## 你的数据
 
+- 通知从 Windows 读取，只用于在面板中显示，不会保存或发送。
 - 没有遥测。程序会访问 open-meteo.com 获取天气和城市列表。其余联网功能由你决定：
   - “查找封面”：Spotify 没有提供封面时，把歌手、歌曲和专辑发送给 Deezer 和 iTunes。默认关闭。
   - “更新”：点击时向 GitHub 查询新版本，也可以开启每天检查一次。下载的文件会核对校验和。

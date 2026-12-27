@@ -1,9 +1,13 @@
 <p align="center"><img src="docs/images/icon.png" width="96" alt=""></p>
 <h1 align="center">Liquid Taskbar</h1>
 <p align="center">A glass bar that replaces the Windows 11 taskbar. It has its own Start, search, music and live wallpaper.</p>
-<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>Download</b></a> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">简体中文</a></p>
+<p align="center"><a href="https://github.com/dushesmmm/liquid-taskbar-windows11/releases/latest"><b>Download</b></a> · <a href="https://dushesmmm.github.io/liquid-taskbar-windows11/?lang=en"><b>Try it in the browser, nothing to install</b></a> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">简体中文</a></p>
 
 <p align="center"><img src="docs/images/demo.webp" width="800" alt="The bar at work: window previews, search, music, wallpaper"></p>
+
+## Try it without installing
+
+[Open the bar in your browser](https://dushesmmm.github.io/liquid-taskbar-windows11/?lang=en). It is a desktop with the same bar: open Start, drag windows under the glass, change the wallpaper and settings. "Show me around" explains where everything is. The weather, load and notifications there are made up, and the tray and power buttons only work in the real program.
 
 ## Try it for 15 minutes
 
@@ -43,7 +47,7 @@ The calculator is its own too, made of glass. It shows the result as you type an
 
 <p align="center"><img src="docs/images/music.webp" width="800" alt="A song on the bar: cover, title, bars"></p>
 
-Cover, scrolling title and bars that follow the sound. While Spotify is open the bar shows it, even when paused. Without Spotify it shows a browser or any other player that tells Windows what is playing. Click the bars to pause, click the song to open the player.
+Cover, scrolling title and bars that follow the sound. While Spotify is open the bar shows it, even when paused. Without Spotify it shows a browser or any other player that tells Windows what is playing. Click the bars to pause, click the song to open the player. Hover over the cover for a small player: seeking, tracks, shuffle, repeat and the volume of that app alone.
 
 ## Live wallpaper
 
@@ -51,13 +55,15 @@ Cover, scrolling title and bars that follow the sound. While Spotify is open the
 
 The background takes its colors from the album cover and flows into new ones when the song changes. There are nine backgrounds: silk, liquid color, mountains, drops, aurora, orbit, reeded glass, dunes and Everest. In the middle are the clock, the date and the song, with bars or track time under it. The card comes in four layouts. Its glass can be clear, frosted or thick, or you can remove the glass.
 
-At full quality the wallpaper takes 1 to 7% of an RTX 4060, in low power mode about 1-2%. It can also stand still, and then the load is close to zero. Nothing is drawn while a window covers the desktop. The wallpaper is off by default: turn it on in the bar settings, "Wallpaper". With several monitors it can cover all of them, each with its own picture or with one picture that flows from screen to screen, and you choose which one shows the clock and the song. Each extra monitor adds about as much load as the first.
+At full quality the wallpaper takes 1 to 7% of an RTX 4060, in low power mode about 1-2%. It can also stand still, and then the load is close to zero. Nothing is drawn while a window covers the desktop. The wallpaper is off by default: turn it on in the bar settings, "Wallpaper". With several monitors it can cover all of them, each with its own picture or with one picture that flows from screen to screen, and you choose which one shows the clock and the song. Monitors of the same size showing the same picture are drawn once, so the second one costs almost nothing.
 
 ## Quick settings
 
 <p align="center"><img src="docs/images/quick.webp" width="800" alt="Quick settings, volume, weather, calendar"></p>
 
-Wi-Fi and Bluetooth with their own lists, speakers and microphone, brightness for each monitor, color picker, tray icons. The Work button opens your set of sites, folders and apps in one click.
+Wi-Fi and Bluetooth with their own lists, speakers and microphone, brightness for each monitor, color picker, tray icons. The bell next to the tray shows your notifications: click to open the app, swipe sideways to dismiss.
+
+The Work button opens your set of sites, folders and apps in one click. To add one, start typing its name or paste a link, and the bar suggests what it found.
 
 Hover over Wi-Fi to see the network speed, scroll over the volume icon to change it. The bar also has a five-day forecast, a calendar, CPU and memory, and your Claude Code usage. Space on a picture in File Explorer previews it.
 
@@ -79,7 +85,7 @@ Not tested: scaling above 100%, monitors with different scaling, tablets, AMD an
 
 On my computer the bar starts in 0.2 seconds, uses about 35 MB of its own memory and up to 0.3% of the CPU when idle.
 
-Missing: notification center, input language switcher, virtual desktops in Win+Tab. Windows 10 is not supported.
+Missing: buttons and replies inside notifications, input language switcher, virtual desktops in Win+Tab. Windows 10 is not supported.
 
 ## If something goes wrong
 
@@ -95,6 +101,7 @@ The bar brings the Windows taskbar back when you quit it. If it crashes, a separ
   - "Find covers" sends the artist, song and album to Deezer and iTunes when Spotify gives no picture. Off by default.
   - "Updates" asks GitHub about a new version when you click, or once a day if you turn that on. The bar checks the downloaded file against its checksum.
 - The live wallpaper listens to the speaker output to move the bars. The sound is processed in memory and never written anywhere.
+- Notifications are read from Windows, only to show them in the panel. They are not saved or sent anywhere.
 - To handle Alt+Tab, Win and Space the bar hooks the keyboard. It looks only at these shortcuts and records nothing: [SystemKeys.cs](src/Native/SystemKeys.cs).
 - Pinned clipboard items are stored on disk, encrypted for your Windows account.
 - Claude Code usage is connected by a separate button. It adds a status line to `~/.claude/settings.json` and keeps a copy of the previous file next to it.
