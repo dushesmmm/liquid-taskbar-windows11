@@ -12,11 +12,11 @@ export function initPanels(element, box) {
 export const current = () => now?.name;
 
 /** build(panel, close) наполняет панель. Повторный вызов с тем же именем закрывает. */
-export function openPanel(name, anchor, build, { hover = false, x } = {}) {
+export function openPanel(name, anchor, build, { hover = false, x, spot } = {}) {
   if (now?.name === name && now.anchor === anchor) { if (!hover) closePanel(); return null; }
   closePanel();
   const e = el('div', 'panel ' + name.split(':')[0]); e.role = 'dialog'; layer.append(e);
-  const p = now = { name, anchor, el: e, a: 0, v: 0, goal: 1, hover, x };
+  const p = now = { name, anchor, el: e, a: 0, v: 0, goal: 1, hover, x, spot };
   if (!hover) opener = document.activeElement;
   build(e, () => closePanel(true)); place(p); live.push(p); emit('dirty'); emit('panel', name);
   return e;
@@ -24,9 +24,11 @@ export function openPanel(name, anchor, build, { hover = false, x } = {}) {
 export function place(p = now) {
   if (!p) return;
   const d = desk.getBoundingClientRect(), a = p.anchor.getBoundingClientRect(), bar = p.anchor.closest('.bar')?.getBoundingClientRect() ?? a, w = p.el.offsetWidth;
+  const at = p.spot?.(d, p.el); // у настроек своё место на столе
+  if (at) { Object.assign(p.el.style, { left: Math.round(at.x) + 'px', top: Math.round(at.y) + 'px', bottom: 'auto' }); return; }
   const middle = p.x ?? a.left + a.width / 2 - d.left;
   p.el.style.left = Math.round(Math.min(d.width - w - 12, Math.max(12, middle - w / 2))) + 'px';
-  p.el.style.bottom = Math.round(d.bottom - bar.top + 10) + 'px';
+  p.el.style.top = ''; p.el.style.bottom = Math.round(d.bottom - bar.top + 10) + 'px';
 }
 export function closePanel(back) {
   if (!now) return;

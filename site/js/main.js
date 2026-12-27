@@ -8,12 +8,13 @@ import { initPanels, stepPanels, panelList, closePanel, place } from './panels.j
 import { buildBar, islands, icon, stepDips, showPulse, tick, openStart, openSettings, openPreview, refresh } from './bar.js';
 import { startTour, tourPane } from './tour.js';
 import { paintText } from './paint.js';
+import * as wall from './wall.js';
 import { sceneGrid, mark, sceneNow } from './settings.js';
 
-const $ = s => document.querySelector(s), desk = $('.desk'), hero = $('.hero'), canvas = $('#glass');
+const $ = s => document.querySelector(s), desk = $('.desk'), hero = $('.hero'), canvas = $('#glass'), layer = $('.layer');
 pickLang(); applyLang();
 
-let R = null, W = 0, H = 0, text = null, dirty = true, seen = true, time = 8, lastSky = 0, last = 0, asked = 0, slow = 0, detail = 1;
+let R = null, W = 0, H = 0, text = null, dirty = true, seen = true, time = 8, lastSky = 0, last = 0, asked = 0, slow = 0, detail = 1, edge = 0;
 let colors = flat(sound.song().c), goal = colors, painted = false;
 function flat(c) { return new Float32Array(c.flatMap(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255))); }
 const wake = () => { dirty = true; if (!asked) { asked = requestAnimationFrame(frame); } };
@@ -36,6 +37,7 @@ function size() {
 }
 function write() {
   if (!R || !W) return;
+  const r = document.createRange(); r.selectNodeContents($('h1')); edge = r.getBoundingClientRect().right - desk.getBoundingClientRect().left;
   text = R.texture(paintText(hero, desk, W, H, Math.min(devicePixelRatio || 1, 2)), text); wake();
 }
 /** Ссылки и кнопки под окном не нажимаются. */
@@ -66,20 +68,23 @@ function panes(o) {
 function frame(now) { // now - время кадра, не тема
   asked = 0; if (!seen || document.hidden) return;
   const gap = now - last, dt = Math.min(.05, gap / 1000); last = now;
-  let busy = stepPanels(dt); busy = wins.step(dt) || busy; busy = stepDips(dt) || busy;
-  const low = state.motion === 'low', live = state.motion !== 'still' && (sound.isPlaying() || !calm.matches && state.idle), beat = sound.pulse(); showPulse(beat);
+  let busy = stepPanels(dt); if (wall.step(dt, calm.matches)) busy = dirty = true; busy = wins.step(dt) || busy; busy = stepDips(dt) || busy;
+  const low = state.motion === 'low', live = state.wallpaper && state.motion !== 'still' && (sound.isPlaying() || !calm.matches && state.idle), beat = sound.pulse(); showPulse(beat);
+  const plays = sound.isPlaying() && state.wallpaper && state.track !== 'none' && state.plateOn !== 'nowhere', o = R && painted && wall.layout(R, W, H, W - 678, edge, R.dpr());
+  if (o?.changed) dirty = true;
   if (goal !== colors) {
     let far = 0; colors = colors.map((v, i) => { const d = goal[i] - v; far = Math.max(far, Math.abs(d)); return v + d * (calm.matches ? 1 : Math.min(1, dt * 3)); });
     if (far < .003) colors = goal; busy = true; lastSky = 0;
   }
-  if (R && painted && (now - lastSky > (low ? 64 : 32) || !lastSky)) {
+  if (R && painted && (live && now - lastSky > (low ? 64 : 32) || !lastSky)) {
     if (live && lastSky) time += Math.min(.1, (now - lastSky) / 1000);
-    lastSky = now; R.sky({ time, seed: sound.song().seed, colors, sound: calm.matches ? { bass: 0, mid: 0, high: 0 } : beat }); dirty = true;
+    lastSky = now; R.sky({ time, seed: sound.song().seed, colors, live: state.wallpaper, parts: wall.parts(sceneNow(), W / H), sound: calm.matches ? { bass: 0, mid: 0, high: 0 } : beat }, o.side); dirty = true;
     // Не успеваем за 30 кадрами - считаем фон мельче.
     if (live && !low && gap < 400) { slow = slow * .95 + gap * .05; if (slow > 38 && detail > .4) { detail *= .8; slow = 20; R.detail(detail); lastSky = 0; } }
   }
-  if (R && painted && dirty) { dirty = false; R.frame({ text, windows: wins.drawList(), panes: panes(desk.getBoundingClientRect()) }); desk.classList.add('ready'); }
-  if (busy || live || dirty) asked = requestAnimationFrame(frame);
+  if (R && painted && dirty) { dirty = false; const away = 1 - wall.bareness(); wall.caption(layer, o.side); hero.inert = away < .5;
+    R.frame({ text, textAlpha: away, windows: wins.drawList().map(w => ({ ...w, alpha: w.alpha * away })), card: o.main, side: o.side, taps: state.lightGlass ? 9 : 26, panes: panes(desk.getBoundingClientRect()) }); desk.classList.add('ready'); }
+  if (busy || live || plays || dirty) asked = requestAnimationFrame(frame);
 }
 
 // Подсказки: каждая умеет показать себя сама, и гаснет, когда сделал.
@@ -94,8 +99,8 @@ const shows = {
 for (const b of document.querySelectorAll('[data-show]')) b.addEventListener('click', e => { e.stopPropagation(); shows[b.dataset.show](); });
 on('did', k => { const b = $(`[data-show=${k}]`); if (b && !b.classList.contains('done')) { b.classList.add('done'); write(); } });
 
-on('dirty', wake); on('windows', () => { cover(); wake(); });
-on('state', c => { look(); if ((c.scene || 'song' in c && state.scene === 'auto') && R) loadScene(sceneNow()); if (c.motion && R) { detail = c.motion === 'low' ? .6 : 1; R.detail(detail); lastSky = 0; } if ('height' in c || 'bottom' in c) place(); requestAnimationFrame(wake); });
+on('dirty', wake); on('page', () => { lastSky = 0; wake(); }); on('windows', () => { cover(); wake(); });
+on('state', c => { look(); if ((c.scene || 'song' in c && state.scene === 'auto') && R) loadScene(sceneNow()); if (c.monitors || 'wallpaper' in c) lastSky = 0; if (c.motion && R) { detail = c.motion === 'low' ? .6 : 1; R.detail(detail); lastSky = 0; } if ('height' in c || 'bottom' in c) place(); requestAnimationFrame(wake); });
 on('song', () => { goal = flat(sound.song().c); look(); wake(); });
 on('lang', () => { closePanel(); buildBar($('.bar')); grid(); size(); });
 for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang));
@@ -115,6 +120,6 @@ if (R) {
 refresh(); size(); cover();
 new ResizeObserver(() => { size(); cover(); }).observe(desk); document.fonts.ready.then(write);
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(desk);
-document.addEventListener('visibilitychange', wake); setInterval(tick, 1000);
+document.addEventListener('visibilitychange', wake); setInterval(() => { tick(); wake(); }, 1000);
 $('.guide').addEventListener('click', startTour);
 for (const n of ['pointerover', 'pointerout', 'focusin', 'transitionend']) desk.addEventListener(n, wake);

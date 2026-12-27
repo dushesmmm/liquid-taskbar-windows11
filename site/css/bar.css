@@ -13,13 +13,16 @@ button.it:hover{background:var(--hover)}button.it:active svg,button.it:active ca
 .appb{width:4em;touch-action:none}.appb .app{width:2.4em;height:2.4em}.appb.held{z-index:2;background:none!important}
 .appb u{position:absolute;bottom:-.1em;left:50%;width:.4em;height:.3em;margin-left:-.2em;border-radius:.2em;background:currentColor;opacity:0;transition:width .2s,margin .2s}
 .appb.open u{opacity:1}.appb.front u{width:1.4em;margin-left:-.7em}
-.app .a{fill:currentColor}.app .b{fill:currentColor;opacity:.42}.app .c{fill:currentColor;opacity:.75}.app .line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.color .app .b{opacity:1}.color .app .c{opacity:1}
-.color [data-app=folder] .b{fill:#e3a11b}.color [data-app=folder] .a{fill:#ffd35c}
-.color [data-app=web] .b{fill:#1f7bff}.color [data-app=web] .a{fill:#9fd0ff}.color [data-app=web] .c{fill:#e6f3ff}
-.color [data-app=code] .b{fill:#2a2f45}.color [data-app=code] .line{stroke:#7fe0b0}
-.color [data-app=photo] .b{fill:#f08a5d}.color [data-app=photo] .a{fill:#5a3b7e}
-.color [data-app=calc] .b{fill:#e9ebf2}.color [data-app=calc] .a{fill:#39405a}
+.app .a{fill:currentColor}.app .b{fill:currentColor;opacity:.24}.app .t{fill:currentColor;opacity:.3}.app .e{fill:none;stroke:currentColor;stroke-width:.8;opacity:.42}
+.app .b1{fill:currentColor;opacity:.62}.app .b2{fill:currentColor;opacity:.42}.app .b3{fill:currentColor;opacity:.28}
+.app .line{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.color .app :is(.b,.b1,.b2,.b3){opacity:1}.color .app .e{stroke:#fff;opacity:.25}
+.color .app-folder .b{fill:#ffcf57}.color .app-folder .t{fill:#e39d18;opacity:1}.color .app-folder .a{fill:#2f7fd8}
+.color .app-web .b1{fill:#37b6f0}.color .app-web .b2{fill:#1f6fe0}.color .app-web .b3{fill:#2fcf9f}.color .app-web .a{fill:#eef6ff}
+.color .app-code .b{fill:#2a2f45}.color .app-code .line{stroke:#7fe0b0}
+.color .app-photo .b{fill:#f08a5d}.color .app-photo .a{fill:#5a3b7e}.color .app-photo circle.a{fill:#ffe2a8}
+.color .app-calc .b{fill:#e9ebf2}.color .app-calc .a{fill:#39405a}
+.color .app-tasks .b{fill:#1d6fb8}.color .app-tasks .a{fill:#bfe6ff}
 .ring svg{position:absolute;inset:.5em;width:2.6em;height:2.6em}.ring svg+svg{inset:1.15em;width:1.3em;height:1.3em}
 .it.weather{gap:.4em;padding:0 .7em}.it.weather span{font-size:1.3em;font-weight:600}
 .it.num{gap:.4em;min-width:5.6em}.it.num svg{width:1.8em;height:1.8em}.it.num span{font-size:1.3em;font-weight:600;min-width:2em;font-variant-numeric:tabular-nums}

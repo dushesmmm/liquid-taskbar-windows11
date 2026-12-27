@@ -1,5 +1,6 @@
 // Рисует стол в три слоя: фон, поверх него текст и окна, поверх них стекло, которое гнёт всё нижнее.
-import { FULL, QUAD, COPY, WINDOW, GLASS, scene } from './shaders.js';
+import { FULL, QUAD, COPY, SPOT, WINDOW, GLASS, PLAIN, scene } from './shaders.js';
+import { CARD_GLASS } from './card-glass.js';
 
 export function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
@@ -15,8 +16,8 @@ export function createRenderer(canvas) {
     return { use: () => gl.useProgram(p), at: n => names[n] ??= gl.getUniformLocation(p, n) };
   }
 
-  const copy = program(QUAD, COPY), win = program(QUAD, WINDOW), glass = program(QUAD, GLASS);
-  const back = target(), all = target(true);
+  const copy = program(QUAD, COPY), win = program(QUAD, WINDOW), glass = program(QUAD, GLASS), spot = program(QUAD, SPOT), cardGlass = program(QUAD, CARD_GLASS), plain = program(FULL, scene(PLAIN));
+  const back = target(true), all = target(true), other = target(true), mini = target(true); // other - фон второго монитора, mini - он же с плашкой
   let view = { w: 1, h: 1, dpr: 1 }, detail = 1, sky = null;
   gl.bindVertexArray(gl.createVertexArray());
 
@@ -40,9 +41,30 @@ export function createRenderer(canvas) {
     gl.uniform4f(p.at('uBox'), x, y, w, h); gl.uniform2f(p.at('uView'), view.w, view.h); gl.uniform1f(p.at('uDpr'), view.dpr);
   }
   const draw = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  function paint(t, { time, seed, colors, sound, live }, part) {
+    const p = live && sky ? sky : plain;
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, t.w, t.h); p.use();
+    gl.uniform2f(p.at('uRes'), t.w, t.h); gl.uniform1f(p.at('uTime'), time); gl.uniform1f(p.at('uSeed'), seed); gl.uniform3f(p.at('uPart'), ...part);
+    gl.uniform1f(p.at('uBass'), sound.bass); gl.uniform1f(p.at('uMid'), sound.mid); gl.uniform1f(p.at('uHigh'), sound.high);
+    gl.uniform3fv(p.at('uPal'), colors); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  /** Фон и плашка на нём: так же для второго монитора. */
+  function wall(from, c) {
+    gl.disable(gl.BLEND); quad(copy, from.tex, 0, 0, view.w, view.h); gl.uniform1f(copy.at('uFlip'), 1); gl.uniform1f(copy.at('uAlpha'), 1); draw();
+    if (!c) return;
+    const w = c.w * c.unit, h = c.h * c.unit, room = 110 * c.unit;
+    if (c.kind < 3) {
+      quad(cardGlass, from.tex, c.x - w / 2 - room, c.y - h / 2 - room, w + 2 * room, h + 2 * room);
+      gl.uniform4f(cardGlass.at('uPlate'), c.x, c.y, c.w / 2, c.h / 2); gl.uniform1f(cardGlass.at('uRound'), c.r); gl.uniform1i(cardGlass.at('uKind'), c.kind); gl.uniform1f(cardGlass.at('uAlpha'), c.alpha);
+      gl.uniform1f(cardGlass.at('uUnit'), c.unit); gl.uniform1f(cardGlass.at('uTexel'), c.unit * from.h / view.h); gl.uniform1f(cardGlass.at('uEdge'), c.unit * view.dpr); draw();
+    }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    quad(spot, c.tex, c.x - w / 2, c.y - h / 2, w, h); gl.uniform4f(spot.at('uSpot'), c.x - w / 2, c.y - h / 2, w, h); gl.uniform1f(spot.at('uAlpha'), c.alpha); draw();
+  }
 
   return {
-    gl,
+    gl, dpr: () => view.dpr,
     resize(w, h) {
       // На 4K хватает и полутора точек: больше пяти миллионов пикселей слабая видеокарта не тянет.
       const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (w * h)));
@@ -64,23 +86,25 @@ export function createRenderer(canvas) {
       gl.generateMipmap(gl.TEXTURE_2D); smooth(true);
       return t;
     },
-    sky({ time, seed, colors, sound }) {
-      gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, back.fb); gl.viewport(0, 0, back.w, back.h);
-      sky.use();
-      gl.uniform2f(sky.at('uRes'), back.w, back.h); gl.uniform1f(sky.at('uTime'), time); gl.uniform1f(sky.at('uSeed'), seed);
-      gl.uniform1f(sky.at('uBass'), sound.bass); gl.uniform1f(sky.at('uMid'), sound.mid); gl.uniform1f(sky.at('uHigh'), sound.high);
-      gl.uniform3fv(sky.at('uPal'), colors);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    /** Фон главного монитора и, если его видно, второго. */
+    sky(o, second) {
+      paint(back, o, o.parts.main);
+      if (second) { fit(other, 480, 270); paint(other, { ...o, live: second.live }, second.joined ? o.parts.side : [0, 0, 1]); }
     },
-    frame({ text, windows, panes }) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, all.fb); gl.viewport(0, 0, all.w, all.h); gl.disable(gl.BLEND);
-      quad(copy, back.tex, 0, 0, view.w, view.h); gl.uniform1f(copy.at('uFlip'), 1); draw();
+    frame({ text, textAlpha, windows, panes, card, side, taps }) {
+      if (side) { // второй монитор в точках 1920x1080
+        fit(mini, 640, 360); const main = view; view = { w: 1920, h: 1080, dpr: 1 / 3 };
+        gl.bindFramebuffer(gl.FRAMEBUFFER, mini.fb); gl.viewport(0, 0, 640, 360); wall(side.live && !side.joined ? back : other, side.card); view = main;
+        gl.bindTexture(gl.TEXTURE_2D, mini.tex); gl.generateMipmap(gl.TEXTURE_2D);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, all.fb); gl.viewport(0, 0, all.w, all.h); wall(back, card);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      if (text) { quad(copy, text, 0, 0, view.w, view.h); gl.uniform1f(copy.at('uFlip'), 0); draw(); }
-      for (const o of windows) {
+      if (text && textAlpha > 0) { quad(copy, text, 0, 0, view.w, view.h); gl.uniform1f(copy.at('uFlip'), 0); gl.uniform1f(copy.at('uAlpha'), textAlpha); draw(); }
+      for (const o of side ? [...windows, { ...side, tex: mini.tex, scale: 1, flip: 1, round: 12 }] : windows) {
         const room = 60 * o.scale, w = o.w * o.scale / 2, h = o.h * o.scale / 2;
         quad(win, o.tex, o.x - w - room, o.y - h - room, 2 * (w + room), 2 * (h + room));
         gl.uniform4f(win.at('uPane'), o.x, o.y, w, h); gl.uniform1f(win.at('uScale'), o.scale); gl.uniform1f(win.at('uAlpha'), o.alpha); gl.uniform1f(win.at('uRound'), o.round ?? 9);
+        gl.uniform1f(win.at('uFlip'), o.flip ?? 0);
         const c = o.clip; gl.uniform1f(win.at('uSink'), c ? 1 : 0);
         if (c) { gl.uniform4f(win.at('uClip'), c.x, c.y, c.w / 2, c.h / 2); gl.uniform1f(win.at('uClipR'), c.r); }
         draw();
@@ -88,14 +112,14 @@ export function createRenderer(canvas) {
       gl.bindTexture(gl.TEXTURE_2D, all.tex); gl.generateMipmap(gl.TEXTURE_2D);
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND);
-      quad(copy, all.tex, 0, 0, view.w, view.h); gl.uniform1f(copy.at('uFlip'), 1); draw();
+      quad(copy, all.tex, 0, 0, view.w, view.h); gl.uniform1f(copy.at('uFlip'), 1); gl.uniform1f(copy.at('uAlpha'), 1); draw();
       gl.enable(gl.BLEND);
       for (const p of panes) {
         const w = p.w / 2, h = p.h / 2, room = 40;
         quad(glass, all.tex, p.x - w - room, p.y - h - room, p.w + 2 * room, p.h + 2 * room);
         gl.uniform4f(glass.at('uPane'), p.x, p.y, w, h); gl.uniform4f(glass.at('uTint'), ...p.tint);
         gl.uniform1f(glass.at('uRound'), Math.min(p.r, w, h)); gl.uniform1f(glass.at('uBlur'), p.blur);
-        gl.uniform1f(glass.at('uAlpha'), p.alpha); gl.uniform1f(glass.at('uShadow'), p.shadow);
+        gl.uniform1f(glass.at('uAlpha'), p.alpha); gl.uniform1f(glass.at('uShadow'), p.shadow); gl.uniform1i(glass.at('uTaps'), taps);
         draw();
       }
     },

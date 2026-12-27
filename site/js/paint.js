@@ -4,7 +4,7 @@ export function paintText(root, desk, W, H, dpr) {
   const g = c.getContext('2d'), o = desk.getBoundingClientRect(), range = document.createRange();
   g.scale(dpr, dpr);
   // Свет гаснет к краю с текстом, иначе белое на ярком фоне не прочесть.
-  const wide = W > 900, dark = wide ? g.createLinearGradient(0, 0, W * .52, 0) : g.createLinearGradient(0, 0, 0, H * .62);
+  const wide = W > 900, dark = wide ? g.createLinearGradient(0, 0, W * .45, 0) : g.createLinearGradient(0, 0, 0, H * .62);
   for (const [k, a] of [[0, .62], [.5, .46], [1, 0]]) dark.addColorStop(k, `rgba(8,5,12,${a})`);
   g.fillStyle = dark; g.fillRect(0, 0, W, H);
   g.translate(-o.left, -o.top); g.textBaseline = 'alphabetic';

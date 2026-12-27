@@ -4,7 +4,7 @@ import { t } from './words.js';
 import { state, set, on, el, button, isDark, emit } from './state.js';
 import { of, raise, peek, shown } from './windows.js';
 import { closePanel, openPanel } from './panels.js';
-import { openSettings, part } from './bar.js';
+import { openSettings, part, mute, launch } from './bar.js';
 import { fresh, noticesPanel } from './notices.js';
 
 /** Ползунок во всю строку, как в баре: белая заливка и значок на ней. */
@@ -23,9 +23,15 @@ export function quickPanel(p) {
   const word = v => t(v ? 'on' : 'off'), grid = el('div', 'tiles');
   grid.append(tile(icons.wifi, 'Wi-Fi', () => state.wifi, () => state.wifi ? t('home') : t('off'), () => set({ wifi: !state.wifi })),
     tile(icons.bluetooth, t('bluetooth'), () => state.bluetooth, () => word(state.bluetooth), () => set({ bluetooth: !state.bluetooth })),
-    tile(icons.moon, t('dark'), isDark, () => word(isDark()), () => { set({ theme: isDark() ? 'light' : 'dark' }); emit('did', 'theme'); }),
-    tile(icons.picture, t('wallpaper'), () => false, () => t(state.scene), () => openSettings('wallpaper')));
-  p.append(grid, slider(t('brightness'), icons.sun, state.bright, 20, 100, bright => set({ bright })), slider(t('volume'), icons.volume, state.volume, 0, 100, volume => set({ volume })));
+    tile(icons.volume, t('sound'), () => state.volume > 0, () => state.volume ? t('speakers') : t('off'), () => { mute(); level.refresh(state.volume); }),
+    tile(icons.mic, t('mic'), () => state.mic, () => state.mic ? t('builtin') : t('off'), () => set({ mic: !state.mic })));
+  const level = slider(t('volume'), icons.volume, state.volume, 0, 100, volume => set({ volume }));
+  const small = el('div', 'smalls'), act = (icon, name, go) => { const b = button('', `${icon}<span>${name}</span>`, go); small.append(b); return b; };
+  if (window.EyeDropper) act(icons.pipette, t('pipette'), () => { closePanel(); new EyeDropper().open().then(c => navigator.clipboard?.writeText(c.sRGBHex)).catch(() => { }); });
+  act(icons.picture, t('wallpaper'), () => openSettings('wallpaper'));
+  const dark = act(icons.moon, t('darkOne'), () => { set({ theme: isDark() ? 'light' : 'dark' }); dark.setAttribute('aria-pressed', isDark()); emit('did', 'theme'); }); dark.setAttribute('aria-pressed', isDark());
+  act(icons.pulseBox, t('manager'), () => { closePanel(); launch('tasks'); });
+  p.append(grid, slider(t('brightness'), icons.sun, state.bright, 20, 100, bright => set({ bright })), level, small);
   const foot = el('div', 'foot'), bell = button('ico bell' + (fresh() ? ' new' : ''), icons.bell, () => openPanel('notices', part('status'), q => noticesPanel(q, () => openPanel('quick', part('status'), quickPanel))), t('notices'));
   foot.append(bell, button('ico', icons.gear, () => openSettings(), t('barSettings'))); p.append(foot);
 }
@@ -35,7 +41,7 @@ export function calendarPanel(p) {
   const lang = document.documentElement.lang, now = new Date(), first = lang === 'ru' ? 1 : lang === 'en' ? 0 : 1; let at = new Date(now.getFullYear(), now.getMonth(), 1);
   const head = el('header'), name = el('b'), grid = el('div', 'month');
   const go = by => { at = new Date(at.getFullYear(), at.getMonth() + by, 1); show(); };
-  head.append(name, button('', '‹', () => go(-1), t('prev')), button('', '›', () => go(1), t('nextMonth'))); p.append(head, grid);
+  head.append(name, button('ico', icons.chevron, () => go(-1), t('prev')), button('ico', icons.right, () => go(1), t('nextMonth'))); p.append(head, grid);
   function show() {
     const s = at.toLocaleDateString(lang, { month: 'long', year: 'numeric' }); name.textContent = s[0].toUpperCase() + s.slice(1);
     const lead = (at.getDay() - first + 7) % 7; let h = '';

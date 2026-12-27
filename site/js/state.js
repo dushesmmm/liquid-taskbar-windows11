@@ -4,7 +4,9 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem('liquid') ??
 export const state = {
   lang: 'en', theme: 'dark', scene: 'silk', height: 44, clear: 100, glass: true, color: false,
   volume: 60, songVolume: 80, bright: 100, wifi: true, bluetooth: true, song: 0, city: 0, bottom: 8, motion: 'smooth', idle: true, dive: true, over: false,
-  showMusic: true, showWeather: true, showClaude: true, showLoad: true, showGpu: true, glassCover: false, seconds: false, weekday: true, date: true, ...saved,
+  showMusic: true, showWeather: true, showClaude: true, showLoad: true, showGpu: true, glassCover: false, wallpaper: true, plateGlass: 'clean', plate: 'classic', track: 'time', monitors: 'main', plateOn: 'main', mic: true, shuffle: false, repeat: false,
+  // Эти строки настроек на сайте только показывают, что они есть.
+  findCovers: false, allScreens: false, ownCalc: true, nativeBar: false, altTab: true, winTab: true, winV: true, peekPics: true, winKey: true, autostart: true, lightGlass: false, daily: false, seconds: false, weekday: true, date: true, ...saved,
 };
 const night = matchMedia('(prefers-color-scheme: dark)');
 /** Тема на экране: «как в системе» уже разобрана. */

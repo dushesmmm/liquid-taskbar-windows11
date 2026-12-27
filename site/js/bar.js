@@ -8,12 +8,12 @@ import * as wins from './windows.js';
 import { openPanel, closePanel, current, place } from './panels.js';
 import { startPanel } from './start.js';
 import { calcPanel } from './calc.js';
-import { quickPanel, calendarPanel, previewPanel } from './popups.js';
-import { weatherPanel, weather, degrees } from './weather.js';
+import { quickPanel, calendarPanel, previewPanel, menuPanel } from './popups.js';
+import { weatherPanel, weather, degrees, cityRows } from './weather.js';
 import { load, netPanel } from './load.js';
 import { songPanel } from './song.js';
 import { showMenu } from './menus.js';
-import { settingsPanel } from './settings.js';
+import { settingsPanel, settingsSpot } from './settings.js';
 import { dragIcons } from './reorder.js';
 
 export let bar;
@@ -58,7 +58,9 @@ export function buildBar(root) {
 
 const quick = () => openPanel('quick', parts.status, quickPanel);
 export const openStart = text => openPanel('startmenu', parts.startB, (p, close) => startPanel(p, close, text));
-export const openSettings = page => { closePanel(); return openPanel('settings', bar, p => settingsPanel(p, typeof page === 'string' ? page : undefined), { x: bar.closest('.desk').clientWidth / 2 }); };
+export const openSettings = page => { closePanel(); return openPanel('settings', bar, (p, close) => settingsPanel(p, close, typeof page === 'string' ? page : undefined), { x: bar.closest('.desk').clientWidth / 2, spot: settingsSpot }); };
+/** Выбор города: из настроек, как в программе. */
+export const openCities = () => { closePanel(); openPanel('menu', parts.weatherB.offsetWidth ? parts.weatherB : bar, (p, close) => menuPanel(p, close, cityRows())); };
 export const openPreview = app => openPanel('preview:' + app, icon(app), p => previewPanel(p, app), { hover: true });
 export const icon = app => parts.apps.querySelector(`[data-app=${app}]`);
 /** Кнопка или островок по имени: нужна обучению. */
