@@ -24,6 +24,10 @@ abstract class GlassPopup : GlassWindow
     bool closed;
     int away;
 
+    static readonly List<GlassPopup> Leaving = [];
+    const int LeaveMs = 130;
+    bool atOnce;
+
     const nint WatchTimer = 1;
     const int WatchMs = 60, AwayMs = 260;
 
@@ -92,7 +96,9 @@ abstract class GlassPopup : GlassWindow
             Motion.Offset(Group, Rest);
             Motion.Fade(Group, 1, 120);
         }
-        anchor.Instead?.Close(false);
+        if (anchor.Instead is not { } old) return;
+        old.atOnce = true;
+        old.Close(false);
     }
 
     const uint ReadyMessage = 0x8011;
@@ -147,6 +153,32 @@ abstract class GlassPopup : GlassWindow
         if (parent?.child == this) parent.child = null;
         if (giveBack && current == parent && Win32.GetForegroundWindow() == Hwnd) Win32.SetForegroundWindow(previous);
         Dispose();
+    }
+
+    /// <summary>Окна уже нет, картинка дорисована: отпустить то, что было на ней видно.</summary>
+    protected virtual void Gone() { }
+
+    /// <summary>Уходим так же плавно, как пришли: тускнеем и съезжаем вниз.</summary>
+    public override void Dispose()
+    {
+        if (atOnce || !Motion.Enabled) { End(); return; }
+        Leaving.Add(this);
+        Motion.Fade(Group, 0, LeaveMs - 20);
+        Motion.Glide(Group, Rest + new Vector3(0, 8, 0));
+        LeaveAfter(LeaveMs, End);
+    }
+
+    void End()
+    {
+        Leaving.Remove(this);
+        Gone();
+        base.Dispose();
+    }
+
+    /// <summary>Убрать уходящие панели сразу: сейчас будут снимать экран или бар закрывается.</summary>
+    public static void Finish()
+    {
+        foreach (var p in Leaving.ToArray()) p.End();
     }
 
     protected virtual void Hover(Vector2 p) { }

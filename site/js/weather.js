@@ -11,14 +11,14 @@ const CITIES = [
 ];
 export const cityNames = () => t('cities').split('|');
 export const weather = () => CITIES[state.city] ?? CITIES[0];
-const deg = v => String(v).replace('-', '−') + '°';
+const deg = v => (v > 0 && state.lang === 'ru' ? '+' : '') + String(v).replace('-', '−') + '°';
 export const degrees = () => deg(weather().now);
 export const cityRows = () => cityNames().map((n, i) => [n, () => set({ city: i }), i === state.city]);
 
 export function weatherPanel(p) {
   p.ariaLabel = t('weather');
   const lang = document.documentElement.lang, w = weather();
-  p.innerHTML = `<header>${icons[w.icon]}<b>${deg(w.now)}</b><span><strong>${cityNames()[state.city]}</strong><small>${t('feelsLike').replace('{0}', String(w.feels).replace('-', '−'))}</small><small>${t('windNow').replace('{0}', w.wind)}</small></span></header>` + w.days.map(([i, a, b], k) => {
+  p.innerHTML = `<header>${icons[w.icon]}<b>${deg(w.now)}</b><span><strong>${cityNames()[state.city]}</strong><small>${t('feelsLike').replace('{0}°', deg(w.feels))}</small><small>${t('windNow').replace('{0}', w.wind)}</small></span></header>` + w.days.map(([i, a, b], k) => {
     const d = new Date(); d.setDate(d.getDate() + k); const n = d.toLocaleDateString(lang, { weekday: 'long' });
     return `<div class="day"><span>${k ? n[0].toUpperCase() + n.slice(1) : t('today')}</span>${icons[i]}<small>${deg(a)}</small><b>${deg(b)}</b></div>`;
   }).join('');

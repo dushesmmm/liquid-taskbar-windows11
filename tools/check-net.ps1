@@ -80,7 +80,7 @@ Esc (Popup 'меню'); Esc $quick
 function Work { (Get-Saved).Work -join ' ; ' }
 Click ($i[-1] - 160); Wait-Ui 900; $quick = Popup 'быстрые настройки'; Tap $quick 310 335 0x205; Wait-Ui 700; $w = Popup 'Работа'
 Type-Text $w 'example.com/a'; Wait-Ui 200; Key $w 0x0D; Wait-Ui 300; Tap $w 330 28; Wait-Ui 200; Type-Text $w 'вк'; Key $w 0x0D; Wait-Ui 300
-Tap $w 330 28; Wait-Ui 200; Type-Text $w 'калькулятор'; Key $w 0x0D; Wait-Ui 300; Tap $w 330 28; Wait-Ui 200; Type-Text $w 'абвгдчепуха'; Key $w 0x0D; Wait-Ui 400; Save-Shot 'work-wrong' 540; Key $w 0x1B
+Tap $w 330 28; Wait-Ui 200; Type-Text $w 'калькулятор'; Key $w 0x0D; Wait-Ui 300; Tap $w 330 28; Wait-Ui 200; Type-Text $w 'хром'; Wait-Ui 900; Save-Shot 'work-find' 540; foreach ($n in 1..4) { Type-Text $w "`b" }; Wait-Ui 300; Save-Shot 'work-hint' 540; Type-Text $w 'абвгдчепуха'; Wait-Ui 400; Key $w 0x0D; Wait-Ui 300; Save-Shot 'work-wrong' 540; Key $w 0x1B
 "РАБОТА: открылась = $($w -ne 0), набор: $(Work)"
 Tap $w 100 81; Wait-Ui 300; Save-Shot 'work' 540; Tap $w 100 131 0x205; Wait-Ui 400; $m = Popup 'меню'; Save-Shot 'work-menu' 540; Key $m 0x28; Key $m 0x0D; Wait-Ui 400; "РАБОТА: первую выключил, вторую поднял: $(Work)"
 Tap $w 100 81 0x205; Wait-Ui 400; $m = Popup 'меню'; Key $m 0x26; Key $m 0x0D; Wait-Ui 400; "РАБОТА: удалил верхнюю: $(Work)"

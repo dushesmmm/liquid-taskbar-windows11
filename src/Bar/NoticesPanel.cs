@@ -9,14 +9,14 @@ using WindowsBar.Sys;
 namespace WindowsBar.Bar;
 
 /// <summary>Уведомления карточками. Клик открывает программу, крестик убирает карточку, корзина сверху - все. Открывается колокольчиком в быстрых настройках, рядом со стрелкой трея.</summary>
-sealed class NoticesPanel : GlassPopup
+sealed partial class NoticesPanel : GlassPopup
 {
     const float Inset = 14, Head = 56, Foot = 42, Gap = 8, Pad = 12, Icon = 20, Cross = 32, Notch = 100;
     const int BodyLines = 4;
     static readonly Dictionary<string, bool> Known = []; // можно ли открыть программу по её имени
     static NoticesPanel? open;
 
-    sealed record Card(Notice Of, float Top, float Height, ShapeVisual Mark);
+    sealed record Card(Notice Of, float Top, float Height, ShapeVisual Mark, ContainerVisual Root);
 
     readonly BarWindow bar;
     readonly ContainerVisual strip = Gfx.Compositor.CreateContainerVisual();
@@ -78,6 +78,8 @@ sealed class NoticesPanel : GlassPopup
         }
         if (now.SequenceEqual(shown)) return;
         shown = now;
+        held = moved = null;
+        var was = cards.ToDictionary(c => c.Of.Id, c => c.Top);
         strip.Children.RemoveAll();
         cards.Clear();
         full = 0;
@@ -85,6 +87,12 @@ sealed class NoticesPanel : GlassPopup
         {
             var card = Draw(n, full);
             cards.Add(card);
+            // Соседи подъезжают на освободившееся место.
+            if (was.TryGetValue(n.Id, out var old) && old != full)
+            {
+                card.Root.Offset = new(Inset, old, 0);
+                Motion.Glide(card.Root, new(Inset, full, 0));
+            }
             full += card.Height + Gap;
         }
         ScrollTo(scroll);
@@ -131,7 +139,7 @@ sealed class NoticesPanel : GlassPopup
         root.Children.InsertAtBottom(plate);
         foreach (var p in parts) root.Children.InsertAtTop(p.Root);
         strip.Children.InsertAtTop(root);
-        return new(n, top, height, mark);
+        return new(n, top, height, mark, root);
     }
 
     // У сообщений самой Windows («Windows.SystemToast...») программы нет: ни значка, ни окна.
@@ -170,7 +178,7 @@ sealed class NoticesPanel : GlassPopup
         else if (OnFoot(p)) { Shell.Open("ms-settings:notifications"); Close(false); }
         else if (At(p) is { } c)
         {
-            if (p.X >= Size.X - Inset - Cross && p.Y - Head + scroll < c.Top + Pad + Icon) Source.Remove(c.Of);
+            if (p.X >= Size.X - Inset - Cross && p.Y - Head + scroll < c.Top + Pad + Icon) Throw(c, 1);
             else if (CanOpen(c.Of)) Go(c.Of);
         }
         else if (!Source.Allowed) Later(Source.Request(), may => { if (!may) Shell.Open("ms-settings:privacy-notifications"); });

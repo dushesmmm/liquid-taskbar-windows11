@@ -290,7 +290,7 @@ sealed partial class BarHost : Window
         TrayWindow.Stop();
         services.Tokens.Dispose();
         services.Weather.Dispose(); services.Notices.Dispose();
-        GlassPopup.CloseCurrent();
+        GlassPopup.CloseCurrent(); GlassPopup.Finish();
         bars.ForEach(b => b.Dispose());
         base.Dispose();
     }

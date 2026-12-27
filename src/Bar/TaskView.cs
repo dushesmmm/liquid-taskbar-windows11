@@ -121,7 +121,8 @@ sealed class TaskView : GlassPopup
     public override void Dispose()
     {
         if (open == this) open = null;
-        cards.Dispose();
         base.Dispose();
     }
+
+    protected override void Gone() => cards.Dispose();
 }

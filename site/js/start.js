@@ -5,6 +5,8 @@ import { state, set, emit, el, button, isDark } from './state.js';
 import { solve, pretty } from './math.js';
 import { launch, openSettings } from './bar.js';
 import * as sound from './sound.js';
+import { place } from './panels.js';
+import { nope } from './tips.js';
 
 const things = () => [
   ...['folder', 'web', 'code', 'photo', 'calc'].map(a => ({ key: a, icon: apps[a], run: () => launch(a) })),
@@ -44,9 +46,10 @@ export function search(text) {
 }
 
 export function startPanel(p, close, typed) {
-  const input = el('input'); Object.assign(input, { type: 'text', placeholder: t('find'), ariaLabel: t('find'), autocomplete: 'off', spellcheck: false });
+  const input = el('input'); Object.assign(input, { type: 'text', placeholder: t('searchWord'), ariaLabel: t('find'), autocomplete: 'off', spellcheck: false });
   const head = el('label', 'find', icons.search); head.append(input);
-  const body = el('div', 'found'); p.append(head, body); p.ariaLabel = t('start');
+  const top = el('div', 'top'), off = button('ico', icons.power, () => nope(off), t('power')), again = button('ico', icons.reload, () => nope(again), t('restartPc')); top.append(head, off, again);
+  const body = el('div', 'found'); p.append(top, body); p.ariaLabel = t('start');
   let rows = [], at = 0;
   const pick = i => { at = i; [...body.children].forEach((e, k) => e.classList.toggle('sel', k === i)); };
   const go = i => { const r = rows[i]; if (!r) return; close(); r.run(); };
@@ -54,7 +57,7 @@ export function startPanel(p, close, typed) {
   function show() {
     const q = input.value; body.className = 'found' + (q.trim() ? '' : ' grid'); body.replaceChildren();
     if (!q.trim()) {
-      rows = things(); body.append(...rows.map((r, i) => button('tile', r.icon + `<span>${t(r.key)}</span>`, () => go(i)))); at = -1; return;
+      rows = things(); body.append(...rows.map((r, i) => button('tile', r.icon + `<span>${t(r.key)}</span>`, () => go(i)))); at = -1; place(); return;
     }
     const sum = /[+\-*/^%×÷]/.test(q.trim().slice(1)) ? solve(q) : null; rows = search(q);
     if (rows[0]?.key === 'calc' && q.length > 4) emit('did', 'search');
@@ -63,7 +66,8 @@ export function startPanel(p, close, typed) {
       const b = button('row sum', `${icons.back}<span><b></b><small>${t('copyResult')}</small></span>`, () => run()), run = () => navigator.clipboard?.writeText(String(sum)).then(() => b.querySelector('small').textContent = t('copied'), () => { });
       b.querySelector('svg').outerHTML = apps.calc; b.querySelector('b').textContent = '= ' + pretty(sum); rows = [{ run, stay: true }, ...rows]; body.prepend(b);
     }
-    if (!rows.length) body.append(el('p', 'none', t('nothing'))); else pick(0);
+    const web = () => window.open('https://www.google.com/search?q=' + encodeURIComponent(q.trim()), '_blank', 'noopener'); rows.push({ run: web });
+    body.append(button('row web', icons.globe + '<span></span>', () => go(rows.length - 1))); body.lastChild.querySelector('span').textContent = t('google').replace('{0}', q.trim()); pick(0); place();
   }
   input.addEventListener('input', show);
   input.addEventListener('keydown', e => {

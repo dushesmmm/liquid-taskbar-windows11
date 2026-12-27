@@ -5,7 +5,7 @@
 body{margin:0;background:var(--back);color:#fff;font:17px/1.55 var(--text);transition:background-color .8s;overflow-x:clip}
 h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
 a{color:inherit;text-underline-offset:3px}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
-:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:6px}
+:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:6px}html:not(.keys) .desk :is(:focus-visible,.slide){outline:none!important}
 
 .desk{position:relative;height:100svh;min-height:620px;overflow:hidden;user-select:none;touch-action:pan-y;background:linear-gradient(130deg,var(--p0),var(--p1) 45%,var(--p2) 80%,var(--p3))}
 #glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .5s}.ready #glass{opacity:1}
@@ -50,3 +50,4 @@ footer{font-size:14px;opacity:.78;border-top:1px solid #ffffff24;padding-top:22p
   .two,.lists{grid-template-columns:minmax(0,1fr)}main .scenes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:480px){.hero .guide{margin:12px 0 0;display:block}}

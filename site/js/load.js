@@ -29,16 +29,25 @@ export function graph(g, list, x, y, w, h, color, top) {
   g.strokeStyle = color; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke();
   g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.globalAlpha = .18; g.fillStyle = color; g.fill(); g.globalAlpha = 1;
 }
-export const speed = v => v.toFixed(v < 10 ? 1 : 0) + ' MB/s';
+export const speed = v => v >= 1 ? t('mbs').replace('{0}', v.toFixed(1).replace('.', document.documentElement.lang === 'ru' ? ',' : '.')) : t('kbs').replace('{0}', Math.round(v * 1024));
 
-/** Скорость сети за минуту: появляется, когда мышь на значке Wi-Fi. */
+/** Плавная кривая, как Chart.cs: яркая с заливкой или бледная. */
+function curve(g, list, w, h, top, color, pale) {
+  const at = i => [w * i / (LONG - 1), h - 2 - (h - 4) * Math.min(1, list[i] / top)]; let [px, py] = at(0);
+  g.beginPath(); g.moveTo(px, py); for (let i = 1; i < list.length; i++) { const [x, y] = at(i), m = (px + x) / 2; g.bezierCurveTo(m, py, m, y, x, y); [px, py] = [x, y]; }
+  g.strokeStyle = g.fillStyle = color; g.globalAlpha = pale ? .45 : .95; g.lineWidth = pale ? 1.6 : 1.8; g.stroke();
+  if (!pale) { g.lineTo(w, h); g.lineTo(0, h); g.globalAlpha = .12; g.fill(); } g.globalAlpha = 1;
+}
+
+/** Скорость сети за минуту: появляется, когда мышь на значке Wi-Fi. Разметка из NetworkPopup.cs. */
 export function netPanel(p) {
-  p.ariaLabel = t('network');
-  const c = el('canvas'), g = c.getContext('2d'), note = el('div', 'flow'); c.width = 560; c.height = 200;
-  p.append(el('header', '', `<b>${state.wifi ? 'Wi-Fi' : t('off')}</b><small>${t('minute')}</small>`), c, note);
+  p.classList.add('net'); p.ariaLabel = t('network');
+  p.innerHTML = `<header><b>${state.wifi ? 'Wi-Fi' : t('noInternet')}</b><small>${state.wifi ? t('home') : ''}</small></header><div class="plot"><small></small><canvas width="560" height="172"></canvas></div><div class="flow"><div><small><i></i>${t('down')}</small><b></b></div><div><small><i class="pale"></i>${t('up')}</small><b></b></div></div>`;
+  const g = p.querySelector('canvas').getContext('2d'), [down, up] = p.querySelectorAll('.flow b'), peak = p.querySelector('.plot small');
   p.redraw = () => {
-    const ink = getComputedStyle(p).color; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 280, 100);
-    graph(g, past.down, 0, 4, 280, 94, ink); note.innerHTML = `<span>↓ <b>${speed(load.down)}</b></span><span>↑ <b>${speed(load.up)}</b></span>`;
+    const ink = getComputedStyle(p).color, top = Math.max(...past.down, ...past.up); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 280, 86);
+    curve(g, past.down, 280, 86, Math.max(top, .01), ink); curve(g, past.up, 280, 86, Math.max(top, .01), ink, true);
+    peak.textContent = speed(top); down.textContent = speed(load.down); up.textContent = speed(load.up);
   };
   p.redraw();
 }

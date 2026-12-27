@@ -13,6 +13,8 @@ abstract class Window : IDisposable
     static readonly Dictionary<nint, Window> All = [];
     static readonly WndProc Proc = Dispatch; // держим ссылку, иначе GC соберёт делегат
     static bool registered;
+    const nint LeaveTimer = 99;
+    Action? gone;
 
     public nint Hwnd { get; }
 
@@ -42,7 +44,15 @@ abstract class Window : IDisposable
     {
         try
         {
-            if (All.TryGetValue(h, out var win) && win.OnMessage(m, w, l) is { } r) return r;
+            if (All.TryGetValue(h, out var win))
+            {
+                if (win.gone is { } gone)
+                {
+                    if (m == 0x113 && w == LeaveTimer) gone();
+                    return m == 0x84 ? -1 : m is 0x113 or 0x200 or (>= 0x201 and <= 0x20E) ? 0 : Win32.DefWindowProcW(h, m, w, l);
+                }
+                if (win.OnMessage(m, w, l) is { } r) return r;
+            }
         }
         catch (Exception e) { Log.Error(e); }
         return Win32.DefWindowProcW(h, m, w, l);
@@ -50,6 +60,13 @@ abstract class Window : IDisposable
 
     /// <summary>null - отдать сообщение системе.</summary>
     protected virtual nint? OnMessage(uint msg, nint w, nint l) => null;
+
+    /// <summary>Окно доигрывает уход: сообщений больше не получает, через ms вызовет done.</summary>
+    protected void LeaveAfter(int ms, Action done)
+    {
+        gone = done;
+        Win32.SetTimer(Hwnd, LeaveTimer, ms, 0);
+    }
 
     public void Place(Rect r) =>
         Win32.SetWindowPos(Hwnd, -1, r.Left, r.Top, r.Width, r.Height, 0x0010 /* NOACTIVATE */);

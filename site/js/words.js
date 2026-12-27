@@ -2,6 +2,7 @@
 import { state, set, emit } from './state.js';
 import { page } from './page-words.js';
 import { more } from './bar-words.js';
+import { panels } from './panel-words.js';
 
 const ui = {
   en: {
@@ -42,7 +43,7 @@ const ui = {
   },
 };
 
-for (const l in ui) Object.assign(ui[l], more[l]);
+for (const l in ui) Object.assign(ui[l], more[l], panels[l]);
 
 export const t = key => ui[state.lang][key] ?? key;
 /** Слово на всех языках сразу: поиск понимает любой. */

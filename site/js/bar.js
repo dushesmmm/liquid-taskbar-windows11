@@ -8,13 +8,15 @@ import * as wins from './windows.js';
 import { openPanel, closePanel, current, place } from './panels.js';
 import { startPanel } from './start.js';
 import { calcPanel } from './calc.js';
-import { quickPanel, calendarPanel, previewPanel, menuPanel } from './popups.js';
+import { calendarPanel, previewPanel, menuPanel } from './popups.js';
+import { quickPanel } from './quick.js';
+import { claudeRing, claudePanel } from './claude.js';
 import { weatherPanel, weather, degrees, cityRows } from './weather.js';
 import { load, netPanel } from './load.js';
 import { songPanel } from './song.js';
 import { showMenu } from './menus.js';
 import { settingsPanel, settingsSpot } from './settings.js';
-import { dragIcons } from './reorder.js';
+import { dragIcons, dragBlocks } from './reorder.js';
 
 export let bar;
 const parts = {}, dips = new Map(); // островок -> {y, v}
@@ -40,11 +42,11 @@ export function buildBar(root) {
   });
   isle('apps', ...list); dragIcons(parts.apps, () => { clearTimeout(hoverTimer); if (current()?.startsWith('preview')) closePanel(); });
 
-  const ring = el('div', 'it ring', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" opacity=".3"/><path d="M12 2.5a9.5 9.5 0 0 1 6.5 16.4"/></svg>${icons.claude}`);
-  ring.title = t('claude');
+  // Под курсором звёздочка уходит в точку, на её месте вырастает процент. Клик показывает числа.
+  const ring = b('claude', claudeRing(), () => openPanel('menu:claude', parts.claudeB, claudePanel));
   isle('load', ...['cpu', 'memory', 'gpu'].map(k => { const x = b(k, icons[k] + '<span></span>', () => launch('tasks')); x.classList.add('num'); return x; })); isle('claude', ring);
 
-  const status = [b('wifi', icons.wifi, () => quick()), b('volume', icons.volume + '<span></span>', () => quick()),
+  const status = [b('wifi', icons.wifi, () => quick(parts.wifiB)), b('volume', icons.volume + '<span></span>', () => quick(parts.volumeB)),
     b('weather', icons.cloud + '<span></span>', () => openPanel('weather', parts.weatherB, weatherPanel)),
     b('clock', '<span><b></b><small></small></span>', () => openPanel('calendar', parts.clockB, calendarPanel))];
   isle('status', ...status);
@@ -53,11 +55,13 @@ export function buildBar(root) {
   hovering(parts.wifiB, 'preview:net', netPanel);
 
   bar.addEventListener('contextmenu', e => { clearTimeout(hoverTimer); showMenu(e, bar); });
+  for (const n of state.blocks) if (parts[n]) bar.append(parts[n]);
+  dragBlocks(bar, () => { clearTimeout(hoverTimer); closePanel(); }, () => { state.blocks = [...bar.children].map(e => Object.keys(parts).find(k => parts[k] === e)).filter(k => k !== 'start'); set({ blocks: state.blocks }); });
   refresh(); tick(); numbers();
 }
 
-const quick = () => openPanel('quick', parts.status, quickPanel);
-export const openStart = text => openPanel('startmenu', parts.startB, (p, close) => startPanel(p, close, text));
+const quick = at => openPanel('quick', at, p => quickPanel(p, at));
+export const openStart = text => openPanel('startmenu', parts.startB, (p, close) => startPanel(p, close, text), { spot: (d, e) => ({ x: (d.width - e.offsetWidth) / 2, y: Math.max(12, (d.height - e.offsetHeight) / 2) }) });
 export const openSettings = page => { closePanel(); return openPanel('settings', bar, (p, close) => settingsPanel(p, close, typeof page === 'string' ? page : undefined), { x: bar.closest('.desk').clientWidth / 2, spot: settingsSpot }); };
 /** Выбор города: из настроек, как в программе. */
 export const openCities = () => { closePanel(); openPanel('menu', parts.weatherB.offsetWidth ? parts.weatherB : bar, (p, close) => menuPanel(p, close, cityRows())); };
@@ -71,7 +75,7 @@ let loud = 60;
 export const islands = () => bar ? [...bar.querySelectorAll('.isle')].filter(e => e.offsetWidth) : [];
 
 /** Запустить программу по имени: из «Пуска», поиска и меню. */
-export function launch(app) { if (app === 'calc') { closePanel(); openPanel('calc', icon('calc'), calcPanel); } else wins.raise(app); }
+export function launch(app) { if (app === 'calc') { closePanel(); openPanel('calc', icon('calc').offsetWidth ? icon('calc') : bar, calcPanel); } else wins.raise(app); }
 function clickApp(app, x) {
   if (app === 'calc') return void openPanel('calc', x, calcPanel);
   if (current()?.startsWith('preview')) closePanel();
@@ -106,12 +110,12 @@ export function refresh() {
   parts.weatherB.querySelector('svg').outerHTML = icons[weather().icon]; parts.weatherB.querySelector('span').textContent = degrees();
   parts.music.hidden = !state.showMusic; parts.weatherB.hidden = !state.showWeather; parts.claude.hidden = !state.showClaude;
   parts.cpuB.hidden = parts.memoryB.hidden = !state.showLoad; parts.gpuB.hidden = !state.showGpu; parts.load.hidden = !state.showLoad && !state.showGpu;
-  parts.volumeB.querySelector('span').textContent = state.volume + '%';
+  parts.volumeB.querySelector('span').textContent = state.volume; parts.volumeB.classList.toggle('muted', !state.volume); claudeRing(parts.claudeB);
   parts.song.querySelector('i').replaceChildren(cover(s.c, 96));
   parts.volumeB.querySelector('svg').outerHTML = state.volume ? icons.volume : icons.mute;
   parts.wifiB.style.opacity = state.wifi ? '' : .45;
   const front = wins.active();
-  icon('tasks').hidden = !wins.isOpen('tasks');
+  for (const x of parts.apps.children) { const a = x.dataset.app; x.hidden = (a === 'tasks' || state.unpinned.includes(a)) && !wins.isOpen(a); }
   for (const x of parts.apps.children) { const w = wins.of(x.dataset.app); x.classList.toggle('open', !!w?.open); x.classList.toggle('front', !!w && w === front); }
 }
 export function tick() {
@@ -126,7 +130,7 @@ export function tick() {
 function numbers() {
   if (!bar) return;
   for (const k of ['cpu', 'memory', 'gpu']) { const v = Math.round(load[k]) + '%', x = parts[k + 'B']; x.querySelector('span').textContent = v; x.ariaLabel = `${t(k)} ${v}`; }
-  document.querySelector('.panel.net')?.redraw(); emit('dirty');
+  document.querySelector('.panel.net')?.redraw?.(); emit('dirty');
 }
 export function showPulse(p) {
   const quiet = !sound.isPlaying(); if (quiet && still) return; still = quiet;

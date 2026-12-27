@@ -66,9 +66,10 @@ Click $x; Wait-Ui 400; $one = (Popup 'окна') -ne 0; Click $x; Wait-Ui 300
 $f.WindowState = 'Normal'; $f.BackColor = 'Magenta'; $f2.BackColor = 'Lime'; $f.SetDesktopLocation(60, 60); $f2.SetDesktopLocation(460, 60); Wait-Ui 300
 function Seen { $b = [Drawing.Bitmap]::new(800, 300); [Drawing.Graphics]::FromImage($b).CopyFromScreen($f.Left, $f.Top, 0, 0, $b.Size)
   "$($b.GetPixel(150, 120).ToArgb() -eq [Drawing.Color]::Magenta.ToArgb())/$($b.GetPixel(550, 120).ToArgb() -eq [Drawing.Color]::Lime.ToArgb())" }
-$s0 = Seen; Click $x; Wait-Ui 400; $m = Popup 'окна'; $s = foreach ($k in 0x25, 0x27) { [void][N]::PostMessage($m, 0x100, [IntPtr]$k, [IntPtr]0); Wait-Ui 900; Seen }
+$f.TopMost = $true; $f2.TopMost = $true; Wait-Ui 200; $s0 = Seen; if ($s0 -ne 'True/True') { 'ВНИМАНИЕ: тестовые окна чем-то закрыты, подглядывание не считается' }; Click $x; Wait-Ui 400; $m = Popup 'окна'; $s = foreach ($k in 0x25, 0x27) { [void][N]::PostMessage($m, 0x100, [IntPtr]$k, [IntPtr]0); Wait-Ui 900; Seen }
 Esc $m; Wait-Ui 500
 "ПОДГЛЯДЫВАНИЕ: видно по одному окну = $((($s | Sort-Object) -join ' ') -eq 'False/True True/False'), после Esc как было = $((Seen) -eq $s0) ($s)"
+$f.TopMost = $false; $f2.TopMost = $false
 Click $x; Wait-Ui 400; $m = Popup 'окна'
 $held = [N]::GetForegroundWindow() -eq $m
 foreach ($k in 0x27, 0x0D) { [void][N]::PostMessage($m, 0x100, [IntPtr]$k, [IntPtr]0) }; Wait-Ui 600

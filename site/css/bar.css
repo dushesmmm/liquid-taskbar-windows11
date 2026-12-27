@@ -2,14 +2,18 @@
 .bar{position:absolute;left:50%;bottom:calc(var(--gap,8)*1px);transform:translateX(-50%);display:flex;gap:10px;font-size:calc(var(--h)/44*10px);line-height:1.2;color:var(--fg);--fg:#fff;--hover:#ffffff28;font-family:var(--text)}
 [data-theme=light] .bar,[data-theme=light] .panel{--fg:#101420;--hover:#0000001c}
 .isle{display:flex;align-items:center;height:4.4em;border-radius:1.8em;padding:0 .4em;position:relative}
-.it{position:relative;display:flex;align-items:center;justify-content:center;height:3.6em;min-width:3.6em;border-radius:1.4em;color:var(--fg);transition:background-color .15s}
-button.it:hover{background:var(--hover)}button.it:active svg,button.it:active canvas{transform:scale(.9)}
-.it:focus-visible{outline:1px solid currentColor;outline-offset:-1px;border-radius:1.4em;background:var(--hover)}
+.it{position:relative;display:flex;align-items:center;justify-content:center;height:3.6em;min-width:3.6em;border-radius:1.4em;color:var(--fg);transition:scale .28s cubic-bezier(.34,1.7,.5,1)}
+/* Под курсором кнопка растёт, при нажатии проседает, подложки нет: BarItem.cs, у каждой свой Grow. */
+@media(hover:hover){.it:hover{scale:var(--grow,1.12)}}.it.here{scale:var(--grow,1.12)}button.it:active{scale:.9}
+.isle.start .it{--grow:1.15}.it.song{--grow:1.03}.it.num{--grow:1.05}.it.weather{--grow:1.06}.it.clock{--grow:1.04}
+@media(prefers-reduced-motion:reduce){.it,.it *{transition:none!important}}
+.bar[hidden]{display:none}.isle.held{z-index:3}
+.it:focus-visible{outline:1px solid currentColor;outline-offset:-1px;border-radius:1.4em}
 .it svg{width:2em;height:2em;display:block;transition:transform .12s}.it b{font-size:1.3em;font-weight:600}.it small{font-size:1.15em}
-.isle.start .it svg{width:2.4em;height:2.4em}
-.song{gap:.9em;padding:0 .6em 0 .5em;justify-content:flex-start;width:13.6em}.song canvas{display:block;width:3em;height:3em;border-radius:.6em}
+.isle.start .it svg{width:2.7em;height:2.7em}
+.song{gap:.9em;padding:0 .6em 0 .5em;justify-content:flex-start;width:13.2em}.song canvas{display:block;width:3em;height:3em;border-radius:.6em}
 .song span,.clock span{display:grid;gap:.1em;white-space:nowrap}.song span>*{overflow:hidden;text-overflow:ellipsis}
-.pulse{gap:.3em}.pulse i{width:.3em;height:2em;border-radius:.2em;background:currentColor;transform:scaleY(.2)}
+.pulse{gap:.3em;width:4.3em}.pulse i{width:.3em;height:2em;border-radius:.2em;background:currentColor;transform:scaleY(.2)}
 .appb{width:4em;touch-action:none}.appb .app{width:2.4em;height:2.4em}.appb.held{z-index:2;background:none!important}
 .appb u{position:absolute;bottom:-.1em;left:50%;width:.4em;height:.3em;margin-left:-.2em;border-radius:.2em;background:currentColor;opacity:0;transition:width .2s,margin .2s}
 .appb.open u{opacity:1}.appb.front u{width:1.4em;margin-left:-.7em}
@@ -23,12 +27,15 @@ button.it:hover{background:var(--hover)}button.it:active svg,button.it:active ca
 .color .app-photo .b{fill:#f08a5d}.color .app-photo .a{fill:#5a3b7e}.color .app-photo circle.a{fill:#ffe2a8}
 .color .app-calc .b{fill:#e9ebf2}.color .app-calc .a{fill:#39405a}
 .color .app-tasks .b{fill:#1d6fb8}.color .app-tasks .a{fill:#bfe6ff}
-.ring svg{position:absolute;inset:.5em;width:2.6em;height:2.6em}.ring svg+svg{inset:.95em;width:1.7em;height:1.7em}
-.it.weather{gap:.4em;padding:0 .7em}.it.weather span{font-size:1.3em;font-weight:600}
-.it.num{gap:.5em;min-width:6.2em}.it.num svg{width:1.7em;height:1.7em}.it.wifi svg,.it.volume svg{width:1.7em;height:1.7em}.it.num span{font-size:1.3em;font-weight:600;min-width:2em;font-variant-numeric:tabular-nums}
-.it.volume span{display:none;font-size:1.2em;font-weight:600}.it.volume:hover span{display:block}.it.volume:hover svg{display:none}
+.it.claude svg{width:3.6em;height:3.6em}.it.claude .star{transform-origin:50% 50%}.it.claude .spent{transition:stroke-dasharray .6s}.it.claude.empty .spent{opacity:0}
+.it.claude span{position:absolute;font-size:1.2em;font-weight:600}.it.volume span{position:absolute;font-size:1.3em;font-weight:600}
+.it :is(.star),.it.claude span,.it.volume :is(svg,span){transition:opacity .17s,scale .28s cubic-bezier(.34,1.7,.5,1)}
+.it.claude span,.it.volume span{opacity:0;scale:.6}
+.it.claude:not(.empty):is(:hover,.here) span,.it.volume:not(.muted):hover span{opacity:1;scale:1}.it.claude:not(.empty):is(:hover,.here) .star,.it.volume:not(.muted):hover svg{opacity:0;scale:.4}
+.it.weather{gap:.4em;padding:0 .8em}.it.weather svg{width:1.8em;height:1.8em}.it.weather span{font-size:1.3em;font-weight:600}
+.it.num{gap:.6em;width:6.6em;padding-left:.8em;justify-content:flex-start}.it.num svg,.it.wifi svg,.it.volume svg{width:1.6em;height:1.6em}.it.wifi,.it.volume{min-width:3.2em}.it.num span{font-size:1.3em;font-weight:600;font-variant-numeric:tabular-nums}
 .bar [hidden]{display:none}.faint .song canvas,.faint .player canvas{filter:grayscale(1);opacity:.7}
-.it.clock{padding:0 .9em;text-align:center}
+.it.clock{padding:0 .8em;text-align:center}
 .plain .isle,.plain .panel{background:#ffffff1f;backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px #ffffff59,0 8px 24px #0005}
 @media(max-width:900px){.isle.claude,.isle.load,.song span,.it.weather{display:none}.song{width:auto;padding:0 .3em}.bar{gap:6px}}
 @media(max-width:520px){.it.wifi,.it.volume,.isle.music .pulse{display:none}.appb{width:3.6em}}

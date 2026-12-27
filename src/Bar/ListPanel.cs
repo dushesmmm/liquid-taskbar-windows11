@@ -5,12 +5,12 @@ using WindowsBar.Graphics;
 
 namespace WindowsBar.Bar;
 
-/// <summary>Строка списка. Pin - справа булавка, Pinned - уже закреплена. Input - вместо подписей поле ввода, его рисует сам список.</summary>
+/// <summary>Строка списка. Icon - цветной значок вместо Glyph, Dots - справа три точки, открывают Menu. Pin - справа булавка, Pinned - уже закреплена. Input - вместо подписей поле ввода, его рисует сам список.</summary>
 sealed record ListRow(string Glyph, string Title, string Note = "", bool On = false, Action? Do = null, Action<Anchor>? Menu = null, bool Input = false,
-    (CompositionBrush Brush, Vector2 Size)? Picture = null, Action? Pin = null, bool Pinned = false)
+    (CompositionBrush Brush, Vector2 Size)? Picture = null, Action? Pin = null, bool Pinned = false, CompositionBrush? Icon = null, bool Dots = false)
 {
     public const float PictureWide = 72, PictureHigh = 40, PinWide = 40;
-    public bool Looks(ListRow o) => (Glyph, Title, Note, On, Input, Picture, Pinned) == (o.Glyph, o.Title, o.Note, o.On, o.Input, o.Picture, o.Pinned);
+    public bool Looks(ListRow o) => (Glyph, Title, Note, On, Input, Picture, Pinned, Icon, Dots) == (o.Glyph, o.Title, o.Note, o.On, o.Input, o.Picture, o.Pinned, o.Icon, o.Dots);
 }
 
 /// <summary>Список: сверху назад и своя кнопка, строки с прокруткой, внизу ссылка в «Параметры».</summary>
@@ -87,12 +87,12 @@ abstract class ListPanel : GlassPopup
         TextVisual Write(string s, float size, bool bold = false, bool icon = false, float opacity = 1)
         {
             var t = new TextVisual(size, bold ? FontWeight.SemiBold : FontWeight.Normal, Look.Text, Scale, icon);
-            t.Set(s, RowWidth - (r.Picture != null ? 24 + ListRow.PictureWide : 52) - (r.Pin != null ? ListRow.PinWide : 34));
+            t.Set(s, RowWidth - (r.Picture != null ? 24 + ListRow.PictureWide : 52) - (r.Pin != null ? ListRow.PinWide : 34) - (r.Dots ? ListRow.PinWide : 0));
             t.Root.Opacity = opacity;
             v.Children.InsertAtTop(t.Root);
             return t;
         }
-        var x = r.Glyph.Length > 0 ? 52f : 12;
+        var x = r.Glyph.Length > 0 || r.Icon != null ? 52f : 12;
         if (r.Picture is var (brush, full))
         {
             var size = full * MathF.Min(ListRow.PictureWide / full.X, ListRow.PictureHigh / full.Y);
@@ -102,6 +102,12 @@ abstract class ListPanel : GlassPopup
             p.Offset = new(12 + (ListRow.PictureWide - size.X) / 2, (Row - size.Y) / 2, 0);
             v.Children.InsertAtTop(p);
             x = 12 + ListRow.PictureWide + 12;
+        }
+        else if (r.Icon != null)
+        {
+            var p = Gfx.Compositor.CreateSpriteVisual();
+            (p.Brush, p.Size, p.Offset) = (r.Icon, new(26), new(14, (Row - 26) / 2, 0));
+            v.Children.InsertAtTop(p);
         }
         else foreach (var (layer, opacity) in new[] { (Sys.Network.Ghost(r.Glyph), 0.3f), (r.Glyph, 1f) })
         {
@@ -123,10 +129,15 @@ abstract class ListPanel : GlassPopup
             var pin = Write(r.Pinned ? "\uE842" : "\uE718", 14, icon: true, opacity: r.Pinned ? 1 : 0.4f);
             pin.Place(RowWidth - ListRow.PinWide / 2 - pin.Middle.X, Row / 2 - pin.Middle.Y);
         }
+        if (r.Dots)
+        {
+            var dots = Write("\uE712", 14, icon: true, opacity: 0.7f);
+            dots.Place(RowWidth - ListRow.PinWide / 2 - dots.Middle.X, Row / 2 - dots.Middle.Y);
+        }
         if (r.On)
         {
             var ok = Write("\uE73E", 14, icon: true);
-            ok.Place(RowWidth - 16 - ok.Size.X, (Row - ok.Size.Y) / 2);
+            ok.Place(RowWidth - (r.Dots ? ListRow.PinWide + 6 : 16) - ok.Size.X, (Row - ok.Size.Y) / 2);
         }
         return v;
     }
@@ -155,7 +166,7 @@ abstract class ListPanel : GlassPopup
         Select(0);
     }
 
-    void Select(int i)
+    protected void Select(int i)
     {
         if (i >= 0 && (i >= rows.Count || rows[i].Input || rows[i].Do == null)) i = -1;
         if (i >= 0) mark.Offset = new(Side, i * Row, 0);
@@ -181,6 +192,7 @@ abstract class ListPanel : GlassPopup
         {
             if (rows[i].Input) ClickInput(p.X - Side);
             else if (rows[i].Pin is { } pin && p.X - Side >= RowWidth - ListRow.PinWide) pin();
+            else if (rows[i].Dots && p.X - Side >= RowWidth - ListRow.PinWide) OpenMenu(i);
             else rows[i].Do?.Invoke();
         }
     }

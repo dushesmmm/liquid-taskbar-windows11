@@ -16,7 +16,7 @@ const PATH = [
   { id: 'dive', at: () => icon('photo'), before: () => wins.raise('photo'), done: did('dive') },
   { id: 'over', at: () => bar, before: () => { set({ over: true }); wins.raise('code'); }, done: did('max') },
   { id: 'load', at: () => part('load'), before: () => wins.maximize('code', false), done: kind => kind === 'windows' && wins.isOpen('tasks') },
-  { id: 'claude', at: () => part('claude'), before: () => wins.close('tasks') },
+  { id: 'claude', at: () => part('claude'), before: () => wins.close('tasks'), done: panel('menu:claude') },
   { id: 'net', at: () => part('wifi'), done: panel('preview:net') },
   { id: 'volume', at: () => part('volume'), done: did('volume') },
   { id: 'quick', at: () => part('wifi'), done: panel('notices') },

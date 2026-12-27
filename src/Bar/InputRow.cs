@@ -8,7 +8,7 @@ using WindowsBar.Search;
 namespace WindowsBar.Bar;
 
 /// <summary>Поле ввода внутри списка, справа стрелка «готово». Секретное прячет буквы, рядом глаз.</summary>
-sealed class InputRow(string hint, bool secret = false, string text = "")
+sealed class InputRow(string hint, bool secret = false, string text = "", string glyph = "\uE72A")
 {
     const float Left = 8, Button = 40, Inside = 14;
     readonly InputLine line = Start(text);
@@ -37,7 +37,7 @@ sealed class InputRow(string hint, bool secret = false, string text = "")
             row.Children.InsertAtTop(g.Root);
         }
         if (secret) Glyph(open ? "\uED1A" : "\uE7B3", size.X - Left - 1.5f * Button);
-        Glyph("\uE72A", size.X - Left - Button / 2);
+        Glyph(glyph, size.X - Left - Button / 2);
         var room = wide - (secret ? 2 : 1) * Button - Inside;
         string Seen(string s) => open || !secret ? s : new('•', s.Length);
         // Длинный текст показываем с хвоста, до курсора.

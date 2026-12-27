@@ -1,4 +1,4 @@
-// Значки программ переставляются мышью, соседи отъезжают.
+// Значки программ и сами блоки переставляются мышью, соседи отъезжают.
 import { emit, calm } from './state.js';
 
 export function dragIcons(isle, started) {
@@ -21,3 +21,32 @@ export function dragIcons(isle, started) {
     held = null;
   });
 }
+
+/** Блоки берутся за любую кнопку, кроме программ. «Пуск» всегда первый (BarWindow.Blocks.cs). */
+export function dragBlocks(bar, started, done) {
+  let held = null, from, base, moved = false;
+  const slide = () => { const t0 = performance.now(), go = n => { emit('dirty'); if (n - t0 < 280) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+  const glide = (o, by) => calm.matches || !by || o.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  bar.onpointerdown = e => { const g = e.target.closest('.isle'); held = e.button || !g || g.matches('.start,.apps') ? null : g; if (held) { from = e.clientX; base = held.offsetLeft; moved = false; } };
+  dragBlocks.move = e => {
+    if (!held) return; const by = e.clientX - from;
+    if (!moved) { if (Math.abs(by) < 6) return; moved = true; started(); held.classList.add('held'); }
+    const all = [...bar.children].filter(o => o.offsetWidth), x = Math.min(bar.offsetWidth - held.offsetWidth, Math.max(0, base + by)), mid = x + held.offsetWidth / 2;
+    const index = all.filter(o => o !== held && (o.matches('.start') || o.offsetLeft + o.offsetWidth / 2 < mid)).length;
+    if (index !== all.indexOf(held)) {
+      const was = new Map(all.map(o => [o, o.offsetLeft])), rest = all.filter(o => o !== held);
+      if (rest[index]) rest[index].before(held); else rest.at(-1).after(held);
+      for (const o of rest) glide(o, was.get(o) - o.offsetLeft); slide();
+    }
+    held.style.transform = `translateX(${x - held.offsetLeft}px)`; emit('dirty');
+  };
+  dragBlocks.end = () => {
+    if (held && moved) {
+      const o = held, by = parseFloat(o.style.transform.slice(11)) || 0; o.classList.remove('held'); o.style.transform = ''; glide(o, by); slide(); done();
+      const stop = e => { e.stopPropagation(); e.preventDefault(); }; bar.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => bar.removeEventListener('click', stop, true), 50);
+    }
+    held = null;
+  };
+}
+addEventListener('pointermove', e => dragBlocks.move?.(e));
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => dragBlocks.end?.());

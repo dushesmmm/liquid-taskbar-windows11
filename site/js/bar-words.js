@@ -40,7 +40,7 @@ export const more = {
     musicNote: 'Обложка, трек и столбики', glassCover: 'Прозрачная обложка', place: 'Город', seconds: 'Секунды', weekday: 'День недели', date: 'Дата',
     dive: 'Окна ныряют в стекло', diveNote: 'Сворачиваются в бар и всплывают обратно', over: 'Поверх окон', overNote: 'Развёрнутые окна доходят до низа экрана',
     language: 'Язык', play: 'Играть', stop: 'Пауза', prevSong: 'Предыдущий трек', nextTrack: 'Следующий трек', mute: 'Без звука', unmute: 'Включить звук', maximize: 'Развернуть', restore: 'Вернуть размер',
-    minute: 'За минуту', cities: 'Лондон|Нью-Йорк|Рейкьявик|Токио', feelsLike: 'Ощущается как {0}°', windNow: 'Ветер {0} м/с',
+    minute: 'За минуту', cities: 'Лондон|Нью-Йорк|Рейкьявик|Токио', feelsLike: 'Ощущается {0}°', windNow: 'Ветер {0} м/с',
   },
   zh: {
     closeIt: '关闭',    live: '动态壁纸', liveNote: '封面配色背景、时钟和音乐', scene: '背景', plateGlass: '卡片玻璃', clean: '清透', frost: '磨砂', thick: '厚实', none: '无',

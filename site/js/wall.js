@@ -68,6 +68,6 @@ export function caption(layer, side) {
   label.style.opacity = bare;
   side.forEach((m, i) => {
     const e = label.children[i], text = `<b>${t(i ? 'mainOne' : 'second')}</b> ${t(m.live ? m.card ? 'withClock' : 'liveOnly' : 'usualWall')}`, p = e.querySelector('p');
-    e.style.cssText = `left:${m.x - m.w / 2}px;top:${m.y - m.h / 2}px;width:${m.w}px;height:${m.h}px`; if (p.dataset.is !== text) { p.dataset.is = text; p.innerHTML = text; }
+    e.style.cssText = `left:${m.x - m.w / 2}px;top:${m.y - m.h / 2}px;width:${m.w}px;height:${m.h}px${i ? '' : `;background:rgb(0 0 0/${(.85 - .0085 * state.bright2).toFixed(2)})`}`; if (p.dataset.is !== text) { p.dataset.is = text; p.innerHTML = text; }
   });
 }

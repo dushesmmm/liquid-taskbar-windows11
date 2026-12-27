@@ -144,7 +144,8 @@ sealed class PreviewPopup : GlassPopup
     public override void Dispose()
     {
         if (shown == this) { shown = null; Peek.Hide(); }
-        thumbs.ForEach(t => t.Dispose());
         base.Dispose();
     }
+
+    protected override void Gone() => thumbs.ForEach(t => t.Dispose());
 }
