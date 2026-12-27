@@ -15,6 +15,17 @@
 <link rel="stylesheet" href="css/page.css">
 <link rel="stylesheet" href="css/bar.css">
 <link rel="stylesheet" href="css/panels.css">
+<script>
+// После обновления сайта браузер может смешать старые файлы из кэша с новыми, и страница не запустится. Тогда один раз берём всё заново.
+addEventListener('error', async () => {
+  const root = document.documentElement, was = +sessionStorage.getItem('again') || 0;
+  if (root.matches('.gl,.plain') || Date.now() - was < 20000) return;
+  sessionStorage.setItem('again', Date.now());
+  const files = performance.getEntriesByType('resource').map(e => e.name).filter(n => n.startsWith(location.origin) && /\.(js|css)$/.test(n));
+  await Promise.allSettled(files.map(n => fetch(n, { cache: 'reload' })));
+  location.reload();
+});
+</script>
 <link rel="modulepreload" href="js/main.js">
 </head>
 <body>
