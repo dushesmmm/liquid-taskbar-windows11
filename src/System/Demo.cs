@@ -17,6 +17,13 @@ static class Demo
     public static string[] Wifi => [T("Дом"), T("Дом 5 ГГц"), T("Кофейня"), T("Гости"), T("Сосед")];
     public static string[] Clips => ["npm run build && npm run preview", "https://github.com/dushesmmm/liquid-taskbar-windows11", T("Встречаемся в 19:00 у входа"), "#7C5CFF"];
 
+    public static List<Notice> Notices { get; } =
+    [
+        new(3, "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App", "Telegram", T("Аня"), T("Встречаемся в 19:00 у входа"), DateTime.Now.AddMinutes(1)),
+        new(2, "Microsoft.Windows.Explorer", "Discord", "design", T("Скинул новые иконки, посмотри, пожалуйста, когда будет время. Там три варианта, мне больше нравится второй, но он темнее остальных"), DateTime.Now.AddMinutes(-24)),
+        new(1, "", "Windows", T("Обновления"), T("Стоит последняя версия"), DateTime.Now.AddDays(-1)),
+    ];
+
     public static Forecast Weather => new(21, 22, 3, Sky.Partly, true, new[] { Sky.Partly, Sky.Clear, Sky.Clear, Sky.Rain, Sky.Cloudy }
         .Select((s, i) => new Day(DateTime.Today.AddDays(i), s, 12 + i % 3, 21 + i * 2 % 5)).ToList(), DateTime.UtcNow);
 

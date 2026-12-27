@@ -198,9 +198,40 @@ sealed class Player
         }
     }
 
-    void ReadTime()
+    /// <param name="Shuffle">null - плеер так не умеет.</param>
+    /// <param name="Repeat">0 - нет, 1 - одну песню, 2 - всё. null - не умеет.</param>
+    /// <param name="Seek">Можно перемотать.</param>
+    public sealed record Can(bool? Shuffle, int? Repeat, bool Seek);
+    volatile Can able = new(null, null, false);
+    public Can Able => able;
+
+    /// <summary>Спросить место в песне. Обоям его сообщает плеер, а бару оно нужно, только пока открыта панель песни.</summary>
+    public void AskTime() => Run(() => { ReadTime(true); return Task.CompletedTask; });
+
+    public void Seek(float second)
     {
-        if (side == CoverSize) return;
+        if (Demo.On) { DemoSong.Seek(second); return; }
+        if (place is { } p) place = p with { At = second, Read = Environment.TickCount64 };
+        Run(async () => { if (session?.GetTimelineProperties() is { } t) await session.TryChangePlaybackPositionAsync((t.StartTime + TimeSpan.FromSeconds(second)).Ticks); });
+    }
+
+    public void Shuffle() => Run(async () => { if (session != null && able.Shuffle is { } on && await session.TryChangeShuffleActiveAsync(!on)) able = able with { Shuffle = !on }; });
+
+    /// <summary>По кругу: нет, всё, одну песню.</summary>
+    public void Repeat() => Run(async () =>
+    {
+        if (session == null || able.Repeat is not { } now) return;
+        var next = now switch { 0 => 2, 2 => 1, _ => 0 };
+        if (await session.TryChangeAutoRepeatModeAsync((Windows.Media.MediaPlaybackAutoRepeatMode)next)) able = able with { Repeat = next };
+    });
+
+    void ReadTime(bool asked = false)
+    {
+        if (Demo.On) { able = new(false, 0, true); return; }
+        if (side == CoverSize && !asked) return;
+        if (session?.GetPlaybackInfo() is { } info)
+            able = new(info.Controls.IsShuffleEnabled ? info.IsShuffleActive ?? false : null,
+                info.Controls.IsRepeatEnabled ? (int)(info.AutoRepeatMode ?? 0) : null, info.Controls.IsPlaybackPositionEnabled);
         if (session?.GetTimelineProperties() is not { } t || t.EndTime <= t.StartTime) { place = null; return; }
         var runs = Plays(session);
         var at = t.Position - t.StartTime;

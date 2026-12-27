@@ -1,5 +1,6 @@
 // Содержимое окон. Рисуем сами вдвое крупнее, чтобы на плотных экранах не мылилось.
 import { t } from './words.js';
+import { load, past, graph, speed } from './load.js';
 
 const S = 2, FONT = "'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif", MONO = "Consolas,'Cascadia Mono',ui-monospace,monospace";
 
@@ -10,7 +11,7 @@ function frame(w, h, title, body, back = '#1b1d27') {
   g.fillStyle = '#14151d'; g.fillRect(0, 0, w, 40);
   text(g, title, 16, 25, 13, '#dfe2ee', 600);
   g.strokeStyle = '#dfe2ee'; g.lineWidth = 1.2; g.beginPath();
-  g.moveTo(w - 74, 20.5); g.lineTo(w - 64, 20.5);
+  g.moveTo(w - 120, 20.5); g.lineTo(w - 110, 20.5); g.roundRect(w - 74, 15.5, 10, 10, 1.5);
   g.moveTo(w - 29, 15.5); g.lineTo(w - 19, 25.5); g.moveTo(w - 19, 15.5); g.lineTo(w - 29, 25.5); g.stroke();
   return c;
 }
@@ -42,8 +43,8 @@ const CODE = [
 const INK = { p: '#c692ff', b: '#7abeff', g: '#96dc96', y: '#f0c878', t: '#dce0ee', c: '#7c84a4' };
 
 export const pictures = {
-  photo: { size: { w: 620, h: 430 }, draw: () => frame(620, 430, t('photoTitle'), (g, w, h) => mountains(g, 0, 40, w, h - 40)) },
-  code: { size: { w: 640, h: 390 }, draw: () => frame(640, 390, t('codeTitle'), (g, w, h) => {
+  photo: { size: { w: 620, h: 430 }, draw: (w = 620, h = 430) => frame(w, h, t('photoTitle'), (g, w, h) => mountains(g, 0, 40, w, h - 40)) },
+  code: { size: { w: 640, h: 390 }, draw: (w = 640, h = 390) => frame(w, h, t('codeTitle'), (g, w, h) => {
     g.fillStyle = '#171922'; g.fillRect(0, 40, 140, h);
     ['src', '  bar.jsx', '  glass.js', '  spring.js', 'package.json'].forEach((n, i) => text(g, n.trim(), n[0] === ' ' ? 30 : 16, 70 + i * 27, 13, i === 1 ? '#fff' : '#99a0bb'));
     CODE.forEach((line, i) => {
@@ -51,11 +52,12 @@ export const pictures = {
       for (const [k, s] of line) x += text(g, k === 'c' ? '// ' + t('codeNote') : s, x, 72 + i * 28, 14, INK[k], 400, MONO);
     });
   }) },
-  web: { size: { w: 700, h: 470 }, draw: () => frame(700, 470, t('webTitle'), (g, w) => {
+  web: { size: { w: 700, h: 470 }, draw: (w = 700, h = 470) => frame(w, h, t('webTitle'), (g, w, h) => {
     round(g, 16, 50, w - 32, 32, 16, '#282b3a'); text(g, 'example.com/plants', 34, 71, 13, '#a8aec8');
     text(g, t('plants'), 34, 126, 26, '#eaf5ee', 600);
-    for (let i = 0; i < 6; i++) {
-      const x = 34 + i % 3 * 214, y = 146 + Math.floor(i / 3) * 158; round(g, x, y, 200, 144, 14, '#223e38');
+    const cols = Math.floor((w - 54) / 214), count = cols * Math.ceil((h - 146) / 158 - .1);
+    for (let n = 0; n < count; n++) {
+      const i = n % 6, x = 34 + n % cols * 214, y = 146 + Math.floor(n / cols) * 158; round(g, x, y, 200, 144, 14, '#223e38');
       g.lineWidth = 7; g.lineCap = 'round';
       for (let a = -60 + i * 3; a <= 60; a += 24 - i) {
         const r = (a - 90) * Math.PI / 180; g.strokeStyle = `rgb(${52 + i * 9},${146 + a * .7},${92 + i * 6})`;
@@ -64,13 +66,25 @@ export const pictures = {
       round(g, x + 80, y + 92, 40, 34, 6, i % 2 ? '#c9d0c4' : '#d68058');
     }
   }) },
-  folder: { size: { w: 680, h: 410 }, draw: () => frame(680, 410, t('folderTitle'), (g, w, h) => {
+  folder: { size: { w: 680, h: 410 }, draw: (w = 680, h = 410) => frame(w, h, t('folderTitle'), (g, w, h) => {
     g.fillStyle = '#171922'; g.fillRect(0, 40, 130, h);
     t('folders').split('|').forEach((n, i) => text(g, n, 18, 72 + i * 30, 13, i === 1 ? '#fff' : '#99a0bb', i === 1 ? 600 : 400));
-    t('photos').split('|').forEach((n, i) => {
-      const x = 152 + i % 3 * 174, y = 60 + Math.floor(i / 3) * 170;
+    const names = t('photos').split('|'), cols = Math.floor((w - 138) / 174), count = cols * Math.ceil((h - 60) / 170 - .1);
+    for (let k = 0; k < count; k++) {
+      const i = k % 6, n = names[i] + (k > 5 ? ' ' + (Math.floor(k / 6) + 1) : ''), x = 152 + k % cols * 174, y = 60 + Math.floor(k / cols) * 170;
       g.save(); g.beginPath(); g.roundRect(x, y, 160, 118, 8); g.clip(); mountains(g, x, y, 160, 118, i); g.restore();
       text(g, n + '.jpg', x + 2, y + 138, 13, '#d6daea');
+    }
+  }) },
+  // Диспетчер задач: четыре графика за минуту, раз в секунду рисуется заново.
+  tasks: { size: { w: 640, h: 420 }, draw: (w = 640, h = 420) => frame(w, h, t('tasks'), (g, w, h) => {
+    const cw = (w - 48) / 2, ch = (h - 88) / 2;
+    [['cpu', '#7abeff', 100], ['memory', '#c692ff', 100], ['gpu', '#96dc96', 100], ['down', '#f0c878']].forEach(([k, c, top], i) => {
+      const x = 16 + i % 2 * (cw + 16), y = 56 + Math.floor(i / 2) * (ch + 16);
+      round(g, x, y, cw, ch, 12, '#242735'); text(g, t(k === 'down' ? 'network' : k), x + 16, y + 27, 14, '#d6daea', 600);
+      const value = k === 'down' ? speed(load.down) : Math.round(load[k]) + '%', wide = (g.font = `600 14px ${FONT}`, g.measureText(value).width);
+      text(g, value, x + cw - 16 - wide, y + 27, 14, c, 600);
+      graph(g, past[k], x + 16, y + 42, cw - 32, ch - 58, c, top);
     });
   }) },
 };

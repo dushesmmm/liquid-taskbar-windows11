@@ -22,7 +22,7 @@ sealed class QuickPanel : SliderPopup
     readonly Dictionary<QuickCell, Action<Vector2>> cells = [];
     readonly List<(StartButton Button, Action Do)> foot = [];
     readonly QuickTile network, bluetooth, sound, microphone;
-    readonly StartButton tray;
+    readonly StartButton tray, bell;
     readonly Slider volume;
     readonly QuickButton work;
     readonly Action setUpWork;
@@ -39,6 +39,9 @@ sealed class QuickPanel : SliderPopup
         open?.ShowTray();
         TrayPopup.Refresh();
     }
+
+    /// <summary>Пришло или убрали уведомление.</summary>
+    public static void NoticesChanged() => open?.bell.Dot(open.bar.Services.Notices.Fresh, Look);
 
     void ShowTray() => tray.Root.IsVisible = TrayIcons.Visible.Count > 0;
 
@@ -84,7 +87,7 @@ sealed class QuickPanel : SliderPopup
         {
             var t = new TextVisual(13, FontWeight.Normal, Look.Text, Scale);
             t.Set(T("Заряд {0}%", percent));
-            t.Place(Inset + StartButton.Size + 8, FootTop + (StartButton.Size - t.Size.Y) / 2);
+            t.Place(Inset + 2 * StartButton.Size + 12, FootTop + (StartButton.Size - t.Size.Y) / 2);
             Panel.Content.Children.InsertAtTop(t.Root);
         }
 
@@ -93,6 +96,10 @@ sealed class QuickPanel : SliderPopup
         Panel.Content.Children.InsertAtTop(tray.Root);
         foot.Add((tray, () => TrayPopup.Toggle(bar.Services.Apps, wide => PointAt(new(Inset + wide / 2, FootTop - 4), keep: true))));
         ShowTray();
+        bell = new("\uEA8F", new(Inset + StartButton.Size + 4, FootTop), Look, Scale);
+        Panel.Content.Children.InsertAtTop(bell.Root);
+        foot.Add((bell, () => NoticesPanel.Open(bar, from, this)));
+        bell.Dot(bar.Services.Notices.Fresh, Look);
 
         ShowNetwork();
         bluetooth.Set("\uE702", "Bluetooth", "…", false);

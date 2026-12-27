@@ -98,7 +98,7 @@ Start-Bar 'system'
 # Клик в островок должен попасть в бар, а в зазор между островками - мимо него.
 $a = $screens[0].WorkingArea; $y = $a.Bottom - 36
 $left = [Native]::LeftOf($screens[0].Bounds)
-$own = ([Native]::PidAt($left + 26, $y) -eq $bar.Id), ([Native]::PidAt($left + 59, $y) -eq $bar.Id)
+$own = ([Native]::PidAt($left + 26, $y) -eq $bar.Id), ([Native]::PidAt($left + 49, $y) -eq $bar.Id)
 "МЫШЬ: островок ловит = $($own[0]), зазор пропускает = $(-not $own[1])"
 if ($screens.Count -gt 1) {
     $full = [Strip]::new(); $full.Kind = 'dark'; $full.Bounds = $screens[1].Bounds; $full.Show()

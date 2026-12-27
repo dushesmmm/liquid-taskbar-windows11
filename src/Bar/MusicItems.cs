@@ -76,6 +76,9 @@ sealed class TrackItem : BarItem
     /// <summary>Название едет тем же шагом, что и столбики.</summary>
     public void Step() => title.Step();
 
+    public override bool HasPreview => services.Player.Track != null;
+    public override void Preview(BarWindow bar) => MusicPanel.Open(bar, this);
+
     public override void Click(MouseButton button, BarWindow bar)
     {
         var t = services.Player.Track;

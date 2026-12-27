@@ -88,7 +88,9 @@ sealed class DiveShow : GlassWindow
         Put();
         if (!wait) { Go(); return; }
         if (shade != null) shade.Opacity = Shade / 2; // у окна тень пока своя, но в кадр, когда его уберут, без тени будет мигание
-        Win32.SetWindowPos(Hwnd, window, 0, 0, 0, 0, 0x0053); // сразу под окном
+        // Обычно - сразу под окном. Но, убрав окно, Windows в тот же кадр поднимает следующее, и развёрнутое закрыло бы картинку.
+        // Поэтому у развёрнутого она лежит сверху, под баром: точка в точку то же самое, и мышь её не замечает.
+        Win32.SetWindowPos(Hwnd, filled ? bar.Hwnd : window, 0, 0, 0, 0, 0x0053);
     }
 
     /// <summary>Полетели.</summary>

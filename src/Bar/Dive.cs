@@ -62,6 +62,7 @@ static class Dive
         // Сначала наша картинка на экране, потом прячем настоящее окно.
         Gfx.Commit();
         Win32.DwmFlush();
+        Win32.DwmFlush(); // одного кадра мало: новое окно иногда доходит до экрана на втором
         minimize();
         return true;
     }
@@ -73,25 +74,59 @@ static class Dive
         if (!On || now != null || !known.Contains(h) || Win32.IsIconic(h) || !Win32.GetWindowRect(h, out var r)) return;
         Win32.GetCursorPos(out var m);
         if (m.Y < r.Top || m.Y > r.Top + Caption || m.X < r.Left || m.X > r.Right) return;
+        pressed = Environment.TickCount64;
+        Lay(h, r);
+    }
+
+    static void Lay(nint h, Rect r)
+    {
         Remember(h, r);
         if (BarHost.BarAt(r) is not { } bar) return;
-        pressed = Environment.TickCount64;
         spare = DiveShow.Start(h, r, places[h].Seen, bar, true, wait: true);
         if (spare != null) Gfx.Commit();
     }
 
     const int Caption = 60; // выше заголовка не бывает и на крупном масштабе
+    const int Buttons = 240, LookMs = 15;
+    static long looked;
+    static nint near;
+
+    /// <summary>Мышь подошла к кнопкам развёрнутого окна: картинку кладём под него уже сейчас. Chrome, WebStorm и другие со своим заголовком
+    /// о нажатии не сообщают, и на кадр мелькал пустой стол. У обычных окон так нельзя: вокруг них видна наша тень.</summary>
+    public static void MouseMoved()
+    {
+        var tick = Environment.TickCount64;
+        if (!On || now != null || tick - looked < LookMs) return;
+        looked = tick;
+        var h = Win32.GetForegroundWindow();
+        Win32.GetCursorPos(out var m);
+        var over = known.Contains(h) && Win32.IsZoomed(h) && Win32.GetWindowRect(h, out var r)
+            && m.Y >= r.Top && m.Y <= r.Top + Caption && m.X <= r.Right && m.X >= r.Right - Buttons ? h : 0;
+        if (over == near && (over == 0 || spare?.Target == over)) return;
+        if (near != 0 || over != 0) DropSpare();
+        near = over;
+        if (over == 0) return;
+        Win32.GetWindowRect(h, out r);
+        Lay(h, r);
+    }
+
+    /// <summary>Вперёд вышло другое окно, а картинка прежнего лежит поверх него. Зовётся чуть позже события: при сворачивании Windows сначала выводит вперёд соседа, а окно ещё числится развёрнутым.</summary>
+    public static void Front(nint h)
+    {
+        if (spare != null && spare.Target != h && !Win32.IsIconic(spare.Target)) DropSpare();
+    }
 
     /// <summary>Нажали, но не свернули - картинка не нужна. Зовётся раз в секунду.</summary>
     public static void Expire()
     {
-        if (spare != null && Environment.TickCount64 - pressed > 1500) DropSpare();
+        if (spare != null && spare.Target != near && Environment.TickCount64 - pressed > 1500) DropSpare();
     }
 
     static void DropSpare()
     {
         spare?.Dispose();
         spare = null;
+        near = 0;
     }
 
     /// <summary>Окно свернулось само: своей кнопкой или клавишами.</summary>
@@ -101,7 +136,7 @@ static class Dive
         if (spare?.Target == h)
         {
             Stop();
-            (now, spare) = (spare, null);
+            (now, spare, near) = (spare, null, 0);
             now!.Go();
             Gfx.Commit();
         }

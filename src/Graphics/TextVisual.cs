@@ -20,18 +20,19 @@ sealed class TextVisual(float size, FontWeight weight, Windows.UI.Color color, f
     /// <summary>От верха строки до линии, на которой стоят буквы.</summary>
     public float Baseline { get; private set; }
 
-    public void Set(string text, float maxWidth = 1000)
+    /// <param name="lines">Больше одной - переносим по словам, лишнее кончается многоточием.</param>
+    public void Set(string text, float maxWidth = 1000, int lines = 1)
     {
         if (text == shown) return;
         shown = text;
         using var format = Gfx.Write.CreateTextFormat(icon ? IconFont : font, null, weight,
             FontStyle.Normal, FontStretch.Normal, size, Lang.Culture.Name);
-        format.WordWrapping = WordWrapping.NoWrap;
-        using var layout = Gfx.Write.CreateTextLayout(text, format, maxWidth, 100);
+        format.WordWrapping = lines > 1 ? WordWrapping.Wrap : WordWrapping.NoWrap;
+        using var layout = Gfx.Write.CreateTextLayout(text, format, maxWidth, lines > 1 ? lines * size * 1.4f : 100);
         using var dots = Gfx.Write.CreateEllipsisTrimmingSign(format);
         layout.SetTrimming(new Trimming { Granularity = TrimmingGranularity.Character }, dots);
         var m = layout.Metrics;
-        int w = Math.Max(1, (int)MathF.Ceiling(Math.Min(m.Width, maxWidth) * scale) + 2), h = Math.Max(1, (int)MathF.Ceiling(m.Height * scale));
+        int w = Math.Max(1, (int)MathF.Ceiling(Math.Min(m.Width, maxWidth) * scale) + 2), h = Math.Max(1, (int)MathF.Ceiling((lines > 1 ? Math.Min(m.Height, lines * size * 1.4f) : m.Height) * scale));
         var o = layout.OverhangMetrics; // насколько буквы вылезли за рамку, внутри неё - меньше нуля
         Middle = new((maxWidth + o.Right - o.Left) / 2, (100 + o.Bottom - o.Top) / 2);
         Baseline = layout.LineMetrics[0].Baseline;

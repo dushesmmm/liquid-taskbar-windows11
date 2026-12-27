@@ -15,6 +15,9 @@ sealed class PointerState(BarWindow bar)
     int wheel;
 
     public AppItem? Dragged { get; private set; }
+    /// <summary>Кнопку мыши держат.</summary>
+    public bool Busy => pressed != null || Dragged != null || holdingBlock;
+    public bool Over => over != null;
 
     public void Move(Vector2 px)
     {

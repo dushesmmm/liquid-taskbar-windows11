@@ -29,6 +29,8 @@ static class DemoSong
     public static void Toggle() => Write($"{Number},{(Playing ? 0 : 1)}");
     public static void Skip(int by) => Write($"{(Number + by + songs.Length) % songs.Length},1");
 
+    public static void Seek(float second) => (at, read) = (second, Environment.TickCount64);
+
     static void Write(string s)
     {
         try { File.WriteAllText(file, s); } catch (IOException) { }

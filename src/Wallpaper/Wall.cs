@@ -9,13 +9,17 @@ using WindowsBar.Sys;
 namespace WindowsBar.Wallpaper;
 
 /// <summary>Живые обои: музыка, цвета и время на все мониторы сразу, сами окна в WallScreen. Живут отдельным процессом: упадут - бар останется.</summary>
-sealed class Wall : IDisposable
+sealed partial class Wall : IDisposable
 {
     const int SlowTimer = 2, SlowMs = 1000, CoverPixels = 256;
-    const uint TrackChanged = 0x8001, LookChanged = 0x8002, Leave = 0x8003, FrameDue = 0x8004, Timer = 0x113, Destroyed = 0x2;
+    const uint TrackChanged = 0x8001, LookChanged = 0x8002, Leave = 0x8003, FrameDue = 0x8004, WindowsMoved = 0x8005, Timer = 0x113, Destroyed = 0x2;
     const float Loop = 9000; // дальше у шейдеров кончается точность, время идёт обратно
 
+    readonly WallGpu gpu = new();
+    readonly List<Scenery> sceneries = [];
     readonly List<WallScreen> screens;
+    readonly WinEventProc onWindow; // держим, иначе сборщик мусора уберёт
+    readonly nint[] hooks;
     readonly nint window; // сюда шлём сообщения: окно первого монитора
     readonly Player player;
     readonly Pulse pulse;
@@ -30,68 +34,17 @@ sealed class Wall : IDisposable
     float time = 12, bass, mid, high, round;
     Vector2 size;
     long last;
-    bool moving, timed;
+    bool moving, timed, looking;
     int bare; // секунд ждём обложку
     static bool leaving, asked; // asked - встаём заново по просьбе, а не из-за сбоя
 
     [DllImport("user32.dll")] static extern bool IsWindow(nint h);
-    [DllImport("user32.dll")] static extern nint SendMessageTimeoutW(nint h, uint m, nint w, nint l, uint flags, uint ms, out nint result);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint FindWindowExW(nint parent, nint after, string cls, string? title);
-
-    /// <summary>Работает, пока не попросят выйти. Перезапустился проводник, сменилось разрешение, сбросилась видеокарта - встаёт заново.</summary>
-    public static int Run()
-    {
-        using var single = new Mutex(true, WallLink.Single, out var first);
-        if (!first) return 1;
-        Settings.Load();
-        Motion.Refresh();
-        Gfx.WarmFonts();
-        Gfx.Init(false);
-        // Таймер потока, а не окна: проводник, падая, уносит окно молча, и будить цикл больше некому.
-        Win32.SetTimer(0, 0, SlowMs, 0);
-        for (var tries = 0; !leaving && tries < 60;)
-        {
-            var desktop = Behind();
-            if (desktop == 0 || Places() is not { Count: > 0 } places) { tries++; Thread.Sleep(1000); continue; }
-            var started = Environment.TickCount64;
-            using (var wall = new Wall(desktop, places))
-            {
-                Gfx.Commit();
-                while (Win32.GetMessageW(out var m, 0, 0, 0) > 0 && wall.Alive)
-                {
-                    Win32.TranslateMessage(ref m);
-                    Win32.DispatchMessageW(ref m);
-                    Gfx.Commit();
-                }
-            }
-            // Падает сразу после старта - не долбим рабочий стол без конца.
-            tries = !asked && Environment.TickCount64 - started < 10_000 ? tries + 10 : 0;
-            asked = false;
-            if (!leaving) Thread.Sleep(500);
-        }
-        return 0;
-    }
-
-    /// <summary>Мониторы под обои, слева направо.</summary>
-    static List<Rect> Places() => Screen.All().Select(s => s.Bounds)
-        .Where(b => Settings.Current.WallScreens != WallScreens.Main || b is { Left: 0, Top: 0 }).ToList();
 
     bool Alive => screens.TrueForAll(s => IsWindow(s.Hwnd));
 
-    /// <summary>Слой между картинкой рабочего стола и значками. Проводник создаёт его по просьбе, это сообщение шлют все программы с живыми обоями.</summary>
-    static nint Behind()
-    {
-        if (Demo.On && Demo.Wall != 0) return Demo.Wall;
-        var desktop = Win32.FindWindowW("Progman", null);
-        if (desktop == 0) return 0;
-        if (FindWindowExW(desktop, 0, "WorkerW", null) is var ready and not 0) return ready;
-        SendMessageTimeoutW(desktop, 0x052C, 0xD, 1, 0, 1000, out _);
-        return FindWindowExW(desktop, 0, "WorkerW", null);
-    }
-
     Wall(nint parent, List<Rect> places)
     {
-        screens = places.ConvertAll(p => new WallScreen(parent, p, Heard));
+        screens = places.ConvertAll(p => new WallScreen(parent, p, gpu, Behind(p), Heard));
         window = screens[0].Hwnd;
         pulse = new(() => Win32.PostMessageW(window, FrameDue, 0, 0));
         player = new(() => Win32.PostMessageW(window, TrackChanged, 0, 0), CoverPixels);
@@ -101,6 +54,18 @@ sealed class Wall : IDisposable
         screens.ForEach(s => s.Show());
         WallLink.Listen(() => Win32.PostMessageW(window, LookChanged, 0, 0), () => Win32.PostMessageW(window, Leave, 0, 0));
         Win32.SetTimer(window, SlowTimer, SlowMs, 0);
+        // Окно свернули - стол нужен сразу, а не через секунду: иначе видно, как старый кадр перескакивает на новый.
+        onWindow = (_, _, _, _, _, _, _) => { if (!looking) looking = Win32.PostMessageW(window, WindowsMoved, 0, 0); };
+        hooks = [.. new uint[] { 0x3, 0xB, 0x16, 0x17 }.Select(e => Win32.SetWinEventHook(e, e, 0, onWindow, 0, 0, 0))]; // FOREGROUND, MOVESIZEEND, MINIMIZESTART, MINIMIZEEND
+    }
+
+    // «Все»: у мониторов одного размера картина одинаковая, считаем её один раз. В «Одной картине» части разные.
+    Scenery Behind(Rect p)
+    {
+        if (spread != WallScreens.Joined && sceneries.Find(s => s.Fits(p.Width, p.Height)) is { } same) return same;
+        var fresh = new Scenery(gpu, p.Width, p.Height);
+        sceneries.Add(fresh);
+        return fresh;
     }
 
     // Плашки одинаковые, размер берём у любой.
@@ -115,6 +80,10 @@ sealed class Wall : IDisposable
                 pulse.Done();
                 break;
             case Timer when w == SlowTimer: Second(); break;
+            case WindowsMoved:
+                looking = false;
+                Look();
+                break;
             case TrackChanged: Arrange(); break;
             case LookChanged:
                 Settings.Load();
@@ -142,10 +111,22 @@ sealed class Wall : IDisposable
         }
         // Длину песни плеер часто говорит позже названия.
         if (player.Length > 0 != timed) Arrange();
-        foreach (var s in screens) s.Look();
         if (Still) Step(); // время идёт и без кадров
-        if (Covered) Rest();
-        else Wake();
+        Look();
+    }
+
+    void Look()
+    {
+        var opened = false;
+        foreach (var s in screens)
+        {
+            var was = s.Covered;
+            s.Look();
+            opened |= was && !s.Covered && s.Stale;
+        }
+        if (Covered) { Rest(); return; }
+        if (opened && moving) Frame(); // не ждём очереди: открылся старый кадр
+        Wake();
     }
 
     static string Name(Track? t) => t == null ? "" : t.Title + "\n" + t.Artist;
@@ -212,7 +193,7 @@ sealed class Wall : IDisposable
     bool Drifts => Playing || !Still && Settings.Current.WallIdle;
 
     // Кадры нужны, пока играет музыка или что-то ещё не доехало до места.
-    bool Busy => Drifts || palette.Moving || screens.Exists(s => !s.Covered && (s.Stale || s.Mixing)) || bass + mid + high > 0.02f || Vector2.Distance(size, Sample.Size) > 0.3f;
+    bool Busy => Drifts || palette.Moving || screens.Exists(s => !s.Covered && (s.Stale || s.Scenery.Mixing)) || bass + mid + high > 0.02f || Vector2.Distance(size, Sample.Size) > 0.3f;
 
     void Wake()
     {
@@ -257,7 +238,14 @@ sealed class Wall : IDisposable
             Bass = bass, Mid = mid, High = high, Seed = seed,
             Colour0 = Colour(0), Colour1 = Colour(1), Colour2 = Colour(2), Colour3 = Colour(3), Colour4 = Colour(4),
         };
-        foreach (var s in screens) if (!s.Draw(frame, size, round, dt)) { Win32.PostQuitMessage(0); return; }
+        foreach (var s in sceneries) s.Step(dt);
+        foreach (var same in screens.GroupBy(s => s.Scenery))
+        {
+            foreach (var s in same) if (s.Covered) s.Skip();
+            var open = same.Where(s => !s.Covered).ToList();
+            for (var i = 0; i < open.Count; i++)
+                if (!open[i].Draw(frame, size, round, open.Count == 1, i > 0, open.Exists(s => s.HasGlass))) { Win32.PostQuitMessage(0); return; }
+        }
         if (!Busy) Rest();
     }
 
@@ -276,6 +264,9 @@ sealed class Wall : IDisposable
         pulse.Dispose();
         player.Stop();
         spectrum.Dispose();
+        foreach (var h in hooks) Win32.UnhookWinEvent(h);
         screens.ForEach(s => s.Dispose());
+        sceneries.ForEach(s => s.Dispose());
+        gpu.Dispose();
     }
 }

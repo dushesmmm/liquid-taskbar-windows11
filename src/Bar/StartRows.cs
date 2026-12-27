@@ -98,6 +98,22 @@ sealed class StartButton
         Root.Children.InsertAtTop(g.Root);
     }
 
+    ShapeVisual? dot;
+
+    /// <summary>Точка на значке: там что-то новое.</summary>
+    public void Dot(bool on, Theme look)
+    {
+        const float size = 7;
+        if (dot == null)
+        {
+            if (!on) return;
+            dot = Island.Fill(new(size), size / 2, Gfx.Compositor.CreateColorBrush(look.Text));
+            dot.Offset = new(Size / 2 + 3, Size / 2 - 11, 0);
+            Root.Children.InsertAtTop(dot);
+        }
+        dot.Opacity = on ? 1 : 0;
+    }
+
     public bool Has(Vector2 p) => p.X >= at.X && p.X < at.X + Size && p.Y >= at.Y && p.Y < at.Y + Size;
     public void Light(bool on) => mark.Opacity = on ? 1 : 0;
 }

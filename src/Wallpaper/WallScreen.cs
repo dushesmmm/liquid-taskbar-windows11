@@ -15,6 +15,7 @@ sealed class WallScreen : Window
     readonly Func<uint, nint, bool> heard;
     readonly Canvas canvas;
     readonly float unit;
+    readonly Scenery scenery;
 
     public Rect Area { get; }
     public bool Main => Area is { Left: 0, Top: 0 };
@@ -25,14 +26,14 @@ sealed class WallScreen : Window
     public bool Covered { get; private set; }
     /// <summary>Пропустил кадры, пока был закрыт.</summary>
     public bool Stale { get; private set; }
-    public bool Mixing => canvas.Mixing;
-    /// <summary>Место в общей картине: сдвиг середины, масштаб, половина ширины всей картины.</summary>
-    Vector4 view;
+    /// <summary>Фон под стеклом, у одинаковых мониторов один на всех.</summary>
+    public Scenery Scenery => scenery;
+    public bool HasGlass => canvas.HasGlass;
 
     /// <param name="heard">Сообщения этого окна. true - разобрано.</param>
-    public WallScreen(nint parent, Rect place, Func<uint, nint, bool> heard) : base(ExNoRedirect | ExNoActivate, "WindowsBar.Wallpaper", parent)
+    public WallScreen(nint parent, Rect place, WallGpu gpu, Scenery scenery, Func<uint, nint, bool> heard) : base(ExNoRedirect | ExNoActivate, "WindowsBar.Wallpaper", parent)
     {
-        (Area, this.heard) = (place, heard);
+        (Area, this.scenery, this.heard) = (place, scenery, heard);
         // На мониторе, поставленном боком, плашка меряется шириной, иначе не влезет.
         unit = MathF.Min(place.Height / 1080f, place.Width / 800f);
         Win32.GetWindowRect(parent, out var p);
@@ -45,7 +46,7 @@ sealed class WallScreen : Window
         var root = c.CreateContainerVisual();
         target.Root = root;
         var size = new Vector2(place.Width, place.Height);
-        canvas = new(place.Width, place.Height);
+        canvas = new(gpu, place.Width, place.Height);
         var sheet = c.CreateSpriteVisual();
         (sheet.Brush, sheet.Size) = (canvas.Brush, size);
         Plate = new(size, unit);
@@ -58,8 +59,8 @@ sealed class WallScreen : Window
     {
         HasPlate = plate;
         Plate.Root.IsVisible = plate;
-        canvas.Use(scene, plate ? glass : WallGlass.None, detail);
-        view = all is { } a ? Part(Area, a, WallCost.Reach(scene)) : new(0, 0, 1, Area.Width / (2f * Area.Height));
+        canvas.Use(plate ? glass : WallGlass.None);
+        scenery.Use(scene, detail, all is { } a ? Part(Area, a, WallCost.Reach(scene)) : new(0, 0, 1, Area.Width / (2f * Area.Height)));
         Stale = true;
     }
 
@@ -73,33 +74,26 @@ sealed class WallScreen : Window
         return new(x * zoom, y * zoom, r.Height / high * zoom, half * zoom);
     }
 
-    /// <summary>false - видеокарта перезапустилась.</summary>
-    public bool Draw(FrameData frame, Vector2 plate, float round, float dt)
+    /// <summary>Этот кадр пропускаем: монитор закрыт.</summary>
+    public void Skip() => Stale = true;
+
+    /// <param name="alone">Фон нужен только этому монитору.</param>
+    /// <param name="ready">Фон на этот кадр уже нарисован соседом.</param>
+    /// <returns>false - видеокарта перезапустилась.</returns>
+    public bool Draw(FrameData frame, Vector2 plate, float round, bool alone, bool ready, bool mips)
     {
-        if (Covered) { Stale = true; return true; }
         Stale = false;
-        return canvas.Draw(frame with
+        frame = frame with
         {
-            Size = new(Area.Width, Area.Height), Unit = unit, View = view,
+            Unit = unit,
             Plate = new(MathF.Round(Area.Width / 2f), MathF.Round(Area.Height / 2f), plate.X / 2, plate.Y / 2), Round = MathF.Min(round, plate.Y / 2),
-        }, dt);
+        };
+        if (alone && !HasGlass && scenery.Full) return canvas.DrawBare(frame, scenery);
+        if (!ready) scenery.Draw(frame, mips);
+        return canvas.Draw(frame, scenery);
     }
 
-    public void Look()
-    {
-        Covered = false;
-        if (Sys.Demo.On) return;
-        Win32.EnumWindows((h, _) =>
-        {
-            if (!Win32.IsWindowVisible(h) || Win32.IsIconic(h) || (Win32.GetWindowLongPtrW(h, -20) & (nint)(ExTransparent | ExLayered)) != 0) return true;
-            if (!Win32.GetWindowRect(h, out var r) || Win32.ClassOf(h) is ClassName or "Progman") return true;
-            const int bar = 90; // развёрнутое окно может не доставать до низа, там бар
-            if (r.Left > Area.Left || r.Top > Area.Top || r.Right < Area.Right || r.Bottom < Area.Bottom - bar) return true;
-            if (Win32.DwmGetWindowAttribute(h, 14 /* CLOAKED */, out var cloaked, 4) == 0 && cloaked != 0) return true;
-            Covered = true;
-            return false;
-        }, 0);
-    }
+    public void Look() => Covered = !Sys.Demo.On && Cover.Hides(Area);
 
     protected override nint? OnMessage(uint msg, nint w, nint l) => heard(msg, w) ? 0 : null;
 

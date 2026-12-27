@@ -97,6 +97,7 @@ static class Win32
 
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(nint h, int attr, ref int v, int size);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(nint h, int attr, out int v, int size);
+    [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] public static extern int DwmFrame(nint h, int attr, out Rect r, int size);
     [DllImport("kernel32.dll")] public static extern nint GetModuleHandleW(nint name);
 
     [DllImport(User)] public static extern nint GetForegroundWindow();

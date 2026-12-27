@@ -12,7 +12,7 @@ sealed partial class BarHost : Window
     public const string Title = "Бар: ядро";
     public const uint QuitMessage = 0x8001;
     const uint RebuildMessage = 0x8002, CheckMessage = 0x8003, SyncMessage = 0x8004, VolumeMessage = 0x8005, NetworkMessage = 0x8006,
-        MusicMessage = 0x8007, WeatherMessage = 0x8008, AppsMessage = 0x8009, ResizeMessage = 0x800A, KeyMessage = 0x800B, TrayMessage = 0x800C;
+        MusicMessage = 0x8007, WeatherMessage = 0x8008, AppsMessage = 0x8009, ResizeMessage = 0x800A, KeyMessage = 0x800B, TrayMessage = 0x800C, NoticesMessage = 0x800E;
     const nint TickTimer = 1, RebuildTimer = 2, VolumeTimer = 3, BeatTimer = 4, SecondTimer = 5, IconTimer = 6;
     const int BeatMs = 31; // два шага системного таймера, ровно 32 кадра в секунду
 
@@ -38,7 +38,8 @@ sealed partial class BarHost : Window
             new Load(),
             new Player(() => Win32.PostMessageW(hwnd, MusicMessage, 0, 0)),
             new Tokens(), new ClaudeLimits(),
-            new Weather(() => Win32.PostMessageW(hwnd, WeatherMessage, 0, 0)), new Search.Engine(), new Traffic());
+            new Weather(() => Win32.PostMessageW(hwnd, WeatherMessage, 0, 0)), new Search.Engine(), new Traffic(),
+            new Notices(() => Win32.PostMessageW(hwnd, NoticesMessage, 0, 0)));
         services.Search.Refresh(() => Win32.PostMessageW(hwnd, AppsMessage, 0, 0));
         services.Limits.Refresh();
         services.Apps.Changed += () => { PrepareDive(); bars.ForEach(b => b.SyncApps()); PreviewPopup.Refresh(); TaskView.Refresh(); };
@@ -123,12 +124,13 @@ sealed partial class BarHost : Window
     void OnWindowEvent(nint hook, uint ev, nint hwnd, int obj, int child, uint thread, uint time)
     {
         if (ev == 8) { Dive.Pressed(Win32.GetAncestor(hwnd, 2 /* ROOT */)); return; }
-        if (obj != 0 || child != 0 || hwnd == 0) return; // курсор, каретка, элементы внутри окна
+        if (ev == 0x800B && obj == -9 /* CURSOR */) { Dive.MouseMoved(); return; }
+        if (obj != 0 || child != 0 || hwnd == 0) return; // каретка, элементы внутри окна
         if (ev == 0x8002 && Taskbar.Replaced && Taskbar.Is(hwnd)) SyncTaskbar(); // проводник показал панель снова
         if (ev == 0x16) Dive.Minimized(hwnd);
         if (ev == 3)
         {
-            services.Apps.Touch(hwnd);
+            services.Apps.Touch(hwnd); Win32.SetTimer(Hwnd, FrontTimer, 40, 0);
             Win32.PostMessageW(Hwnd, CheckMessage, 0, 0);
         }
         if (Win32.GetAncestor(hwnd, 1) != Win32.GetDesktopWindow() && ev != 0x8001) return;
@@ -153,13 +155,6 @@ sealed partial class BarHost : Window
             .SelectMany(s => StartPopup.Pins(services).Where(p => Icons.Cached(p, theme, s) == null).Select(p => (Pin: p, Scale: s))).ToList();
         if (left.Count > 0) Icons.Get(left[0].Pin, theme, left[0].Scale);
         if (left.Count > 1) Win32.SetTimer(Hwnd, IconTimer, 30, 0); else Win32.KillTimer(Hwnd, IconTimer);
-    }
-
-    void CheckFullscreen()
-    {
-        var busy = Fullscreen.Find(bars.ConvertAll(b => b.Screen));
-        bars.ForEach(b => b.SetHidden(busy.Contains(b.Screen.Handle)));
-        CheckBeat();
     }
 
     // Уровень звука спрашиваем, только пока музыка играет и столбики видно.
@@ -226,6 +221,7 @@ sealed partial class BarHost : Window
                 }
                 WarmIcons();
                 return 0;
+            case 0x113 when w == FrontTimer: FrontChanged(); return 0;
             case 0x113 when w == ReserveTimer:
                 SyncReserve();
                 return 0;
@@ -262,7 +258,7 @@ sealed partial class BarHost : Window
                 return 0;
             case MusicMessage:
                 services.Apps.OtherPlays = services.Player.Track is { FromSpotify: false };
-                bars.ForEach(b => b.UpdateMusic());
+                bars.ForEach(b => b.UpdateMusic()); MusicPanel.Refresh();
                 CheckBeat();
                 return 0;
             case WeatherMessage:
@@ -279,6 +275,7 @@ sealed partial class BarHost : Window
                 return null;
             case UpdateMessage: SettingsPanel.Reread("Система"); return 0;
             case TrayMessage: QuickPanel.TrayChanged(); return 0;
+            case NoticesMessage: QuickPanel.NoticesChanged(); NoticesPanel.Refresh(); return 0;
             case QuitMessage:
                 Win32.PostQuitMessage(0);
                 return 0;
@@ -292,7 +289,7 @@ sealed partial class BarHost : Window
         Reserve.Clear(); Dimmer.Reset();
         TrayWindow.Stop();
         services.Tokens.Dispose();
-        services.Weather.Dispose();
+        services.Weather.Dispose(); services.Notices.Dispose();
         GlassPopup.CloseCurrent();
         bars.ForEach(b => b.Dispose());
         base.Dispose();

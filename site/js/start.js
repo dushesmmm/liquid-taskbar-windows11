@@ -1,20 +1,21 @@
 // «Пуск» и поиск: сетка программ, опечатки, сокращения, чужая раскладка, счёт.
 import { apps, icons } from './icons.js';
 import { t, everywhere } from './words.js';
-import { state, set, emit, el, button } from './state.js';
+import { state, set, emit, el, button, isDark } from './state.js';
 import { solve, pretty } from './math.js';
 import { launch, openSettings } from './bar.js';
 import * as sound from './sound.js';
 
 const things = () => [
   ...['folder', 'web', 'code', 'photo', 'calc'].map(a => ({ key: a, icon: apps[a], run: () => launch(a) })),
-  { key: 'wallpaper', icon: icons.picture, run: openSettings }, { key: 'settings', icon: icons.gear, run: openSettings },
-  { key: 'dark', icon: icons.moon, run: () => set({ theme: state.theme === 'dark' ? 'light' : 'dark' }) },
+  { key: 'wallpaper', icon: icons.picture, run: () => openSettings('wallpaper') }, { key: 'settings', icon: icons.gear, run: () => openSettings() },
+  { key: 'tasks', icon: apps.tasks, run: () => launch('tasks') },
+  { key: 'dark', icon: icons.moon, run: () => set({ theme: isDark() ? 'light' : 'dark' }) },
   { key: 'bluetooth', icon: icons.bluetooth, run: () => set({ bluetooth: !state.bluetooth }) },
   { key: 'wifi', icon: icons.wifi, run: () => set({ wifi: !state.wifi }) },
   { key: 'music', icon: icons.play, run: () => sound.toggle() },
 ];
-const SHORT = { calc: 'calc кальк 1+1', folder: 'explorer files fe проводник', web: 'chrome хром browser gh', code: 'code vs код', photo: 'pics фотки', bluetooth: 'блютус блютуз bt', wifi: 'вайфай', music: 'spotify спотифай', wallpaper: 'wall обои background фон' };
+const SHORT = { tasks: 'taskmgr cpu процессор память диспетчер', calc: 'calc кальк 1+1', folder: 'explorer files fe проводник', web: 'chrome хром browser gh', code: 'code vs код', photo: 'pics фотки', bluetooth: 'блютус блютуз bt', wifi: 'вайфай', music: 'spotify спотифай', wallpaper: 'wall обои background фон' };
 const EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.", RU = 'йцукенгшщзхъфывапролджэячсмитьбю';
 const swap = s => [...s].map(c => { const a = EN.indexOf(c), b = RU.indexOf(c); return a >= 0 ? RU[a] : b >= 0 ? EN[b] : c; }).join('');
 

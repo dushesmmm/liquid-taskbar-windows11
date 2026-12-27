@@ -29,6 +29,7 @@ abstract class GlassPopup : GlassWindow
 
     /// <summary>Открыта наведением: фокус не брала, закроется, когда мышь уйдёт.</summary>
     public bool Hovering { get; private set; }
+    public static bool AnyOpen => current != null;
     public static bool CurrentHovering => current?.Hovering == true;
 
     protected static Theme Look => Theme.Current;

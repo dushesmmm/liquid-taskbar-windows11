@@ -12,7 +12,7 @@ export const song = () => songs[state.song % songs.length];
 let ctx, master, meter, data, timer, beat = 0, when = 0, playing = false;
 const quiet = { bass: 0, mid: 0, high: 0, bars: [0, 0, 0, 0, 0] };
 export const isPlaying = () => playing;
-export const next = () => { set({ song: (state.song + 1) % songs.length }); beat = 0; emit('song'); };
+export const next = (by = 1) => { set({ song: (state.song + by + songs.length) % songs.length }); beat = 0; emit('song'); };
 
 export function toggle() {
   if (!ctx) start();
@@ -28,7 +28,7 @@ function start() {
   const press = ctx.createDynamicsCompressor(); press.connect(meter); press.connect(master); master.connect(ctx.destination);
   start.bus = press; loud(); on('state', loud);
 }
-const loud = () => { if (master) master.gain.setTargetAtTime((state.volume / 100) ** 2 * .55, ctx.currentTime, .03); };
+const loud = () => { if (master) master.gain.setTargetAtTime((state.volume * state.songVolume / 1e4) ** 2 * .75, ctx.currentTime, .03); };
 
 function plan() {
   const s = song(), step = 60 / s.bpm / 4;

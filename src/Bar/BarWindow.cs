@@ -7,7 +7,7 @@ using WindowsBar.Sys;
 namespace WindowsBar.Bar;
 
 /// <summary>То, что показывает бар. Одно на все мониторы.</summary>
-sealed record Services(AppList Apps, Volume Volume, Network Network, Load Load, Player Player, Tokens Tokens, ClaudeLimits Limits, Weather Weather, Search.Engine Search, Traffic Traffic);
+sealed record Services(AppList Apps, Volume Volume, Network Network, Load Load, Player Player, Tokens Tokens, ClaudeLimits Limits, Weather Weather, Search.Engine Search, Traffic Traffic, Notices Notices);
 
 /// <summary>Картинка бара на одном мониторе. Клики пропускает насквозь, мышь ловит InputWindow.</summary>
 sealed partial class BarWindow : GlassWindow

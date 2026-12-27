@@ -17,6 +17,7 @@ a{color:inherit;text-underline-offset:3px}button{font:inherit;color:inherit;back
 .hero h1{font-size:clamp(38px,min(4.3vw,8.4vh),72px);line-height:1.04;letter-spacing:-.022em;margin:clamp(20px,6.5vh,76px) 0 18px}
 .sub{font-size:18px;line-height:1.45;margin:0 0 26px;max-width:26em}
 .get{display:inline-block;background:#fff;color:#14101a;--ink:#14101a;font-weight:600;text-decoration:none;padding:13px 24px;border-radius:26px}
+.guide{margin-left:12px;padding:13px 22px;border-radius:26px;font-weight:600;background:#ffffff33}.guide:hover{text-decoration:underline}
 .free{font-size:14px;margin:12px 0 0;--ink:#ffffffd8}.hero .free a{text-decoration:underline}
 .try{margin-top:clamp(18px,5vh,56px)}.try h2{font-size:16px;margin-bottom:4px}
 .try ul{list-style:none;margin:0;padding:0}.try button{padding:5px 0;font-size:15px;line-height:20px;--ink:#ffffffe6}

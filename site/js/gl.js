@@ -80,7 +80,7 @@ export function createRenderer(canvas) {
       for (const o of windows) {
         const room = 60 * o.scale, w = o.w * o.scale / 2, h = o.h * o.scale / 2;
         quad(win, o.tex, o.x - w - room, o.y - h - room, 2 * (w + room), 2 * (h + room));
-        gl.uniform4f(win.at('uPane'), o.x, o.y, w, h); gl.uniform1f(win.at('uScale'), o.scale); gl.uniform1f(win.at('uAlpha'), o.alpha);
+        gl.uniform4f(win.at('uPane'), o.x, o.y, w, h); gl.uniform1f(win.at('uScale'), o.scale); gl.uniform1f(win.at('uAlpha'), o.alpha); gl.uniform1f(win.at('uRound'), o.round ?? 9);
         const c = o.clip; gl.uniform1f(win.at('uSink'), c ? 1 : 0);
         if (c) { gl.uniform4f(win.at('uClip'), c.x, c.y, c.w / 2, c.h / 2); gl.uniform1f(win.at('uClipR'), c.r); }
         draw();

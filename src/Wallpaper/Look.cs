@@ -28,7 +28,7 @@ static class WallCost
     {
         if (motion == WallMotion.Still) return (1, 30); // кадров почти нет, экономить не на чем
         var soft = scene is WallScene.Silk or WallScene.Liquid or WallScene.Aurora; // без мелких деталей
-        if (motion == WallMotion.Smooth) return light ? (soft ? 0.6f : 0.75f, 30) : (1, 48);
+        if (motion == WallMotion.Smooth) return light ? (soft ? 0.6f : 0.75f, 30) : (soft ? 0.6f : 1, 48);
         // У капель и рифлей резкий край на гладком фоне: на 20-36 кадрах видно, как он прыгает. Остальное ползёт медленно, а мелкие детали гор мылить нельзя.
         return scene is WallScene.Drops or WallScene.Reeded ? (light ? 0.75f : 0.9f, light ? 36 : 48) : (soft ? 0.5f : light ? 0.75f : 1, 24);
     }

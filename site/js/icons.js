@@ -21,13 +21,20 @@ export const icons = {
   play: solid('<path d="M7 4.9v14.2a1 1 0 0 0 1.54.84l11-7.1a1 1 0 0 0 0-1.68l-11-7.1A1 1 0 0 0 7 4.9z"/>'),
   pause: solid('<rect x="6" y="4.5" width="4" height="15" rx="1.4"/><rect x="14" y="4.5" width="4" height="15" rx="1.4"/>'),
   back: line('<path d="M9 5.5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9L3 12zM12 9.5l5 5M17 9.5l-5 5"/>'),
+  bell: line('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15zM10 20.6a2.2 2.2 0 0 0 4 0"/>'),
+  trash: line('<path d="M4.5 6.5h15M9.5 6V4h5v2M6.5 6.5l1 13.5h9l1-13.5M10.2 10.5v5.5M13.8 10.5v5.5"/>'),
+  left: line('<path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/>'),
+  cross: line('<path d="M7 7l10 10M17 7L7 17"/>'),
   claude: line('<path d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7" stroke-width="2.2"/>'),
+  memory: line('<rect x="2.8" y="7" width="18.4" height="9.5" rx="1.8"/><path d="M7 10v3.4M12 10v3.4M17 10v3.4M6 16.5v2.3M10 16.5v2.3M14 16.5v2.3M18 16.5v2.3"/>'),
+  gpu: line('<rect x="2.8" y="5.5" width="18.4" height="12" rx="2.2"/><circle cx="14.5" cy="11.5" r="3.2"/><path d="M6.3 9v5M5.5 17.5v2.3M9.5 17.5v2.3"/>'),
   cpu: line('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.8v3M15 2.8v3M9 18.2v3M15 18.2v3M2.8 9h3M2.8 15h3M18.2 9h3M18.2 15h3"/>'),
 };
 
 const app = s => `<svg class="app" viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`;
 // Прозрачность слоёв вместо цветов: --a и --b заданы в bar.css, у цветных значков там краски.
 export const apps = {
+  tasks: app('<rect class="b" x="2.5" y="3.5" width="19" height="17" rx="3.5"/><path class="line" d="M5.5 13h3l2-5.5 3 9 2-3.5h3"/>'),
   folder: app('<path class="b" d="M2.5 5.5A1.5 1.5 0 0 1 4 4h5l2 2.5h9A1.5 1.5 0 0 1 21.5 8v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/><path class="a" d="M2.5 10h19v8.2a1.8 1.8 0 0 1-1.8 1.8H4.3a1.8 1.8 0 0 1-1.8-1.8z"/>'),
   web: app('<circle class="b" cx="12" cy="12" r="9.5"/><path class="a" d="M12 2.5c3.6 2.6 5.2 5.7 5.2 9.5s-1.6 6.9-5.2 9.5c-3.6-2.6-5.2-5.7-5.2-9.5S8.4 5.1 12 2.5z"/><path class="c" d="M2.5 10.8h19v2.4h-19z"/>'),
   code: app('<rect class="b" x="2.5" y="3.5" width="19" height="17" rx="3.5"/><path class="line" d="M9.5 8.5L6 12l3.5 3.5M14.5 8.5L18 12l-3.5 3.5"/>'),

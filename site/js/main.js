@@ -2,12 +2,13 @@
 import { createRenderer } from './gl.js';
 import * as wins from './windows.js';
 import * as sound from './sound.js';
-import { state, on, emit, calm, set } from './state.js';
+import { state, on, emit, calm, set, isDark } from './state.js';
 import { pickLang, applyLang, setLang } from './words.js';
 import { initPanels, stepPanels, panelList, closePanel, place } from './panels.js';
 import { buildBar, islands, icon, stepDips, showPulse, tick, openStart, openSettings, openPreview, refresh } from './bar.js';
+import { startTour, tourPane } from './tour.js';
 import { paintText } from './paint.js';
-import { sceneGrid, mark } from './settings.js';
+import { sceneGrid, mark, sceneNow } from './settings.js';
 
 const $ = s => document.querySelector(s), desk = $('.desk'), hero = $('.hero'), canvas = $('#glass');
 pickLang(); applyLang();
@@ -22,7 +23,7 @@ if (R) document.documentElement.classList.add('gl'); else document.documentEleme
 
 async function loadScene(id) {
   const m = await import(`../scenes/${id}.js`);
-  if (state.scene !== id) return;
+  if (sceneNow() !== id) return;
   try { R.setScene(m.default); painted = true; } catch (e) { console.error(id, e); if (id !== 'liquid') set({ scene: 'liquid' }); }
   lastSky = 0; wake();
 }
@@ -45,35 +46,37 @@ function cover() {
 
 function look() {
   const s = document.documentElement;
-  s.dataset.theme = state.theme; s.style.setProperty('--h', state.height); s.classList.toggle('color', state.color);
+  s.dataset.theme = isDark() ? 'dark' : 'light'; s.style.setProperty('--h', state.height); s.style.setProperty('--gap', state.bottom);
+  s.classList.toggle('color', state.color); s.classList.toggle('faint', state.glassCover);
   $('.dim').style.opacity = (1 - state.bright / 100) * .8;
   sound.song().c.forEach((c, i) => s.style.setProperty('--p' + i, c)); mark();
 }
 
+const now = () => isDark() ? 'dark' : 'light';
 const TINT = { dark: { body: [1, 1, 1, .07], panel: [.157, .165, .212, .36], solid: [.118, .125, .165, .94], shadow: .34 }, light: { body: [1, 1, 1, .12], panel: [.98, .98, .988, .56], solid: [.957, .961, .976, .94], shadow: .22 } };
 function tint(kind) { // прозрачность смешивает с плотным цветом, как Theme.Mix
-  const t = TINT[state.theme], k = 1 - state.clear / 100, a = t[kind], b = t.solid, x = a[3] * (1 - k), y = b[3] * k, sum = x + y;
+  const t = TINT[now()], k = 1 - state.clear / 100, a = t[kind], b = t.solid, x = a[3] * (1 - k), y = b[3] * k, sum = x + y;
   return [...[0, 1, 2].map(i => (a[i] * x + b[i] * y) / sum), sum];
 }
 function panes(o) {
-  const at = (e, r, blur, alpha, kind) => { const b = e.getBoundingClientRect(); return { x: b.left - o.left + b.width / 2, y: b.top - o.top + b.height / 2, w: b.width, h: b.height, r, blur, alpha, tint: tint(kind), shadow: TINT[state.theme].shadow }; };
-  return [...(state.glass ? islands().map(e => at(e, state.height * 18 / 44, 0, 1, 'body')) : []), ...panelList().map(p => at(p.el, 22, 22, p.alpha, 'panel'))];
+  const at = (e, r, blur, alpha, kind) => { const b = e.getBoundingClientRect(); return { x: b.left - o.left + b.width / 2, y: b.top - o.top + b.height / 2, w: b.width, h: b.height, r, blur, alpha, tint: tint(kind), shadow: TINT[now()].shadow }; };
+  return [...(state.glass ? islands().map(e => at(e, state.height * 18 / 44, 0, 1, 'body')) : []), ...panelList().map(p => at(p.el, 22, 22, p.alpha, 'panel')), ...tourPane().map(e => at(e, 22, 22, 1, 'panel'))];
 }
 
-function frame(now) {
+function frame(now) { // now - время кадра, не тема
   asked = 0; if (!seen || document.hidden) return;
   const gap = now - last, dt = Math.min(.05, gap / 1000); last = now;
   let busy = stepPanels(dt); busy = wins.step(dt) || busy; busy = stepDips(dt) || busy;
-  const live = !calm.matches || sound.isPlaying(), beat = sound.pulse(); showPulse(beat);
+  const low = state.motion === 'low', live = state.motion !== 'still' && (sound.isPlaying() || !calm.matches && state.idle), beat = sound.pulse(); showPulse(beat);
   if (goal !== colors) {
     let far = 0; colors = colors.map((v, i) => { const d = goal[i] - v; far = Math.max(far, Math.abs(d)); return v + d * (calm.matches ? 1 : Math.min(1, dt * 3)); });
     if (far < .003) colors = goal; busy = true; lastSky = 0;
   }
-  if (R && painted && (now - lastSky > 32 || !lastSky)) {
+  if (R && painted && (now - lastSky > (low ? 64 : 32) || !lastSky)) {
     if (live && lastSky) time += Math.min(.1, (now - lastSky) / 1000);
     lastSky = now; R.sky({ time, seed: sound.song().seed, colors, sound: calm.matches ? { bass: 0, mid: 0, high: 0 } : beat }); dirty = true;
     // Не успеваем за 30 кадрами - считаем фон мельче.
-    if (live && gap < 400) { slow = slow * .95 + gap * .05; if (slow > 38 && detail > .4) { detail *= .8; slow = 20; R.detail(detail); lastSky = 0; } }
+    if (live && !low && gap < 400) { slow = slow * .95 + gap * .05; if (slow > 38 && detail > .4) { detail *= .8; slow = 20; R.detail(detail); lastSky = 0; } }
   }
   if (R && painted && dirty) { dirty = false; R.frame({ text, windows: wins.drawList(), panes: panes(desk.getBoundingClientRect()) }); desk.classList.add('ready'); }
   if (busy || live || dirty) asked = requestAnimationFrame(frame);
@@ -83,15 +86,16 @@ function frame(now) {
 const shows = {
   peek: () => { const app = wins.active()?.app ?? 'photo'; if (!wins.isOpen(app)) wins.raise(app); openPreview(app); setTimeout(() => wins.peek(app), 500); setTimeout(() => { wins.peek(null); closePanel(); }, 2400); },
   dive: () => { if (wins.shown(wins.of('photo'))) { wins.lower('photo'); setTimeout(() => wins.raise('photo'), 1300); } else wins.raise('photo'); },
-  music: () => sound.toggle(), search: () => openStart(state.lang === 'ru' ? 'калькьулятор' : 'calcluator'), wall: () => openSettings(),
-  drag: () => { const w = wins.of('photo'); if (!wins.shown(w)) wins.raise('photo'); const y = w.y, to = H - w.h / 2 + 10, t0 = performance.now(); w.moved = true;
+  music: () => sound.toggle(), search: () => openStart(state.lang === 'ru' ? 'калькьулятор' : 'calcluator'), wall: () => openSettings('wallpaper'),
+  max: () => { set({ over: true }); wins.raise('code'); const w = wins.of('code'); if (w.max) wins.maximize('code', false); else setTimeout(() => wins.maximize('code', true), w.u ? 450 : 0); },
+  drag: () => { const w = wins.of('photo'); if (w.max) { wins.maximize('photo', false); return setTimeout(shows.drag, 300); } if (!wins.shown(w)) wins.raise('photo'); const y = w.y, to = H - w.h / 2 + 10, t0 = performance.now(); w.moved = true;
     const go = n => { const k = Math.min(1, (n - t0) / 900); w.y = y + (to - y) * (1 - (1 - k) ** 3); wake(); if (k < 1) requestAnimationFrame(go); else emit('did', 'drag'); }; requestAnimationFrame(go); },
 };
 for (const b of document.querySelectorAll('[data-show]')) b.addEventListener('click', e => { e.stopPropagation(); shows[b.dataset.show](); });
 on('did', k => { const b = $(`[data-show=${k}]`); if (b && !b.classList.contains('done')) { b.classList.add('done'); write(); } });
 
 on('dirty', wake); on('windows', () => { cover(); wake(); });
-on('state', c => { look(); if (c.scene && R) loadScene(c.scene); requestAnimationFrame(wake); });
+on('state', c => { look(); if ((c.scene || 'song' in c && state.scene === 'auto') && R) loadScene(sceneNow()); if (c.motion && R) { detail = c.motion === 'low' ? .6 : 1; R.detail(detail); lastSky = 0; } if ('height' in c || 'bottom' in c) place(); requestAnimationFrame(wake); });
 on('song', () => { goal = flat(sound.song().c); look(); wake(); });
 on('lang', () => { closePanel(); buildBar($('.bar')); grid(); size(); });
 for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang));
@@ -104,11 +108,13 @@ if (R) {
     return { x: i.left + i.width / 2 - o.left, y: i.top + i.height / 2 - o.top, island: { left: s.left - o.left, right: s.right - o.left, top: s.top - o.top, w: s.width, h: s.height, r: state.height * 18 / 44 } };
   });
   for (const app of innerWidth < 900 ? ['photo'] : ['code', 'photo']) wins.of(app).open = true;
-  loadScene(state.scene);
+  if (state.motion === 'low') R.detail(detail = .6);
+  loadScene(sceneNow());
   canvas.addEventListener('webglcontextlost', () => { document.documentElement.classList.replace('gl', 'plain'); R = null; });
 }
 refresh(); size(); cover();
 new ResizeObserver(() => { size(); cover(); }).observe(desk); document.fonts.ready.then(write);
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(desk);
-document.addEventListener('visibilitychange', wake); setInterval(tick, 5000);
+document.addEventListener('visibilitychange', wake); setInterval(tick, 1000);
+$('.guide').addEventListener('click', startTour);
 for (const n of ['pointerover', 'pointerout', 'focusin', 'transitionend']) desk.addEventListener(n, wake);

@@ -67,36 +67,6 @@ sealed class PlayerMeter
         }
     }
 
-    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionManager2
-    {
-        [PreserveSig] int GetAudioSessionControl(nint id, int flags, out nint o);
-        [PreserveSig] int GetSimpleAudioVolume(nint id, int flags, out nint o);
-        [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator sessions);
-    }
-
-    [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionEnumerator
-    {
-        [PreserveSig] int GetCount(out int n);
-        [PreserveSig] int GetSession(int i, [MarshalAs(UnmanagedType.IUnknown)] out object session);
-    }
-
-    [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionControl2
-    {
-        [PreserveSig] int GetState(out int state);
-        [PreserveSig] int GetDisplayName(out nint s);
-        [PreserveSig] int SetDisplayName(nint s, nint ctx);
-        [PreserveSig] int GetIconPath(out nint s);
-        [PreserveSig] int SetIconPath(nint s, nint ctx);
-        [PreserveSig] int GetGroupingParam(out Guid g);
-        [PreserveSig] int SetGroupingParam(nint g, nint ctx);
-        [PreserveSig] int RegisterAudioSessionNotification(nint n);
-        [PreserveSig] int UnregisterAudioSessionNotification(nint n);
-        [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string? id);
-    }
-
     [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IAudioMeterInformation { [PreserveSig] int GetPeakValue(out float v); }
 }

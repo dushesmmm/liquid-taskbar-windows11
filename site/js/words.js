@@ -1,6 +1,7 @@
 // Все слова страницы. Английский текст разделов лежит и в index.html, чтобы его видели поисковики.
 import { state, set, emit } from './state.js';
 import { page } from './page-words.js';
+import { more } from './bar-words.js';
 
 const ui = {
   en: {
@@ -11,8 +12,8 @@ const ui = {
     find: 'Search apps and settings', nothing: 'Nothing found', copyResult: 'Enter copies the result', copied: 'Copied',
     open: 'Open', minimize: 'Minimize', close: 'Close window', closed: 'Not open', barSettings: 'Bar settings', changeWall: 'Change the wallpaper',
     bluetooth: 'Bluetooth', on: 'On', off: 'Off', home: 'Home', dark: 'Dark theme', brightness: 'Brightness',
-    settings: 'Settings', wallpaper: 'Wallpaper', look: 'Look', height: 'Bar height', clear: 'Glass transparency', glass: 'Glass', color: 'Color icons', reset: 'Reset',
-    today: 'Today', feels: 'Feels like 3°', wind: 'Wind 4 m/s', city: 'London', prev: 'Previous month', nextMonth: 'Next month', history: 'Last calculations',
+    settings: 'Settings', wallpaper: 'Wallpaper', height: 'Bar height', clear: 'Glass transparency', glass: 'Glass',
+    today: 'Today', prev: 'Previous month', nextMonth: 'Next month', history: 'Last calculations',
     silk: 'Silk', liquid: 'Liquid color', peaks: 'Mountains', drops: 'Drops', aurora: 'Aurora', orbit: 'Orbit', reeded: 'Reeded glass', dunes: 'Dunes', everest: 'Everest',
   },
   ru: {
@@ -23,8 +24,8 @@ const ui = {
     find: 'Поиск программ и настроек', nothing: 'Ничего не нашлось', copyResult: 'Enter скопирует ответ', copied: 'Скопировано',
     open: 'Открыть', minimize: 'Свернуть', close: 'Закрыть окно', closed: 'Не открыто', barSettings: 'Настройки бара', changeWall: 'Сменить обои',
     bluetooth: 'Bluetooth', on: 'Вкл', off: 'Выкл', home: 'Дом', dark: 'Тёмная тема', brightness: 'Яркость',
-    settings: 'Настройки', wallpaper: 'Обои', look: 'Вид', height: 'Высота бара', clear: 'Прозрачность стекла', glass: 'Стекло', color: 'Цветные значки', reset: 'Сбросить',
-    today: 'Сегодня', feels: 'Ощущается как 3°', wind: 'Ветер 4 м/с', city: 'Лондон', prev: 'Прошлый месяц', nextMonth: 'Следующий месяц', history: 'Последние подсчёты',
+    settings: 'Настройки', wallpaper: 'Обои', height: 'Высота бара', clear: 'Прозрачность стекла', glass: 'Стекло',
+    today: 'Сегодня', prev: 'Прошлый месяц', nextMonth: 'Следующий месяц', history: 'Последние подсчёты',
     silk: 'Шёлк', liquid: 'Жидкий цвет', peaks: 'Горы', drops: 'Капли', aurora: 'Сияние', orbit: 'Орбита', reeded: 'Рифлёное стекло', dunes: 'Дюны', everest: 'Эверест',
   },
   zh: {
@@ -35,11 +36,13 @@ const ui = {
     find: '搜索应用和设置', nothing: '没有找到', copyResult: '按 Enter 复制结果', copied: '已复制',
     open: '打开', minimize: '最小化', close: '关闭窗口', closed: '未打开', barSettings: '任务栏设置', changeWall: '更换壁纸',
     bluetooth: '蓝牙', on: '已开启', off: '已关闭', home: '家', dark: '深色主题', brightness: '亮度',
-    settings: '设置', wallpaper: '壁纸', look: '外观', height: '任务栏高度', clear: '玻璃透明度', glass: '玻璃', color: '彩色图标', reset: '重置',
-    today: '今天', feels: '体感 3°', wind: '风速 4 米/秒', city: '伦敦', prev: '上个月', nextMonth: '下个月', history: '最近的计算',
+    settings: '设置', wallpaper: '壁纸', height: '任务栏高度', clear: '玻璃透明度', glass: '玻璃',
+    today: '今天', prev: '上个月', nextMonth: '下个月', history: '最近的计算',
     silk: '丝绸', liquid: '流动色彩', peaks: '群山', drops: '水滴', aurora: '极光', orbit: '轨道', reeded: '棱纹玻璃', dunes: '沙丘', everest: '珠穆朗玛峰',
   },
 };
+
+for (const l in ui) Object.assign(ui[l], more[l]);
 
 export const t = key => ui[state.lang][key] ?? key;
 /** Слово на всех языках сразу: поиск понимает любой. */

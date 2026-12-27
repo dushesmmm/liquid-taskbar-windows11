@@ -28,10 +28,10 @@ export const COPY = HEAD + `uniform float uFlip;
 void main(){vec2 u=vP/uView;frag=texture(uTex,uFlip>.5?vec2(u.x,1.-u.y):u);}`;
 
 /** Окно с тенью. uClip - островок, в котором окно тонет: ниже его верхней кромки видно только то, что внутри. */
-export const WINDOW = HEAD + `uniform vec4 uPane,uClip;uniform float uScale,uAlpha,uClipR,uSink;
+export const WINDOW = HEAD + `uniform vec4 uPane,uClip;uniform float uScale,uAlpha,uClipR,uSink,uRound;
 void main(){
-  vec2 q=vP-uPane.xy;float d=box(q,uPane.zw,9.*uScale),m=clamp(.5-d*uDpr,0.,1.);
-  float s=1.-smoothstep(-16.,38.,box(q-vec2(0,12)*uScale,uPane.zw,9.*uScale)/uScale);
+  vec2 q=vP-uPane.xy;float d=box(q,uPane.zw,uRound*uScale),m=clamp(.5-d*uDpr,0.,1.);
+  float s=1.-smoothstep(-16.,38.,box(q-vec2(0,12)*uScale,uPane.zw,uRound*uScale)/uScale);
   vec3 c=texture(uTex,clamp(q/uPane.zw*.5+.5,0.,1.)).rgb;
   c=mix(c,vec3(1),.13*clamp(1.4-abs(d+.7),0.,1.));
   float e=1.;
