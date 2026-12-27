@@ -17,7 +17,7 @@ export function createRenderer(canvas) {
   }
 
   const copy = program(QUAD, COPY), win = program(QUAD, WINDOW), glass = program(QUAD, GLASS), spot = program(QUAD, SPOT), cardGlass = program(QUAD, CARD_GLASS), plain = program(FULL, scene(PLAIN));
-  const back = target(true), all = target(true), other = target(true), mini = target(true); // other - фон второго монитора, mini - он же с плашкой
+  const back = target(true), all = target(true), other = target(true), minis = [target(true), target(true)]; // other - фон второго монитора, minis - оба монитора целиком, для схемы
   let view = { w: 1, h: 1, dpr: 1 }, detail = 1, sky = null;
   gl.bindVertexArray(gl.createVertexArray());
 
@@ -89,18 +89,18 @@ export function createRenderer(canvas) {
     /** Фон главного монитора и, если его видно, второго. */
     sky(o, second) {
       paint(back, o, o.parts.main);
-      if (second) { fit(other, 480, 270); paint(other, { ...o, live: second.live }, second.joined ? o.parts.side : [0, 0, 1]); }
+      if (second) { fit(other, Math.round(360 * second.aspect), 360); paint(other, { ...o, live: second.live }, second.joined ? o.parts.side : [0, 0, 1]); }
     },
     frame({ text, textAlpha, windows, panes, card, side, taps }) {
-      if (side) { // второй монитор в точках 1920x1080
-        fit(mini, 640, 360); const main = view; view = { w: 1920, h: 1080, dpr: 1 / 3 };
-        gl.bindFramebuffer(gl.FRAMEBUFFER, mini.fb); gl.viewport(0, 0, 640, 360); wall(side.live && !side.joined ? back : other, side.card); view = main;
-        gl.bindTexture(gl.TEXTURE_2D, mini.tex); gl.generateMipmap(gl.TEXTURE_2D);
-      }
+      side?.forEach((m, i) => { // мониторы схемы считаем в точках, высота 1080
+        const t = minis[i], main = view; fit(t, Math.round(432 * m.aspect), 432); view = { w: 1080 * m.aspect, h: 1080, dpr: .4 };
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, t.w, t.h); wall(i || m.live && !m.joined ? back : other, m.card); view = main;
+        gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.generateMipmap(gl.TEXTURE_2D);
+      });
       gl.bindFramebuffer(gl.FRAMEBUFFER, all.fb); gl.viewport(0, 0, all.w, all.h); wall(back, card);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (text && textAlpha > 0) { quad(copy, text, 0, 0, view.w, view.h); gl.uniform1f(copy.at('uFlip'), 0); gl.uniform1f(copy.at('uAlpha'), textAlpha); draw(); }
-      for (const o of side ? [...windows, { ...side, tex: mini.tex, scale: 1, flip: 1, round: 12 }] : windows) {
+      for (const o of side ? [...windows, ...side.map((m, i) => ({ ...m, tex: minis[i].tex, scale: 1, flip: 1, round: 5 }))] : windows) {
         const room = 60 * o.scale, w = o.w * o.scale / 2, h = o.h * o.scale / 2;
         quad(win, o.tex, o.x - w - room, o.y - h - room, 2 * (w + room), 2 * (h + room));
         gl.uniform4f(win.at('uPane'), o.x, o.y, w, h); gl.uniform1f(win.at('uScale'), o.scale); gl.uniform1f(win.at('uAlpha'), o.alpha); gl.uniform1f(win.at('uRound'), o.round ?? 9);

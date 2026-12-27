@@ -80,7 +80,7 @@ function frame(now) { // now - время кадра, не тема
   }
   if (R && painted && (live && now - lastSky > (low ? 38 : pace) || !lastSky)) {
     if (live && lastSky) time += Math.min(.1, (now - lastSky) / 1000);
-    lastSky = now; R.sky({ time, seed: sound.song().seed, colors, live: state.wallpaper, parts: wall.parts(sceneNow(), W / H), sound: calm.matches ? { bass: 0, mid: 0, high: 0 } : felt }, o.side); dirty = true;
+    lastSky = now; R.sky({ time, seed: sound.song().seed, colors, live: state.wallpaper, parts: wall.parts(sceneNow(), W / H), sound: calm.matches ? { bass: 0, mid: 0, high: 0 } : felt }, o.side?.[0]); dirty = true;
     // Не успеваем - сначала рисуем фон через кадр, потом мельче.
     if (live && !low && gap < 120) {
       slow = slow * .95 + gap * .05;

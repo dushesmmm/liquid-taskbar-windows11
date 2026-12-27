@@ -46,23 +46,28 @@ export function layout(R, W, H, room, text, dpr) {
     const half = card.w * unit / 2, x = wide ? mix(Math.max(W / 2, text + half + 24), Math.min(W / 2, room - half - 16)) : W / 2, y = wide ? H / 2 : 64 + card.h * unit / 2;
     if (onMain()) main = { x, y, unit, alpha: wide ? 1 : bare, w: card.w, h: card.h, r: card.r, kind: KIND[state.plateGlass], tex };
   }
+  // Схема стола под плашкой: оба монитора рядом, второй слева. Высота - сколько осталось места.
   if (wide && bare > 0) {
-    const w = Math.min(320, W * .22), h = w * 9 / 16, x = 26 + w / 2, y = H - state.height - state.bottom - 30 - h / 2;
-    side = { x, y, w, h, alpha: bare, live: state.wallpaper && state.monitors !== 'main', joined: state.monitors === 'joined', card: null };
-    if (side.live && shown && onSecond()) side.card = { x: 960, y: 540, unit: 1, alpha: 1, w: card.w, h: card.h, r: card.r, kind: KIND[state.plateGlass], tex };
+    const low = H / 2 + (shown ? card.h * unit / 2 : 0), bar = H - state.height - state.bottom, h = Math.max(96, Math.min(210, bar - low - 84)), aspect = W / H, w = h * aspect, y = bar - 62 - h / 2;
+    const one = (x, on, live, joined) => ({ x, y, w, h, aspect, alpha: bare, live, joined, card: live && shown && on ? { x: 540 * aspect, y: 540, unit: 1, alpha: 1, w: card.w, h: card.h, r: card.r, kind: KIND[state.plateGlass], tex } : null });
+    side = [one(W / 2 - w / 2 - 8, onSecond(), state.wallpaper && state.monitors !== 'main', state.monitors === 'joined'), one(W / 2 + w / 2 + 8, onMain(), state.wallpaper, false)];
   }
   return { main, side, changed };
 }
 /** Куски общей картины: главный монитор справа, второй слева, как на столе автора. */
 export function parts(scene, aspect) {
   if (state.monitors !== 'joined' || !state.wallpaper || innerWidth < 900) return { main: [0, 0, 1], side: [0, 0, 1] };
-  const other = 16 / 9, half = (aspect + other) / 2, k = Math.min(1, (REACH[scene] ?? 9) / half);
-  return { main: [(half - aspect / 2) * k, 0, k], side: [(other / 2 - half) * k, 0, k] };
+  const k = Math.min(1, (REACH[scene] ?? 9) / aspect); // мониторы одинаковые, половина ширины всей картины равна aspect
+  return { main: [aspect / 2 * k, 0, k], side: [-aspect / 2 * k, 0, k] };
 }
 
-/** Подпись над вторым монитором. */
+/** Рамки мониторов и подписи: что сейчас на каждом. */
 export function caption(layer, side) {
-  if (!label) { label = el('div', 'mini'); layer.append(label); }
+  if (!label) { label = el('div', 'minis', '<div><p></p></div><div><i></i><p></p></div>'); layer.append(label); }
   label.hidden = !side; if (!side) return;
-  label.textContent = t('second'); label.style.cssText = `left:${side.x - side.w / 2}px;top:${side.y - side.h / 2 - 26}px;opacity:${bare}`;
+  label.style.opacity = bare;
+  side.forEach((m, i) => {
+    const e = label.children[i], text = `<b>${t(i ? 'mainOne' : 'second')}</b> ${t(m.live ? m.card ? 'withClock' : 'liveOnly' : 'usualWall')}`, p = e.querySelector('p');
+    e.style.cssText = `left:${m.x - m.w / 2}px;top:${m.y - m.h / 2}px;width:${m.w}px;height:${m.h}px`; if (p.dataset.is !== text) { p.dataset.is = text; p.innerHTML = text; }
+  });
 }
