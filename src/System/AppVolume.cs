@@ -3,8 +3,9 @@ using System.Runtime.InteropServices;
 namespace WindowsBar.Sys;
 
 /// <summary>Громкость одной программы на текущем устройстве вывода: та же, что в микшере Windows. У браузера звук бывает в нескольких кусках, крутим все сразу.</summary>
-sealed class AppVolume : IDisposable
+sealed class AppVolume : ISongVolume
 {
+    public int Top => 100;
     readonly List<ISimpleAudioVolume> parts = [];
     int demo = 70;
 

@@ -2,7 +2,7 @@
 #include "common.hlsl"
 
 static const float SHORE=-.285;
-static const int SEG=22;
+static const float STEP=.119;                                    // отрезок ленты, у всех мониторов одна сетка: иначе на стыке складки разойдутся
 // сдвиг по высоте, наклон низа, длина лучей, сила
 static const float4 CUR[3]={float4(-.075,.13,.40,1.),float4(.085,-.10,.34,.55),float4(-.150,.03,.17,.42)};
 float4 wave(int i){                                             // размах и частота двух складок
@@ -14,10 +14,13 @@ float ribX(float s,float4 w,float2 h){return s+w.x*sin(s*w.y+h.x)+w.z*sin(s*w.w+
 float ribD(float s,float4 w,float2 h){return 1.+w.x*w.y*cos(s*w.y+h.x)+w.z*w.w*cos(s*w.w+h.y);}
 float3 curtain(float2 p,int i,float soft){
   float4 w=wave(i),c=CUR[i];float2 h=phase(i);float f=float(i),t=uTime*1.8;
-  float R=uView.w+.42,ds=2.*R/float(SEG),w0=.010+soft;
+  float ds=STEP,w0=.010+soft;
+  // Ленту считаем только там, где она видна этому монитору: на трёх мониторах она втрое длиннее.
+  float side=.5*uRes.x/FINE,up=.34*(abs(uView.y)+.5*uView.z),R=side*(1.+up)+abs(uView.x)*up+.46;
+  float from=floor((uView.x-R)/ds)*ds;int count=int(ceil(2.*R/ds))+1;
   float x=p.x*(1.+.34*p.y)-.07*p.y;                           // лучи чуть сходятся кверху
-  float3 col=((float3)(0));float s0=-R,x0=ribX(s0,w,h);
-  for(int k=0;k<SEG;k++){
+  float3 col=((float3)(0));float s0=from,x0=ribX(s0,w,h);
+  [loop] for(int k=0;k<count;k++){
     float s1=s0+ds,x1=ribX(s1,w,h);
     float cov=abs(smoothstep(-w0,w0,x1-x)-smoothstep(-w0,w0,x0-x));
     if(cov>.001){

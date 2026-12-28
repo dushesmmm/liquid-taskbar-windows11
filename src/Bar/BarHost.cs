@@ -258,6 +258,7 @@ sealed partial class BarHost : Window
                 return 0;
             case MusicMessage:
                 services.Apps.OtherPlays = services.Player.Track is { FromSpotify: false };
+                if (services.Player.Track?.FromSpotify == true && !Demo.On) SpotifyVolume.Ask(services.Apps.Spotify?.Windows.FirstOrDefault() ?? 0);
                 bars.ForEach(b => b.UpdateMusic()); MusicPanel.Refresh();
                 CheckBeat();
                 return 0;

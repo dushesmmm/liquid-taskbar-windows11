@@ -47,7 +47,7 @@ sealed partial class Wall
     }
 
     /// <summary>Мониторы под обои, слева направо.</summary>
-    static List<Rect> Places() => Screen.All().Select(s => s.Bounds)
+    static List<Rect> Places() => (Demo.Screens ?? Screen.All().Select(s => s.Bounds))
         .Where(b => Settings.Current.WallScreens != WallScreens.Main || b is { Left: 0, Top: 0 }).ToList();
 
     /// <summary>Слой между картинкой рабочего стола и значками. Проводник создаёт его по просьбе, это сообщение шлют все программы с живыми обоями.</summary>

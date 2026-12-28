@@ -40,6 +40,8 @@ sealed class Settings
     public bool GlassCover { get; set; }
     /// <summary>Искать в Deezer и iTunes обложки, которых не отдал Spotify. Выключено: название песни уходит в сеть.</summary>
     public bool FindCovers { get; set; }
+    /// <summary>Микшер Spotify больше не прижат баром, см. SpotifyVolume.TakeOver.</summary>
+    public bool SpotifyMixerFreed { get; set; }
     /// <summary>Раз в день спрашивать GitHub о новой версии.</summary>
     public bool CheckUpdates { get; set; }
     public DateTime UpdatesAsked { get; set; }

@@ -103,7 +103,11 @@ sealed partial class Wall : IDisposable
     void Second()
     {
         if (!Places().SequenceEqual(screens.Select(s => s.Area))) { Win32.PostQuitMessage(0); return; }
-        foreach (var s in screens) s.Plate.Tick(DateTime.Now);
+        foreach (var s in screens)
+        {
+            s.Settle();
+            s.Plate.Tick(DateTime.Now);
+        }
         if (bare > 0 && --bare == 0)
         {
             palette.Flow(Palette.Of(Name(player.Track)));

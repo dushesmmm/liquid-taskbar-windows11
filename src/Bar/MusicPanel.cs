@@ -19,23 +19,36 @@ sealed class MusicPanel : SliderPopup
     readonly SpriteVisual cover = Gfx.Compositor.CreateSpriteVisual();
     readonly TextVisual title, artist, now, length, note;
     readonly Slider place;
-    readonly Slider? loud; // громкость самой программы, та же, что в микшере
-    readonly AppVolume? volume;
+    readonly Slider? loud; // громкость самой программы
+    readonly ISongVolume? volume;
     readonly PanelKey shuffle, back, play, next, repeat;
     byte[]? drawn;
     bool drawnGlass;
     float skipTo = -1;
     long skipped;
     int ticks;
+    long turned; // когда крутили громкость
 
     public static void Open(BarWindow bar, BarItem from)
     {
         if (shown != null) return;
         CloseCurrent();
         var t = bar.Services.Player.Track;
-        var exe = bar.Services.Apps.Playing(t)?.Identity.Exe is { } path ? Path.GetFileName(path) : t?.FromSpotify == true ? "Spotify.exe" : null;
-        shown = new(bar.Services.Player, AppVolume.Of(exe), bar.AnchorOf(from));
+        shown = new(bar.Services.Player, VolumeOf(bar, t), bar.AnchorOf(from));
         shown.Open(focus: false);
+    }
+
+    // У Spotify крутим его собственный ползунок. Остальные плееры своего не отдают, у них громкость программы в микшере.
+    static ISongVolume? VolumeOf(BarWindow bar, Track? t)
+    {
+        if (t?.FromSpotify == true && !Demo.On)
+        {
+            var own = SpotifyVolume.Of(bar.Services.Apps.Spotify?.Windows.FirstOrDefault() ?? 0);
+            own?.TakeOver();
+            return own;
+        }
+        var exe = bar.Services.Apps.Playing(t)?.Identity.Exe is { } path ? Path.GetFileName(path) : null;
+        return AppVolume.Of(exe);
     }
 
     public static void Refresh()
@@ -44,7 +57,7 @@ sealed class MusicPanel : SliderPopup
         if (p.player.Track == null) p.Close(false); else p.Draw();
     }
 
-    MusicPanel(Player player, AppVolume? volume, Anchor at) : base(new(Wide + 2 * Inset, volume == null ? KeysTop + PanelKey.Size + Inset - 4 : VolumeTop + VolumeHigh + Inset), at, "Бар: музыка")
+    MusicPanel(Player player, ISongVolume? volume, Anchor at) : base(new(Wide + 2 * Inset, volume == null ? KeysTop + PanelKey.Size + Inset - 4 : VolumeTop + VolumeHigh + Inset), at, "Бар: музыка")
     {
         (this.player, this.volume) = (player, volume);
         TextVisual Text(float size, FontWeight weight, float opacity = 1, bool icon = false)
@@ -76,7 +89,7 @@ sealed class MusicPanel : SliderPopup
         repeat = Key(4, "\uE8EE", 16, player.Repeat);
         if (volume != null)
         {
-            loud = new(new(Inset, VolumeTop), Wide, VolumeHigh, 0, 100, volume.Level, Look, Scale, v => { volume.Set(v); loud!.SetIcon(Icon(v)); }, Icon(volume.Level));
+            loud = new(new(Inset, VolumeTop), Wide, VolumeHigh, 0, volume.Top, volume.Level, Look, Scale, v => { turned = Environment.TickCount64; volume.Set(v); loud!.SetIcon(Icon(v)); }, Icon(volume.Level));
             Panel.Content.Children.InsertAtTop(loud.Root);
             Sliders.Add(loud);
         }
@@ -115,8 +128,9 @@ sealed class MusicPanel : SliderPopup
         var (all, able) = (player.Length, player.Able);
         var on = all > 0;
         place.Root.IsVisible = now.Root.IsVisible = length.Root.IsVisible = on;
-        shuffle.Show(able.Shuffle != null, able.Shuffle == true);
-        repeat.Show(able.Repeat != null, able.Repeat > 0);
+        var spotify = player.Track?.FromSpotify == true;
+        shuffle.Show(able.Shuffle != null && !(spotify && SpotifyVolume.ShuffleOff), able.Shuffle == true);
+        repeat.Show(able.Repeat != null && !(spotify && SpotifyVolume.RepeatOff), able.Repeat > 0);
         repeat.Set(able.Repeat == 1 ? "\uE8ED" : "\uE8EE");
         // Плеер узнаёт о перемотке не сразу: пока не ответил, держим выбранное место, иначе полоска прыгнет назад.
         if (Held == null && skipTo >= 0 && Environment.TickCount64 - skipped > 800) skipTo = -1;
@@ -128,9 +142,19 @@ sealed class MusicPanel : SliderPopup
         length.Place(Inset + Wide - length.Size.X, TrackTop + Track + 5);
     }
 
-    static string Icon(int level) => level == 0 ? "\uE74F" : level < 34 ? "\uE993" : level < 67 ? "\uE994" : "\uE995";
+    // Громкость могли сменить и в самой программе. Свою правку не перебиваем: ответ приходит не сразу.
+    void StepVolume()
+    {
+        if (volume == null || loud == null || Held == loud || Environment.TickCount64 - turned < 1500) return;
+        if (volume.Level == loud.Value) return;
+        loud.Show(volume.Level);
+        loud.SetIcon(Icon(volume.Level));
+    }
 
-    protected override void Wheel(int steps) => loud?.Set(loud.Value + 2 * steps);
+    string Icon(int step) => Glyph(step * 100 / volume!.Top);
+    static string Glyph(int level) => level == 0 ? "\uE74F" : level < 34 ? "\uE993" : level < 67 ? "\uE994" : "\uE995";
+
+    protected override void Wheel(int steps) => loud?.Set(loud.Value + (volume!.Top == 10 ? 1 : 2) * steps);
 
     static string Clock(float s) => s >= 3600 ? TimeSpan.FromSeconds(s).ToString(@"h\:mm\:ss") : TimeSpan.FromSeconds(s).ToString(@"m\:ss");
 
@@ -155,8 +179,13 @@ sealed class MusicPanel : SliderPopup
         {
             case 0x21: return 3; // MOUSEACTIVATE: игра или видео остаются впереди
             case 0x113 when w == StepTimer:
-                if (++ticks % AskEvery == 0) player.AskTime();
+                if (++ticks % AskEvery == 0)
+                {
+                    player.AskTime();
+                    if (volume is SpotifyVolume) SpotifyVolume.Ask();
+                }
                 Step();
+                StepVolume();
                 return 0;
             case 0x200: Win32.TrackLeave(Hwnd); break;
             case 0x2A3: Hover(new(-1)); return 0;

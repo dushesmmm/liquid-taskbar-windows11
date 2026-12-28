@@ -14,6 +14,21 @@ static class Demo
     /// <summary>Окно сценария вместо рабочего стола: значков пользователя на видео быть не должно.</summary>
     public static nint Wall { get; } = nint.TryParse(Environment.GetEnvironmentVariable("WINDOWSBAR_DEMO_WALL"), out var h) ? h : 0;
 
+    /// <summary>Выдуманные мониторы для проверки обоев, пишутся в файл demo-screens.txt: по строке «слева сверху ширина высота». Файла нет - настоящие.</summary>
+    public static List<Native.Rect>? Screens
+    {
+        get
+        {
+            if (!On || Wall == 0) return null;
+            try
+            {
+                return File.ReadAllLines(Path.Combine(Settings.Folder, "demo-screens.txt")).Select(l => l.Split(' ').Select(int.Parse).ToArray())
+                    .Select(n => new Native.Rect { Left = n[0], Top = n[1], Right = n[0] + n[2], Bottom = n[1] + n[3] }).OrderBy(r => r.Left).ThenBy(r => r.Top).ToList();
+            }
+            catch (Exception e) when (e is IOException or FormatException) { return null; }
+        }
+    }
+
     public static string[] Wifi => [T("Дом"), T("Дом 5 ГГц"), T("Кофейня"), T("Гости"), T("Сосед")];
     public static string[] Clips => ["npm run build && npm run preview", "https://github.com/dushesmmm/liquid-taskbar-windows11", T("Встречаемся в 19:00 у входа"), "#7C5CFF"];
 

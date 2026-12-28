@@ -11,6 +11,7 @@ namespace WindowsBar.Wallpaper;
 /// <summary>Обои одного монитора: окно под значками, холст и плашка. Время, цвета и музыка общие, ими ведает Wall.</summary>
 sealed class WallScreen : Window
 {
+    readonly nint parent;
     readonly DesktopWindowTarget target;
     readonly Func<uint, nint, bool> heard;
     readonly Canvas canvas;
@@ -36,8 +37,8 @@ sealed class WallScreen : Window
         (Area, this.scenery, this.heard) = (place, scenery, heard);
         // На мониторе, поставленном боком, плашка меряется шириной, иначе не влезет.
         unit = MathF.Min(place.Height / 1080f, place.Width / 800f);
-        Win32.GetWindowRect(parent, out var p);
-        Win32.SetWindowPos(Hwnd, 0, place.Left - p.Left, place.Top - p.Top, place.Width, place.Height, 0x0010 /* NOACTIVATE */);
+        this.parent = parent;
+        Settle();
 
         var c = Gfx.Compositor;
         c.Interop<ICompositorDesktopInterop>().CreateDesktopWindowTarget(Hwnd, false, out var raw);
@@ -91,6 +92,18 @@ sealed class WallScreen : Window
         if (alone && !HasGlass && scenery.Full) return canvas.DrawBare(frame, scenery);
         if (!ready) scenery.Draw(frame, mips);
         return canvas.Draw(frame, scenery);
+    }
+
+    /// <summary>Встать на свой монитор. Мониторы переставили - проводник двигает рабочий стол позже, чем сообщает о новых местах, и обои съезжают вместе с ним.</summary>
+    public void Settle()
+    {
+        Win32.GetWindowRect(parent, out var p);
+        var (x, y) = (p.Left, p.Top);
+        // Окно выдуманных мониторов стоит где угодно, его угол - угол всей раскладки.
+        if (Sys.Demo.Screens is { } fake) (x, y) = (fake.Min(r => r.Left), fake.Min(r => r.Top));
+        Win32.GetWindowRect(Hwnd, out var now);
+        if (now.Left - p.Left == Area.Left - x && now.Top - p.Top == Area.Top - y && now.Width == Area.Width && now.Height == Area.Height) return;
+        Win32.SetWindowPos(Hwnd, 0, Area.Left - x, Area.Top - y, Area.Width, Area.Height, 0x0010 /* NOACTIVATE */);
     }
 
     public void Look() => Covered = !Sys.Demo.On && Cover.Hides(Area);
