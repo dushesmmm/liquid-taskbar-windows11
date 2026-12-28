@@ -215,7 +215,18 @@ sealed class Player
         Run(async () => { if (session?.GetTimelineProperties() is { } t) await session.TryChangePlaybackPositionAsync((t.StartTime + TimeSpan.FromSeconds(second)).Ticks); });
     }
 
-    public void Shuffle() => Run(async () => { if (session != null && able.Shuffle is { } on && await session.TryChangeShuffleActiveAsync(!on)) able = able with { Shuffle = !on }; });
+    int demoShuffle;
+    /// <summary>Умное перемешивание, есть только у Spotify.</summary>
+    public bool Smart => Demo.On ? demoShuffle == 2 : Track?.FromSpotify == true && able.Shuffle == true && SpotifyVolume.Smart;
+
+    /// <summary>У Spotify по кругу: обычное, умное, нет. У остальных - включить и выключить.</summary>
+    public void Shuffle()
+    {
+        if (Demo.On) { demoShuffle = (demoShuffle + 1) % 3; AskTime(); return; }
+        if (Track?.FromSpotify != true || !SpotifyVolume.Shuffle()) SwitchShuffle();
+    }
+
+    void SwitchShuffle() => Run(async () => { if (session != null && able.Shuffle is { } on && await session.TryChangeShuffleActiveAsync(!on)) able = able with { Shuffle = !on }; });
 
     /// <summary>По кругу: нет, всё, одну песню.</summary>
     public void Repeat() => Run(async () =>
@@ -227,7 +238,7 @@ sealed class Player
 
     void ReadTime(bool asked = false)
     {
-        if (Demo.On) { able = new(false, 0, true); return; }
+        if (Demo.On) { able = new(demoShuffle > 0, 0, true); return; }
         if (side == CoverSize && !asked) return;
         if (session?.GetPlaybackInfo() is { } info)
             able = new(info.Controls.IsShuffleEnabled ? info.IsShuffleActive ?? false : null,

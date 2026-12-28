@@ -130,6 +130,7 @@ sealed class MusicPanel : SliderPopup
         place.Root.IsVisible = now.Root.IsVisible = length.Root.IsVisible = on;
         var spotify = player.Track?.FromSpotify == true;
         shuffle.Show(able.Shuffle != null && !(spotify && SpotifyVolume.ShuffleOff), able.Shuffle == true);
+        shuffle.Star(player.Smart);
         repeat.Show(able.Repeat != null && !(spotify && SpotifyVolume.RepeatOff), able.Repeat > 0);
         repeat.Set(able.Repeat == 1 ? "\uE8ED" : "\uE8EE");
         // Плеер узнаёт о перемотке не сразу: пока не ответил, держим выбранное место, иначе полоска прыгнет назад.
@@ -209,13 +210,16 @@ sealed class PanelKey
     readonly TextVisual glyph;
     readonly Vector2 at;
     readonly Action click;
+    readonly Windows.UI.Color text;
+    readonly float scale;
+    TextVisual? star;
     bool on;
 
     public ContainerVisual Root { get; } = Gfx.Compositor.CreateContainerVisual();
 
     public PanelKey(string sign, float size, Vector2 at, Theme look, float scale, Action click)
     {
-        (this.at, this.click) = (at, click);
+        (this.at, this.click, text, this.scale) = (at, click, look.Text, scale);
         Root.Offset = new(at, 0);
         mark = GlassPopup.Mark(new(Size), Size / 2);
         glyph = new(size, FontWeight.Normal, look.Text, scale, icon: true);
@@ -228,6 +232,20 @@ sealed class PanelKey
     {
         glyph.Set(sign);
         glyph.Place((Size - glyph.Size.X) / 2, (Size - glyph.Size.Y) / 2);
+    }
+
+    /// <summary>Искра в углу, как у Spotify: перемешивание умное.</summary>
+    public void Star(bool on)
+    {
+        if (star == null)
+        {
+            if (!on) return;
+            star = new(10, FontWeight.Normal, text, scale);
+            star.Set("\u2726");
+            star.Place(Size / 2 + 6, 5);
+            Root.Children.InsertAtTop(star.Root);
+        }
+        star.Root.IsVisible = on;
     }
 
     public void Show(bool visible, bool on)

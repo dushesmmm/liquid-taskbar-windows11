@@ -44,3 +44,9 @@ interface IRangeValue
     [PreserveSig] int Maximum(out double v);
     [PreserveSig] int Minimum(out double v);
 }
+
+[ComImport, Guid("FB377FBE-8EA6-46D5-9C73-6499642D3059"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IInvoke
+{
+    [PreserveSig] int Invoke();
+}

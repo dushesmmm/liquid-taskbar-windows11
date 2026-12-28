@@ -36,6 +36,7 @@ function Tap($x, $y) { Post $p 0x202 (40 + $x) (40 + $y); Wait-Ui 450 }
 Post $mouse 0x200 $x 67; Wait-Ui 800; $p = Popup 'музыка'; "НАВЕЛИ НА ОБЛОЖКУ: панель = $($p -ne 0), фокус не взяла = $([R]::GetForegroundWindow() -ne $p)"; Shot 'open'
 if ($p -ne 0) {
   $y = 14 + 72 + 16 + 32 + 22; $mid = 164
+  foreach ($m in 'обычное', 'умное', 'выключено') { Tap ($mid - 104) $y; Wait-Ui 300; Shot "shuffle-$m" }
   Tap ($mid + 52) $y; "СЛЕДУЮЩИЙ: $(Song)"; Tap ($mid - 52) $y; "ПРЕДЫДУЩИЙ: $(Song)"; Tap $mid $y; "ПАУЗА: $(Song)"; Shot 'paused'; Tap $mid $y; "ИГРАТЬ: $(Song)"
   Post $p 0x201 (40 + 239) (40 + 105); Post $p 0x202 (40 + 239) (40 + 105); Wait-Ui 1200; Shot 'seek'
   Post $p 0x201 (40 + 90) (40 + 201); Post $p 0x202 (40 + 90) (40 + 201); Wait-Ui 300; Shot 'volume'

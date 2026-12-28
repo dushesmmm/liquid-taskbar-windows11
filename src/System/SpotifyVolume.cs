@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using WindowsBar.Native;
 
 namespace WindowsBar.Sys;
@@ -14,9 +15,9 @@ interface ISongVolume : IDisposable
 
 /// <summary>Громкость внутри Spotify: его собственный ползунок в окне, найденный через UI Automation. Микшер не трогаем, в Spotify видно то же число.
 /// Окно может быть свёрнуто, но страница в нём появляется, только когда его хоть раз показали. Шаг у Spotify 10%.</summary>
-sealed class SpotifyVolume : ISongVolume
+sealed partial class SpotifyVolume : ISongVolume
 {
-    const int Button = 50000, CheckBox = 50002, Slider = 50015, ControlType = 30003, IsEnabled = 30010, RangeValue = 10003, Descendants = 4;
+    const int Button = 50000, CheckBox = 50002, Slider = 50015, ControlType = 30003, IsEnabled = 30010, RangeValue = 10003, InvokePattern = 10000, Name = 30005, Descendants = 4;
     static readonly object gate = new(); // окно Spotify может зависнуть, поэтому говорим с ним из чужого потока и по одному
     static IUIAutomation? automation;
     static IRangeValue? range;
@@ -27,6 +28,39 @@ sealed class SpotifyVolume : ISongVolume
 
     /// <summary>Выключил ли Spotify эти кнопки у себя: так бывает у диджея и рекламы. Windows при этом уверяет, что они работают.</summary>
     public static volatile bool ShuffleOff, RepeatOff;
+
+    /// <summary>Включено умное перемешивание. Windows о нём не знает и говорит просто «включено».</summary>
+    public static volatile bool Smart;
+
+    // Подпись у кнопки говорит, что будет дальше: «отключить Умное перемешивание» - значит, оно включено.
+    [GeneratedRegex("отключить умн|(disable|turn off) smart|(关闭|停用|禁用|關閉).{0,3}(智能|智慧)", RegexOptions.IgnoreCase)] private static partial Regex SmartName();
+
+    /// <summary>Нажать кнопку перемешивания в самом Spotify: там по кругу обычное, умное, выключено.</summary>
+    /// <returns>false - кнопки не видно, остаётся просить Windows.</returns>
+    public static bool Shuffle()
+    {
+        if (shuffle is not { } button) return false;
+        Task.Run(() =>
+        {
+            try
+            {
+                lock (gate)
+                {
+                    if (button.GetCurrentPattern(InvokePattern, out var o) < 0 || o is not IInvoke press || press.Invoke() < 0) { Lose(); return; }
+                    // Подпись меняется, когда ответит сервер Spotify.
+                    foreach (var ms in new[] { 200, 300, 500 }) 
+                    {
+                        Thread.Sleep(ms);
+                        // Свёрнутый Spotify отдаёт прошлую подпись, пока его не тронешь: ставим громкость, какая и была.
+                        if (wanted < 0 && range != null && range.Value(out var same) >= 0) { range.SetValue(same); Thread.Sleep(60); }
+                        Read(0);
+                    }
+                }
+            }
+            catch (Exception e) when (e is COMException or InvalidCastException) { Lose(); }
+        });
+        return true;
+    }
 
     public int Top => 10;
     public int Level => wanted is >= 0 and var w ? w : Math.Max(0, level);
@@ -62,12 +96,13 @@ sealed class SpotifyVolume : ISongVolume
         }
         level = (int)Math.Round(v * 10);
         (ShuffleOff, RepeatOff) = (Off(shuffle), Off(repeat));
+        Smart = shuffle != null && shuffle.GetCurrentPropertyValue(Name, out var name) >= 0 && name is string says && SmartName().IsMatch(says);
     }
 
     static void Lose()
     {
         (range, shuffle, repeat, level) = (null, null, null, -1);
-        ShuffleOff = RepeatOff = false;
+        ShuffleOff = RepeatOff = Smart = false;
     }
 
     static bool Off(IUIAutomationElement? e) => e != null && e.GetCurrentPropertyValue(IsEnabled, out var on) >= 0 && on is false;
