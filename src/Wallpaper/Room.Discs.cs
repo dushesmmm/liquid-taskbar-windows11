@@ -95,14 +95,15 @@ sealed partial class Room
         foreach (var disc in next)
         {
             if (slot == Slots) break;
-            if (Same(discs[current], disc.Cover)) continue;
+            if (!disc.Drawn && Same(discs[current], disc.Cover)) continue;
             songs[slot] = disc.Songs;
             if (!Same(discs[slot], disc.Cover)) Change(slot, disc.Cover, (slot - current - 1) * 0.16f);
             slot++;
         }
-        // Очередь кончилась раньше гнёзд.
+        // Очередь кончилась раньше гнёзд: что там лежало, пусть лежит, пустые доложит Stock.
+        for (var i = slot; i < Slots; i++) songs[i] = null;
+        while (slot < Slots && discs[slot] != null) slot++;
         filled = slot;
-        for (; slot < Slots; slot++) (discs[slot], songs[slot]) = (null, null);
     }
 
     /// <summary>Очереди не видно: чтобы чейнджер не стоял пустым, докладываем альбомы, которые уже играли.</summary>

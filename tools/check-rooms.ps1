@@ -44,8 +44,10 @@ try {
   $wall.Kill(); [void]$wall.WaitForExit(5000)
   Set-Look 11; $wall = Start-Wall 12; Wait-Ui 6000; $stage.Shot($W, $H, "$shots\room-beo-day.png")
   Set-Look 10; Wait-Ui 5000; $stage.Shot($W, $H, "$shots\room-vinyl-day.png")
+  $wall.Kill(); [void]$wall.WaitForExit(5000); $env:WINDOWSBAR_DEMO_BLANK = 1
+  Set-Look 11; $wall = Start-Wall 22; Wait-Ui 6000; $stage.Shot($W, $H, "$shots\room-beo-blank.png") # пять разных дисков без единой обложки
 } finally {
-  if (-not $wall.HasExited) { $wall.Kill() }; $env:WINDOWSBAR_DEMO_TWIN = $null; $env:WINDOWSBAR_DATA = $old; $env:WINDOWSBAR_DEMO_WALL = $null; $env:WINDOWSBAR_HOUR = $null
+  if (-not $wall.HasExited) { $wall.Kill() }; $env:WINDOWSBAR_DEMO_TWIN = $null; $env:WINDOWSBAR_DEMO_BLANK = $null; $env:WINDOWSBAR_DATA = $old; $env:WINDOWSBAR_DEMO_WALL = $null; $env:WINDOWSBAR_HOUR = $null
 }
 "КАДР (фон, мс, предел):"; if (Test-Path "$data\pace.txt") { Get-Content "$data\pace.txt" | Group-Object { ($_ -split ' ')[0] } | ForEach-Object { $_.Group[-1] } }
 "ОШИБКИ: $(if (Test-Path "$data\errors.log") { Get-Content "$data\errors.log" -Raw } else { 'нет' })"

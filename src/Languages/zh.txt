@@ -385,6 +385,7 @@ Win+V, буфер обмена = Win+V，剪贴板
 Дорожка = 波形
 Ничего = 无
 Искать обложки = 查找封面
+Для следующих дисков. Спросит Deezer и iTunes = 用于接下来的唱片，向 Deezer 和 iTunes 查询
 Если Spotify не дал: спросит Deezer и iTunes = Spotify 没有封面时，向 Deezer 和 iTunes 查询
 Движение = 动态
 Свет = 光线

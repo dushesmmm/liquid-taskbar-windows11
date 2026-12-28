@@ -55,6 +55,7 @@ static class SettingsPages
         if (plate) p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое"), T("Нет")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
         if (plate) p.Choice(T("Плашка"), [T("Обычная"), T("Обложка"), T("Строка"), T("Часы")], (int)S.WallPlate, i => Change(() => S.WallPlate = (WallPlate)i));
         if (plate) p.Choice(T("Под песней"), [T("Столбики"), T("Время"), T("Дорожка"), T("Ничего")], (int)S.WallTrack, i => Change(() => S.WallTrack = (WallTrack)i));
+        if (S.WallScene == WallScene.Beosound) p.Toggle(T("Искать обложки"), T("Для следующих дисков. Спросит Deezer и iTunes"), () => S.FindCovers, () => { S.FindCovers = !S.FindCovers; S.Save(); WallLink.Sync(); });
         if (!plate) p.Choice(T("Свет"), [T("По времени"), T("День"), T("Ночь")], (int)S.WallLight, i => Change(() => S.WallLight = (WallLight)i));
         p.Choice(T("Движение"), [T("Плавное"), T("Экономное"), T("Без движения")], (int)S.WallMotion, i => Change(() => S.WallMotion = (WallMotion)i));
         p.Toggle(T("Двигать на паузе"), T("И когда музыки нет"), () => S.WallIdle, () => { S.WallIdle = !S.WallIdle; S.Save(); WallLink.Sync(); });

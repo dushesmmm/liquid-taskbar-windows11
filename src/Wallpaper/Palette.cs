@@ -44,7 +44,10 @@ sealed class Palette
     public Vector3 this[int i] => Vector3.Clamp(ToRgb(now[i]), Vector3.Zero, Vector3.One);
 
     /// <summary>К каким цветам идём.</summary>
-    public Vector3[] Next => Array.ConvertAll(to, c => Vector3.Clamp(ToRgb(c), Vector3.Zero, Vector3.One));
+    public Vector3[] Next => Rgb(to);
+
+    /// <summary>Палитра внутри в Lab, а рисовать надо в RGB. Забыли перевести - всё выходит тёмно-красным.</summary>
+    public static Vector3[] Rgb(Vector3[] lab) => Array.ConvertAll(lab, c => Vector3.Clamp(ToRgb(c), Vector3.Zero, Vector3.One));
 
     /// <summary>Музыки нет: спокойный синий.</summary>
     public static Vector3[] Calm() => Ladder(i => Polar(0.13f, 4.45f - 0.12f * i));

@@ -57,7 +57,7 @@ The background takes its colors from the album cover and flows into new ones whe
 
 <p align="center"><img src="docs/images/rooms.webp" width="800" alt="Vinyl and Six discs"></p>
 
-In "Vinyl" the record plays on a walnut table. When the album changes, it goes back into its sleeve, the sleeve joins the pile and a new one slides in. "Six discs" is a changer on a concrete wall, loaded with the next albums from your Spotify queue: the carriage moves from the first disc to the sixth, then six new ones are loaded. To know what comes next, open the queue panel in Spotify. The rooms follow the time of day, or you pick day or night.
+In "Vinyl" the record plays on a walnut table. When the album changes, it goes back into its sleeve, the sleeve joins the pile and a new one slides in. "Six discs" is a changer on a concrete wall, loaded with the next albums from your Spotify queue: the carriage moves from the first disc to the sixth, then six new ones are loaded. To know what comes next, the bar reads the queue panel in Spotify or, without shuffle, the open playlist. Turn on "Find covers" to see the real covers. The rooms follow the time of day, or you pick day or night.
 
 Lyrics can appear word by word on any background. Turn on "Lyrics" in the wallpaper settings.
 

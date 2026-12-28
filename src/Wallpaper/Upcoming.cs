@@ -3,7 +3,8 @@ using WindowsBar.Sys;
 namespace WindowsBar.Wallpaper;
 
 /// <summary>Обложка альбома, который заиграет, и песни оттуда.</summary>
-sealed record NextDisc(byte[] Cover, List<string> Songs);
+/// <param name="Drawn">Настоящей обложки нет, нарисовали свою. Из какого альбома песня, тогда неизвестно, и с другими на один диск её класть нельзя.</param>
+sealed record NextDisc(byte[] Cover, List<string> Songs, bool Drawn = false);
 
 /// <summary>Следующие альбомы для комнат: очередь читает SpotifyQueue, обложки - из уже виденных или из сети, если поиск обложек включён.</summary>
 sealed class Upcoming(Player player, int pixels, Action came)
@@ -40,14 +41,15 @@ sealed class Upcoming(Player player, int pixels, Action came)
     async Task Read(string now)
     {
         var next = new List<NextDisc>();
-        foreach (var song in memory.After(SpotifyQueue.Read(Songs), now))
+        foreach (var song in memory.After(SpotifyQueue.Read(Songs, now, player.Able.Shuffle == false), now))
         {
             var key = Key(song.Title, song.Artist);
             // Не нашли обложку - рисуем свою. Пропустить песню нельзя: в гнезде окажется не то, что заиграет.
-            var cover = await Cover(key, song) ?? Drawn(key);
-            if (next.Find(d => Covers.Same(d.Cover, cover)) is { } same) same.Songs.Add(key);
+            var real = await Cover(key, song);
+            var cover = real ?? Drawn(key);
+            if (real != null && next.Find(d => !d.Drawn && Covers.Same(d.Cover, cover)) is { } same) same.Songs.Add(key);
             else if (next.Count == Discs) break;
-            else next.Add(new(cover, [key]));
+            else next.Add(new(cover, [key], real == null));
         }
         // Пока искали обложки, песню могли переключить: старый ряд не показываем.
         if (player.Track is not { } still || Key(still.Title, still.Artist) != now) return;
@@ -60,7 +62,7 @@ sealed class Upcoming(Player player, int pixels, Action came)
         lock (drawn)
         {
             if (drawn.Count > 12) drawn.Clear();
-            return drawn.TryGetValue(key, out var d) ? d : drawn[key] = CoverArt.Invent(Palette.Of(key), pixels, 0);
+            return drawn.TryGetValue(key, out var d) ? d : drawn[key] = CoverArt.Invent(key, pixels);
         }
     }
     readonly Dictionary<string, byte[]> drawn = [];

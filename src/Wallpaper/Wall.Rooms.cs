@@ -7,16 +7,18 @@ namespace WindowsBar.Wallpaper;
 // Что на каком мониторе стоит: размер фона, плашка, комната целиком или со стеной на соседнем.
 sealed partial class Wall
 {
-    // У вертушки стопка сначала пустая и копится сама. В чейнджере лежит то, что заиграет, прошлое - только если очередь за пять секунд не нашлась.
+    // У вертушки стопка сначала пустая и копится сама. В чейнджере лежит то, что заиграет, а куда следующих не хватило - альбомы, которые уже играли.
     async void Seed()
     {
         if (Demo.On || drawn != WallScene.Beosound) return;
         await Task.Delay(5000);
         var covers = await Task.Run(() => player.Recent(Room.Slots + 6));
-        if (gone || upcoming.Ready.Count > 0) return;
-        room.Stock(covers);
+        if (gone) return;
+        played = covers;
+        room.Stock(played);
         if (Still) Frame();
     }
+    List<byte[]> played = [];
     bool gone;
 
     // Одной и той же песне всегда достаётся один и тот же фон.
@@ -67,7 +69,9 @@ sealed partial class Wall
     void Plan()
     {
         if (!room.Plays(Now)) return; // название приходит раньше обложки: диск этой песни ещё не под кареткой
+        // Проверка: ни у одной песни в очереди нет обложки, дисков всё равно должно быть пять.
+        if (Demo.On && Environment.GetEnvironmentVariable("WINDOWSBAR_DEMO_BLANK") != null) { room.Plan([.. "абвгд".Select(c => new NextDisc(CoverArt.Invent(c + "\nбез обложки", CoverPixels), [], true))]); return; }
         if (Demo.On) { room.Plan(DemoSong.Covers(CoverPixels).Select(c => new NextDisc(c, [])).ToList()); return; }
-        if ((upcoming.After(Now) ?? (upcoming.For == Now ? upcoming.Ready : null)) is { } next) room.Plan(next);
+        if ((upcoming.After(Now) ?? (upcoming.For == Now ? upcoming.Ready : null)) is { } next) { room.Plan(next); room.Stock(played); }
     }
 }

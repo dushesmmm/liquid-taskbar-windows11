@@ -26,6 +26,22 @@ static class CoverArt
         return p;
     }
 
+    /// <summary>Своя обложка для песни: цвет и поворот рисунка у каждой свои, всегда одни и те же.</summary>
+    public static byte[] Invent(string song, int size)
+    {
+        var hash = song.Aggregate(2166136261u, (h, ch) => unchecked((h ^ ch) * 16777619));
+        var p = Invent(Array.ConvertAll(Palette.Rgb(Palette.Of($"{hash}")), c => new Vector3(MathF.Pow(c.X, 0.68f), MathF.Pow(c.Y, 0.68f), MathF.Pow(c.Z, 0.68f))), size, 0); // цвета фона темнее, чем нужно диску
+        var turn = hash >> 13 & 3;
+        if (turn == 0) return p;
+        var to = new byte[p.Length];
+        var from = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(p.AsSpan());
+        var into = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(to.AsSpan());
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+                into[y * size + x] = from[turn switch { 1 => (size - 1 - x) * size + y, 2 => (size - 1 - y) * size + size - 1 - x, _ => x * size + size - 1 - y }];
+        return to;
+    }
+
     /// <summary>Обложки нет: круги один на другом, цвета как у фона.</summary>
     public static byte[] Invent(Vector3[] colours, int size, float radius)
     {

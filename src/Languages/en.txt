@@ -386,6 +386,7 @@ Win+V, буфер обмена = Win+V, clipboard
 Дорожка = Wave
 Ничего = Nothing
 Искать обложки = Find covers
+Для следующих дисков. Спросит Deezer и iTunes = For the next discs. Asks Deezer and iTunes
 Если Spotify не дал: спросит Deezer и iTunes = When Spotify has none: asks Deezer and iTunes
 Движение = Motion
 Свет = Light

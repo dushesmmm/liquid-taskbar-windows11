@@ -1,3 +1,10 @@
+**Fixed in 2.3.1**
+
+- "Six discs" showed only one next disc, dark red, when covers were not found. Now every song in the queue gets its own disc.
+- If the queue panel is closed, the next songs are taken from the playlist or album open in Spotify. This works without shuffle.
+- Empty slots are filled with albums you have already played.
+- "Find covers" is now also in the wallpaper settings when "Six discs" is selected. With it off, songs you have not played yet get a drawn disc instead of the real cover.
+
 **New in 2.3.0**
 
 - **"Vinyl" wallpaper.** The album you play spins on a turntable. Change the album and the record goes into its sleeve, the sleeve lands on the pile and a new one slides in.
@@ -10,6 +17,13 @@
 - The installer is about 11 MB larger because of the room pictures.
 
 If you have 2.0.0 or later, update from the bar: Settings - System - Updates.
+
+**Исправлено в 2.3.1**
+
+- «Шесть дисков» показывали только один следующий диск, тёмно-красный, если обложек не нашлось. Теперь у каждой песни из очереди свой диск.
+- Если панель очереди закрыта, следующие песни берутся из плейлиста или альбома, который открыт в Spotify. Работает без перемешивания.
+- В пустые гнёзда ложатся альбомы, которые уже играли.
+- «Искать обложки» теперь есть и в настройках обоев, когда выбраны «Шесть дисков». Если выключено, у песен, которые ещё не играли, диск нарисованный, а не с настоящей обложкой.
 
 **Что нового в 2.3.0**
 

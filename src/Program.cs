@@ -86,6 +86,9 @@ static class Program
                 catch (Exception e) { found = e.GetType().Name + ": " + e.Message; }
                 Console.WriteLine($"{song.Artist} - {song.Title}: {found}, {clock.ElapsedMilliseconds} мс");
             }
+            var list = Sys.SpotifyQueue.Playlist();
+            Console.WriteLine($"Песен в открытом плейлисте: {list.Count}");
+            foreach (var song in list) Console.WriteLine($"{song.Artist} - {song.Title}");
             return 0;
         }
         if (args.Contains("--wallpaper")) // живые обои, отдельным процессом
