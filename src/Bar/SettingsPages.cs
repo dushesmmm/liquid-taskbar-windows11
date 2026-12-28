@@ -120,7 +120,7 @@ static class SettingsPages
     static void System(SettingsPanel p)
     {
         p.Toggle(T("Запускать вместе с Windows"), "", () => Autostart.On, () => Autostart.On = !Autostart.On);
-        p.Toggle(T("Лёгкое стекло"), T("Почти вдвое меньше нагрузка на видеокарту"), () => S.LightGlass ?? Gfx.Weak, () => { Rebuild(() => S.LightGlass = !(S.LightGlass ?? Gfx.Weak)); });
+        p.Toggle(T("Лёгкое стекло"), T("Почти вдвое меньше нагрузка на видеокарту"), () => GlassCost.Light, () => { Rebuild(() => S.LightGlass = !GlassCost.Light); });
         var all = Lang.All;
         p.Choice(T("Язык"), [.. all.Select(l => l.Name)], all.FindIndex(l => l.Code == Lang.Code), i => Rebuild(() => S.Language = all[i].Code));
         p.Toggle(T("Искать обновления раз в день"), T("Спрашивает GitHub, сам не ставит"), () => S.CheckUpdates, () => { S.CheckUpdates = !S.CheckUpdates; S.Save(); BarHost.AskUpdates(); });

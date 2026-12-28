@@ -91,9 +91,9 @@ sealed partial class BarHost : Window
     // От чего зависит вид бара снаружи: экраны, тема, анимации.
     static string Shape()
     {
-        Motion.Refresh();
+        Motion.Refresh(); GlassCost.Look(Screen.ForBar().Select(s => s.Handle));
         static string Of(Rect r) => $"{r.Left},{r.Top},{r.Right},{r.Bottom}";
-        return $"{Theme.Current}|{Motion.Enabled}|" + string.Join('|', Screen.ForBar().Select(s => $"{s.Handle}:{Of(s.Bounds)}:{(Taskbar.Replaced ? "" : Of(s.Work))}:{s.Floor}:{s.Scale}"));
+        return $"{Theme.Current}|{Motion.Enabled}|{GlassCost.Light}|" + string.Join('|', Screen.ForBar().Select(s => $"{s.Handle}:{Of(s.Bounds)}:{(Taskbar.Replaced ? "" : Of(s.Work))}:{s.Floor}:{s.Scale}"));
     }
 
     void Rebuild()
