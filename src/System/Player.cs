@@ -6,13 +6,13 @@ using Windows.Storage.Streams;
 namespace WindowsBar.Sys;
 
 /// <param name="Source">Ид программы, которая играет.</param>
-sealed record Track(string Title, string Artist, bool Playing, byte[]? Cover, string Source)
+sealed record Track(string Title, string Artist, bool Playing, byte[]? Cover, string Source, string Album = "")
 {
     public bool FromSpotify => Source.StartsWith("Spotify", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Что сейчас играет. Открыт Spotify - показываем его даже на паузе: музыку включают и поверх стрима. Остальных - когда его нет. Спрашивает Windows.</summary>
-sealed class Player
+sealed partial class Player
 {
     public const int CoverSize = 72;
     readonly Action changed; // зовётся из чужого потока
@@ -130,7 +130,7 @@ sealed class Player
                 if (cover == null && found.TryGetValue(key, out var spare)) cover = spare;
                 else if (cover == null && Settings.Current.FindCovers && FromSpotify(session))
                     Search(key, p.Title, p.Artist, p.AlbumTitle);
-                now = new(p.Title, p.Artist, Plays(session), cover, session.SourceAppUserModelId);
+                now = new(p.Title, p.Artist, Plays(session), cover, session.SourceAppUserModelId, p.AlbumTitle);
                 break;
             }
         }
@@ -152,7 +152,9 @@ sealed class Player
     {
         latest = (key, file);
         await Task.Delay(3000);
-        if (latest.Key == key && ReferenceEquals(latest.File, file)) CoverStore.Save(disc, file);
+        if (latest.Key != key || !ReferenceEquals(latest.File, file)) return;
+        CoverStore.Save(disc, file);
+        if (key.Split('\n') is [_, var title, var artist, ..]) CoverStore.Note(Wallpaper.QueueMemory.Key(title, artist), disc); // чтобы узнать её в очереди
     }
 
     async Task<byte[]?> Kept(string disc)
@@ -269,40 +271,4 @@ sealed class Player
     void OnTimeline(GlobalSystemMediaTransportControlsSession s, TimelinePropertiesChangedEventArgs e) => Run(() => { ReadTime(); return Task.CompletedTask; });
     void OnProperties(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) => Run(Update);
     void OnPlayback(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs e) => Run(Update);
-
-    async Task<(byte[]? Pixels, byte[]? File)> ReadCover(IRandomAccessStreamReference? source)
-    {
-        if (source == null) return default;
-        try
-        {
-            using var stream = await source.OpenReadAsync();
-            var file = new byte[stream.Size];
-            await stream.ReadAsync(file.AsBuffer(), (uint)file.Length, InputStreamOptions.None);
-            return (await Decode(file), file);
-        }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or IOException) { return default; } // обложку ещё не отдали
-    }
-
-    async Task<byte[]?> Decode(byte[] file)
-    {
-        using var stream = new InMemoryRandomAccessStream();
-        await stream.WriteAsync(file.AsBuffer());
-        stream.Seek(0);
-        var decoder = await BitmapDecoder.CreateAsync(stream);
-        // У видео картинка широкая: берём квадрат из середины.
-        var (w, h) = (decoder.PixelWidth, decoder.PixelHeight);
-        if (w == 0 || h == 0) return null;
-        var k = (double)side / Math.Min(w, h);
-        var (wide, tall) = (Math.Max(side, (uint)Math.Round(w * k)), Math.Max(side, (uint)Math.Round(h * k)));
-        var size = new BitmapTransform
-        {
-            ScaledWidth = wide, ScaledHeight = tall, InterpolationMode = BitmapInterpolationMode.Fant,
-            Bounds = new() { X = (wide - side) / 2, Y = (tall - side) / 2, Width = side, Height = side },
-        };
-        var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, size,
-            ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-        var pixels = data.DetachPixelData();
-        // Spotify не смог скачать обложку и отдаёт свой логотип на прозрачном. Настоящие обложки непрозрачны.
-        return pixels[3] == 0 && pixels[^1] == 0 ? null : pixels;
-    }
 }

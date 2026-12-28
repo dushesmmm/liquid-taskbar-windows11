@@ -95,7 +95,8 @@ sealed class Pace : IDisposable
         var (scale, slow) = (Scale, Slow);
         if (ms > budget)
         {
-            if (Scale > Lowest) Scale = MathF.Max(Lowest, Scale * Math.Clamp(MathF.Sqrt(budget / ms) * 0.95f, 0.6f, 0.95f));
+            // Комната вся из мелких деталей, мельче она мылится. Жертвуем частотой.
+            if (Scale > Lowest && !Room.Is(scene)) Scale = MathF.Max(Lowest, Scale * Math.Clamp(MathF.Sqrt(budget / ms) * 0.95f, 0.6f, 0.95f));
             else Slow = true;
         }
         // Видеокарту занимала игра, теперь свободна. С запасом, иначе размер прыгал бы туда-сюда.

@@ -51,9 +51,12 @@ sealed class Settings
     public Wallpaper.WallGlass WallGlass { get; set; }
     public Wallpaper.WallPlate WallPlate { get; set; }
     public Wallpaper.WallMotion WallMotion { get; set; }
+    public Wallpaper.WallLight WallLight { get; set; }
     /// <summary>Фон движется и на паузе, и когда музыки нет.</summary>
     public bool WallIdle { get; set; } = true;
     public Wallpaper.WallTrack WallTrack { get; set; } = WindowsBar.Wallpaper.WallTrack.Time;
+    /// <summary>Текст песни на обоях, с lrclib.net. Выключено: название песни уходит в сеть.</summary>
+    public bool WallLyrics { get; set; }
     public Wallpaper.WallScreens WallScreens { get; set; }
     public Wallpaper.WallPlateOn WallPlateOn { get; set; }
     public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));

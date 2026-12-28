@@ -16,6 +16,8 @@ static partial class CoverSearch
         var name = Extra().Replace(title, ""); // «(feat. ...)», «- Remastered 2011» поиску мешают
         if (Plain(name) == "") name = title;
         var first = artist.Split(',')[0];
+        // «АК-47» в Spotify кириллицей, в Deezer латиницей, и сам он их не сводит.
+        if (Latin(first) is { } twin && await Deezer(twin, name, album) is { } same) return same;
         // Песни нет - сойдёт её альбом, обложка та же.
         return await Deezer(first, name, album) ?? await ITunes(first, name, album)
             ?? (Plain(album) == "" ? null : await Deezer(first, null, album) ?? await ITunes(first, null, album));
@@ -61,5 +63,15 @@ static partial class CoverSearch
         return x != "" && y != "" && (x.Contains(y) || y.Contains(x));
     }
 
-    static string Plain(string s) => string.Concat(s.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+    const string Cyrillic = "авекмнорстух", Alike = "abekmhopctyx";
+
+    // Имя целиком из букв, у которых есть латинский двойник, - латиницей. Иначе null.
+    static string? Latin(string s)
+    {
+        var o = Twin(s.ToLowerInvariant());
+        return o != s.ToLowerInvariant() && o.All(c => c < 128) ? o.ToUpperInvariant() : null;
+    }
+
+    static string Twin(string s) => string.Concat(s.Select(c => Cyrillic.IndexOf(c) is >= 0 and var i ? Alike[i] : c));
+    static string Plain(string s) => Twin(string.Concat(s.Where(char.IsLetterOrDigit)).ToLowerInvariant());
 }

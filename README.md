@@ -53,7 +53,13 @@ Cover, scrolling title and bars that follow the sound. While Spotify is open the
 
 <p align="center"><img src="docs/images/wallpaper.webp" width="800" alt="The wallpaper changes color with the song"></p>
 
-The background takes its colors from the album cover and flows into new ones when the song changes. There are nine backgrounds: silk, liquid color, mountains, drops, aurora, orbit, reeded glass, dunes and Everest. In the middle are the clock, the date and the song, with bars or track time under it. The card comes in four layouts. Its glass can be clear, frosted or thick, or you can remove the glass.
+The background takes its colors from the album cover and flows into new ones when the song changes. There are eleven backgrounds: silk, liquid color, mountains, drops, aurora, orbit, reeded glass, dunes, Everest and two rooms. In the middle are the clock, the date and the song, with bars or track time under it. The card comes in four layouts. Its glass can be clear, frosted or thick, or you can remove the glass.
+
+<p align="center"><img src="docs/images/rooms.webp" width="800" alt="Vinyl and Six discs"></p>
+
+In "Vinyl" the record plays on a walnut table. When the album changes, it goes back into its sleeve, the sleeve joins the pile and a new one slides in. "Six discs" is a changer on a concrete wall, loaded with the next albums from your Spotify queue: the carriage moves from the first disc to the sixth, then six new ones are loaded. To know what comes next, open the queue panel in Spotify. The rooms follow the time of day, or you pick day or night.
+
+Lyrics can appear word by word on any background. Turn on "Lyrics" in the wallpaper settings.
 
 At full quality the wallpaper takes 1 to 7% of an RTX 4060, in low power mode about 1-2%. It can also stand still, and then the load is close to zero. Nothing is drawn while a window covers the desktop. The wallpaper is off by default: turn it on in the bar settings, "Wallpaper". With several monitors it can cover all of them, each with its own picture or with one picture that flows from screen to screen, and you choose which one shows the clock and the song. Monitors of the same size showing the same picture are drawn once, so the second one costs almost nothing.
 
@@ -98,7 +104,9 @@ The bar brings the Windows taskbar back when you quit it. If it crashes, a separ
 ## Your data
 
 - There is no telemetry. The bar contacts open-meteo.com for the weather and the city list. The rest is up to you:
-  - "Find covers" sends the artist, song and album to Deezer and iTunes when Spotify gives no picture. Off by default.
+  - "Find covers" sends the artist, song and album to Deezer and iTunes when Spotify gives no picture. In "Six discs" it also looks up the next songs in your queue. Off by default.
+  - "Lyrics" sends the song and the artist to lrclib.net. Off by default.
+- "Six discs" reads the next songs from the Spotify window. The list stays in memory.
   - "Updates" asks GitHub about a new version when you click, or once a day if you turn that on. The bar checks the downloaded file against its checksum.
 - The live wallpaper listens to the speaker output to move the bars. The sound is processed in memory and never written anywhere.
 - Notifications are read from Windows, only to show them in the panel. They are not saved or sent anywhere.

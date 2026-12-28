@@ -13,6 +13,8 @@ sealed class WallGpu : IDisposable
     readonly ID3D11Buffer constants;
     readonly ID3D11VertexShader full;
     readonly ID3D11BlendState mix;
+    /// <summary>Поверх кадра, альфа уже умножена.</summary>
+    public readonly ID3D11BlendState Over;
 
     public WallGpu()
     {
@@ -23,6 +25,7 @@ sealed class WallGpu : IDisposable
         smooth = Device.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp));
         constants = Device.CreateBuffer(new BufferDescription((uint)Marshal.SizeOf<FrameData>(), BindFlags.ConstantBuffer));
         mix = Device.CreateBlendState(new BlendDescription(Blend.BlendFactor, Blend.InverseBlendFactor));
+        Over = Device.CreateBlendState(new BlendDescription(Blend.One, Blend.InverseSourceAlpha));
         full = Device.CreateVertexShader(Code("full"));
         Context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
         Context.VSSetShader(full);
@@ -60,6 +63,6 @@ sealed class WallGpu : IDisposable
 
     public void Dispose()
     {
-        foreach (var o in new IDisposable[] { mix, full, constants, smooth, Context, Device }) o.Dispose();
+        foreach (var o in new IDisposable[] { mix, Over, full, constants, smooth, Context, Device }) o.Dispose();
     }
 }

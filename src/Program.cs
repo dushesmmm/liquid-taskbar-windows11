@@ -73,6 +73,21 @@ static class Program
             Sys.ClaudeLimits.Forget();
             return 0;
         }
+        if (args.Contains("--next")) // что программа видит в очереди Spotify и находит ли обложки, для проверок
+        {
+            Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
+            var queue = Sys.SpotifyQueue.Read(99);
+            Console.WriteLine($"Песен в очереди: {queue.Count}");
+            foreach (var song in queue.Take(14))
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                string found;
+                try { found = Sys.CoverSearch.Find(song.Title, song.Artist, "").GetAwaiter().GetResult() is { } file ? $"обложка {file.Length / 1024} КБ" : "обложки нет"; }
+                catch (Exception e) { found = e.GetType().Name + ": " + e.Message; }
+                Console.WriteLine($"{song.Artist} - {song.Title}: {found}, {clock.ElapsedMilliseconds} мс");
+            }
+            return 0;
+        }
         if (args.Contains("--wallpaper")) // живые обои, отдельным процессом
         {
             try { return Wallpaper.Wall.Run(); }

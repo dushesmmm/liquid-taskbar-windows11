@@ -17,10 +17,13 @@ sealed class WallScreen : Window
     readonly Canvas canvas;
     readonly float unit;
     readonly Scenery scenery;
+    WallScene scene;
+    Rect? all;
 
     public Rect Area { get; }
     public bool Main => Area is { Left: 0, Top: 0 };
     public Plate Plate { get; }
+    public LyricSheet Lyrics { get; }
     /// <summary>Лежит ли тут плашка с часами и песней.</summary>
     public bool HasPlate { get; private set; }
     /// <summary>Монитор закрыт окном, рисовать незачем.</summary>
@@ -29,6 +32,8 @@ sealed class WallScreen : Window
     public bool Stale { get; private set; }
     /// <summary>Фон под стеклом, у одинаковых мониторов один на всех.</summary>
     public Scenery Scenery => scenery;
+    /// <summary>Тут продолжение комнаты: стена и слова.</summary>
+    public bool Aside => scenery.Side.X != 0;
     public bool HasGlass => canvas.HasGlass;
 
     /// <param name="heard">Сообщения этого окна. true - разобрано.</param>
@@ -51,17 +56,22 @@ sealed class WallScreen : Window
         var sheet = c.CreateSpriteVisual();
         (sheet.Brush, sheet.Size) = (canvas.Brush, size);
         Plate = new(size, unit);
+        Lyrics = new(unit);
         root.Children.InsertAtTop(sheet);
         root.Children.InsertAtTop(Plate.Root);
     }
 
     /// <param name="all">Границы общей картины, null - у монитора своя.</param>
-    public void Use(WallScene scene, WallGlass glass, float detail, bool plate, Rect? all)
+    public void Use(WallScene scene, WallGlass glass, float detail, bool plate, Rect? all, Vector2 side = default)
     {
         HasPlate = plate;
+        (this.scene, this.all) = (scene, all);
         Plate.Root.IsVisible = plate;
         canvas.Use(plate ? glass : WallGlass.None);
         scenery.Use(scene, detail, all is { } a ? Part(Area, a, WallCost.Reach(scene)) : new(0, 0, 1, Area.Width / (2f * Area.Height)));
+        // Отсчёт на соседнем мониторе - от стыка: там стена главного отражается.
+        if (side.X != 0) scenery.Use(scene, detail, new(side.X * Area.Width / (2f * Area.Height), 0, 1, side.Y));
+        scenery.Side = side;
         Stale = true;
     }
 
@@ -88,9 +98,32 @@ sealed class WallScreen : Window
             Unit = unit,
             Plate = new(MathF.Round(Area.Width / 2f), MathF.Round(Area.Height / 2f), plate.X / 2, plate.Y / 2), Round = MathF.Min(round, plate.Y / 2),
         };
-        if (alone && !HasGlass && scenery.Full) { canvas.DrawBare(frame, scenery); return; }
-        if (!ready) scenery.Draw(frame, mips);
-        canvas.Draw(frame, scenery);
+        if (alone && !HasGlass && scenery.Full) canvas.DrawBare(frame, scenery);
+        else
+        {
+            if (!ready) scenery.Draw(frame, mips);
+            canvas.Draw(frame, scenery);
+        }
+        canvas.Over(Lyrics);
+    }
+
+    /// <summary>Где на этом мониторе место для строк: левый верхний угол или середина верха, ширина, кегль.</summary>
+    /// <param name="plate">Высота плашки в точках.</param>
+    public LyricPlace Room(float plate)
+    {
+        float w = Area.Width, h = Area.Height;
+        if (!Wallpaper.Room.Is(scene))
+        {
+            var top = HasPlate ? h / 2 + (plate / 2 + 44) * unit : h * 0.40f;
+            return new(new(w / 2, top), MathF.Min(w * 0.8f, 1180 * unit), (HasPlate ? 46 : 64) * unit, false, 0.5f);
+        }
+        // Соседний монитор отдан словам целиком.
+        if (Aside) return new(new(w / 2, h * 0.37f), w * 0.80f, MathF.Min(h * 0.098f, w * 0.06f), false, 0.5f);
+        // Комната: место на самой стене, в долях высоты картины от её середины. Вторая половина картины - на соседнем мониторе.
+        var v = scenery.View;
+        var (at, wide, size, left) = scene == WallScene.Vinyl ? (new Vector2(-0.788f, -0.085f), 0.425f, 0.043f, true) : (new Vector2(0, -0.165f), 1.24f, 0.066f, false);
+        var fine = h / v.Z;
+        return new(new(w / 2 + (at.X - v.X) * fine, h / 2 - (at.Y - v.Y) * fine), wide * fine, size * fine, left, scene == WallScene.Vinyl ? 0.42f : 0.55f);
     }
 
     public bool Present() => canvas.Present();
@@ -114,6 +147,7 @@ sealed class WallScreen : Window
     public override void Dispose()
     {
         target.Dispose();
+        Lyrics.Dispose();
         canvas.Dispose();
         base.Dispose();
     }

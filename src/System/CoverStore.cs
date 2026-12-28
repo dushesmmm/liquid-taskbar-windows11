@@ -18,6 +18,38 @@ static class CoverStore
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    static string Songs => Path.Combine(Settings.Folder, "covers-songs"); // песня - имя файла её альбома
+
+    /// <summary>Обложка песни, которую уже играли.</summary>
+    public static byte[]? OfSong(string song)
+    {
+        try
+        {
+            var note = Path.Combine(Songs, Path.GetFileName(FileOf(song)));
+            return File.Exists(note) && Path.Combine(Folder, Path.GetFileName(File.ReadAllText(note))) is var file && File.Exists(file) ? File.ReadAllBytes(file) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public static void Note(string song, string album)
+    {
+        try
+        {
+            var note = Path.Combine(Songs, Path.GetFileName(FileOf(song)));
+            if (File.Exists(note)) return;
+            Directory.CreateDirectory(Songs);
+            File.WriteAllText(note, Path.GetFileName(FileOf(album)));
+            foreach (var old in new DirectoryInfo(Songs).GetFiles().OrderByDescending(f => f.LastWriteTimeUtc).Skip(Most * 5)) old.Delete();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // занят вторым процессом - он и запишет
+    }
+
+    public static List<byte[]> Recent(int count)
+    {
+        try { return new DirectoryInfo(Folder).GetFiles().OrderByDescending(f => f.LastWriteTimeUtc).Take(count).Select(f => File.ReadAllBytes(f.FullName)).ToList(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
     public static void Save(string album, byte[] picture)
     {
         try

@@ -11,8 +11,8 @@ namespace WindowsBar.Wallpaper;
 /// <summary>Живые обои: музыка, цвета и время на все мониторы сразу, сами окна в WallScreen. Живут отдельным процессом: упадут - бар останется.</summary>
 sealed partial class Wall : IDisposable
 {
-    const int SlowTimer = 2, SlowMs = 1000, CoverPixels = 256;
-    const uint TrackChanged = 0x8001, LookChanged = 0x8002, Leave = 0x8003, FrameDue = 0x8004, WindowsMoved = 0x8005, Timer = 0x113, Destroyed = 0x2;
+    const int SlowTimer = 2, SlowMs = 1000, CoverPixels = 512;
+    const uint TrackChanged = 0x8001, LookChanged = 0x8002, Leave = 0x8003, FrameDue = 0x8004, WindowsMoved = 0x8005, WordsCame = 0x8006, QueueCame = 0x8007, Timer = 0x113, Destroyed = 0x2;
     const float Loop = 9000; // дальше у шейдеров кончается точность, время идёт обратно
 
     readonly WallGpu gpu = new();
@@ -24,6 +24,9 @@ sealed partial class Wall : IDisposable
     readonly Player player;
     readonly Pulse pulse;
     readonly Pace pace;
+    readonly Room room;
+    readonly LyricClock lyrics, caption; // слова и подпись с названием, когда словам отдан соседний монитор
+    readonly Upcoming upcoming;
     readonly Palette palette = new();
     readonly Spectrum spectrum = new(48);
     // Слабой видеокарте фон считаем мельче и реже: он плавный, разницу почти не видно.
@@ -51,6 +54,10 @@ sealed partial class Wall : IDisposable
         pace = new(gpu);
         pulse = new(() => Win32.PostMessageW(window, FrameDue, 0, 0));
         player = new(() => Win32.PostMessageW(window, TrackChanged, 0, 0), CoverPixels);
+        room = new(gpu, CoverPixels);
+        lyrics = new(() => Win32.PostMessageW(window, WordsCame, 0, 0));
+        caption = new(() => { });
+        upcoming = new(player, CoverPixels, () => Win32.PostMessageW(window, QueueCame, 0, 0));
         Arrange();
         (size, round) = (Sample.Size, Sample.Round);
         Frame();
@@ -87,7 +94,15 @@ sealed partial class Wall : IDisposable
                 looking = false;
                 Look();
                 break;
-            case TrackChanged: Arrange(); break;
+            case TrackChanged:
+                turned = 10;
+                Arrange();
+                break;
+            case QueueCame:
+                Plan();
+                if (!Covered) Wake();
+                break;
+            case WordsCame: if (!Covered) Wake(); break;
             case LookChanged:
                 Settings.Load();
                 if (Light != light || Settings.Current.WallMotion != motion || Settings.Current.WallScreens != spread) { asked = true; Win32.PostQuitMessage(0); } // другие холсты, проще встать заново
@@ -105,6 +120,8 @@ sealed partial class Wall : IDisposable
 
     void Second()
     {
+        // Драйвер видеокарты перезапустился: всё, что на ней лежало, пропало. Встаём заново, даже если обои сейчас закрыты окнами.
+        if (gpu.Device.DeviceRemovedReason.Failure) { asked = true; Win32.PostQuitMessage(0); return; }
         if (!Places().SequenceEqual(screens.Select(s => s.Area))) { Win32.PostQuitMessage(0); return; }
         foreach (var s in screens)
         {
@@ -114,10 +131,19 @@ sealed partial class Wall : IDisposable
         if (bare > 0 && --bare == 0)
         {
             palette.Flow(Palette.Of(Name(player.Track)));
+            room.Play(room.CoverOf(Now) ?? CoverArt.Invent(palette.Next, CoverPixels, 0), Now, true);
+            Plan();
             Lay(); // запасная картинка - в новых цветах
         }
         // Длину песни плеер часто говорит позже названия.
         if (player.Length > 0 != timed) Arrange();
+        // Очередь Spotify дорисовывает не сразу после смены песни.
+        // Обложка три секунды та же, что у прошлой песни, - значит, она у них общая.
+        if (turned == 7 && player.Track?.Cover is { } common) { room.Play(common, Now, true); Plan(); }
+        // Обложки по мегабайту, после смены песни их остаётся целая куча. Сам сборщик мусора за ней не торопится.
+        if (turned == 1) GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+        if (drawn == WallScene.Beosound && !Covered) upcoming.Ask(turned > 0 ? 1 : 4);
+        if (turned > 0) turned--;
         if (Still) Step(); // время идёт и без кадров
         Look();
     }
@@ -136,6 +162,8 @@ sealed partial class Wall : IDisposable
         Wake();
     }
 
+    int turned = 6; // ещё столько секунд после смены песни спрашиваем очередь чаще
+
     static string Name(Track? t) => t == null ? "" : t.Title + "\n" + t.Artist;
 
     void Arrange()
@@ -143,44 +171,20 @@ sealed partial class Wall : IDisposable
         var (s, t) = (Settings.Current, player.Track);
         timed = player.Length > 0;
         var scene = s.WallScene == WallScene.Auto ? Pick(t) : s.WallScene;
+        var fresh = Room.Is(scene) && scene != drawn;
         pace.Use(scene);
         Size(scene);
+        if (fresh) Seed();
+        room.Use(scene, screens.Max(x => x.Area.Height), Wide);
+        lyrics.Want(t, player.Length, s.WallLyrics && !Still, Room.Is(scene) && !Wide);
+        caption.Want(Wide ? t : null, player.Length, false, true);
         bare = 0;
         if (t == null) palette.Flow(Palette.Calm());
-        else if (t.Cover is { } cover) palette.Flow(Palette.Of(cover, CoverPixels));
+        else if (t.Cover is { } cover) { palette.Flow(Palette.Of(cover, CoverPixels)); upcoming.Seen(t); room.Play(cover, Upcoming.Key(t.Title, t.Artist)); Plan(); }
         else bare = s.FindCovers ? 4 : 2; // обложка приходит чуть позже названия, цвет зря не дёргаем
         Lay();
         if (!Covered) Wake();
     }
-
-    // Насколько мелко и как часто рисовать: по настройке и по тому, успевает ли видеокарта.
-    void Size(WallScene scene)
-    {
-        drawn = scene;
-        var s = Settings.Current;
-        var (detail, rate) = WallCost.Of(scene, motion, light);
-        var all = s.WallScreens == WallScreens.Joined && screens.Count > 1 ? Around() : (Rect?)null;
-        foreach (var x in screens) x.Use(scene, s.WallGlass, detail * pace.Scale, Holds(x), all);
-        pulse.Rate = Demo.On && !GlassCost.Pretend ? 1000 : pace.Even(rate); // в съёмке - каждая развёртка: 48 кадров обоев в записи на 60 дрожат
-    }
-
-    bool Covered => screens.TrueForAll(s => s.Covered);
-
-    /// <summary>Лежит ли на этом мониторе плашка. Второй монитор отключили - она переезжает на оставшийся.</summary>
-    bool Holds(WallScreen x) => Settings.Current.WallPlateOn switch
-    {
-        WallPlateOn.None => false,
-        WallPlateOn.All => true,
-        WallPlateOn.Main => x.Main,
-        _ => !x.Main || screens.Count == 1,
-    };
-
-    /// <summary>Рамка вокруг всех мониторов.</summary>
-    Rect Around() => new()
-    {
-        Left = screens.Min(s => s.Area.Left), Top = screens.Min(s => s.Area.Top),
-        Right = screens.Max(s => s.Area.Right), Bottom = screens.Max(s => s.Area.Bottom),
-    };
 
     void Lay()
     {
@@ -195,21 +199,13 @@ sealed partial class Wall : IDisposable
         foreach (var x in screens) if (x is { HasPlate: true, Covered: false }) x.Plate.Step(spectrum.Levels, player.Position, player.Length);
     }
 
-    // Одной и той же песне всегда достаётся один и тот же фон.
-    static WallScene Pick(Track? t)
-    {
-        var sum = 0;
-        foreach (var ch in Name(t)) sum = unchecked(sum * 31 + ch);
-        return (WallScene)((sum & 0xFFFFFF) % (int)WallScene.Auto);
-    }
-
     bool Still => motion == WallMotion.Still;
     bool Playing => player.Track is { Playing: true } && !Still;
 
     bool Drifts => Playing || !Still && Settings.Current.WallIdle;
 
     // Кадры нужны, пока играет музыка или что-то ещё не доехало до места.
-    bool Busy => Drifts || palette.Moving || screens.Exists(s => !s.Covered && (s.Stale || s.Scenery.Mixing)) || bass + mid + high > 0.02f || Vector2.Distance(size, Sample.Size) > 0.3f;
+    bool Busy => Drifts || palette.Moving || room.Moving && !Still || lyrics.Moving || caption.Moving || screens.Exists(s => !s.Covered && (s.Stale || s.Scenery.Mixing)) || bass + mid + high > 0.02f || Vector2.Distance(size, Sample.Size) > 0.3f;
 
     void Wake()
     {
@@ -246,6 +242,10 @@ sealed partial class Wall : IDisposable
         size = Vector2.Lerp(size, Sample.Size, k);
         round += (Sample.Round - round) * k;
         Step();
+        var plays = player.Track is { Playing: true };
+        room.Step(dt, plays && !Still, player.Position, player.Length);
+        lyrics.Step(dt, player.Position, plays);
+        caption.Step(dt, player.Position, plays);
 
         Vector4 Colour(int i) => new(palette[i], 0);
         var frame = new FrameData
@@ -254,6 +254,9 @@ sealed partial class Wall : IDisposable
             Bass = bass, Mid = mid, High = high, Seed = seed,
             Colour0 = Colour(0), Colour1 = Colour(1), Colour2 = Colour(2), Colour3 = Colour(3), Colour4 = Colour(4),
         };
+        frame = room.Fill(frame, player.Track != null && player.Length > 0, player.Position);
+        var ink = Vector3.Lerp(Vector3.One, palette[4], 0.30f);
+        foreach (var s in screens) if (!s.Covered) s.Lyrics.Set(Wide && !s.Aside ? caption : lyrics, s.Room(size.Y), ink, s.HasPlate || Room.Is(drawn) || Settings.Current.WallPlateOn == WallPlateOn.None);
         foreach (var s in sceneries) s.Step(dt);
         var mixing = sceneries.Exists(s => s.Mixing); // два фона сразу, замер был бы вдвое больше
         if (!mixing) pace.Begin();
@@ -282,7 +285,10 @@ sealed partial class Wall : IDisposable
 
     public void Dispose()
     {
+        gone = true;
         WallLink.Deafen();
+        lyrics.Dispose();
+        caption.Dispose();
         pulse.Dispose();
         pace.Dispose();
         player.Stop();
@@ -290,6 +296,7 @@ sealed partial class Wall : IDisposable
         foreach (var h in hooks) Win32.UnhookWinEvent(h);
         screens.ForEach(s => s.Dispose());
         sceneries.ForEach(s => s.Dispose());
+        room.Dispose();
         gpu.Dispose();
     }
 }

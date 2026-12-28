@@ -23,6 +23,9 @@ static class DemoSong
         try { return File.ReadAllBytes(Path.Combine(Settings.Folder, $"cover-{Number}.jpg")); } catch (IOException) { return null; }
     }
 
+    /// <summary>Чем заняты гнёзда до первой песни.</summary>
+    public static IEnumerable<byte[]> Covers(int n) => Enumerable.Range(1, songs.Length - 1).Select(i => Cover((Number + i) % songs.Length, n));
+
     public static float Length => songs[Number].Length;
     public static float Position => (at + (Playing ? (Environment.TickCount64 - read) / 1000f : 0)) % Length;
 

@@ -6,8 +6,9 @@ namespace WindowsBar.Wallpaper;
 /// <summary>Связь бара и обоев: два процесса, между ними два сигнала - «настройки сменились» и «пора закрываться».</summary>
 static class WallLink
 {
-    public const string Single = @"Local\WindowsBar.Wallpaper";
-    const string LookEvent = Single + ".Look", QuitEvent = Single + ".Quit";
+    // Вторая копия для проверки: обои пользователя её не видят, она не видит их.
+    public static readonly string Single = @"Local\WindowsBar.Wallpaper" + (Demo.On ? Environment.GetEnvironmentVariable("WINDOWSBAR_DEMO_TWIN") : "");
+    static readonly string LookEvent = Single + ".Look", QuitEvent = Single + ".Quit";
 
     static readonly List<(EventWaitHandle Signal, RegisteredWaitHandle Wait)> heard = [];
 

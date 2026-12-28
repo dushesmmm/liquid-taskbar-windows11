@@ -9,7 +9,7 @@ using WindowsBar.Native;
 namespace WindowsBar.Wallpaper;
 
 /// <summary>Всё, что меняется от кадра к кадру. Раскладка та же, что в common.hlsl.</summary>
-[StructLayout(LayoutKind.Sequential, Size = 160)]
+[StructLayout(LayoutKind.Sequential, Size = 240)]
 struct FrameData
 {
     public Vector2 Size;
@@ -22,6 +22,8 @@ struct FrameData
     public Vector4 Colour0, Colour1, Colour2, Colour3, Colour4;
     /// <summary>Место монитора в общей картине, см. WallScreen.Part.</summary>
     public Vector4 View;
+    /// <summary>Комнаты, см. Room.Fill.</summary>
+    public Vector4 Deck, Show, Discs, Pile, Side;
 }
 
 /// <summary>Экран одного монитора: берёт фон, стекло плашки гнёт его по точкам.</summary>
@@ -29,7 +31,9 @@ sealed class Canvas : IDisposable
 {
     readonly WallGpu gpu;
     readonly Vector2 size;
-    readonly IDXGISwapChain1 chain;
+    readonly CompositionGraphicsDevice device;
+    readonly CompositionDrawingSurface surface;
+    readonly ICompositionDrawingSurfaceInterop screen;
     readonly ID3D11Texture2D back;
     readonly ID3D11RenderTargetView backTarget;
     ID3D11PixelShader? glass;
@@ -41,23 +45,19 @@ sealed class Canvas : IDisposable
     public Canvas(WallGpu gpu, int width, int height)
     {
         (this.gpu, size) = (gpu, new(width, height));
-        using (var dxgi = gpu.Device.QueryInterface<IDXGIDevice1>())
+        // Без цепочки кадров и её Present: по нему NVIDIA App принимала обои за игру и показывала «Нажмите Alt+Z».
+        Gfx.Compositor.Interop<ICompositorInterop>().CreateGraphicsDevice(gpu.Device.NativePointer, out var raw);
+        device = WinRT.MarshalInterface<CompositionGraphicsDevice>.FromAbi(raw);
+        Marshal.Release(raw);
+        surface = device.CreateDrawingSurface(new(width, height), Windows.Graphics.DirectX.DirectXPixelFormat.B8G8R8A8UIntNormalized, Windows.Graphics.DirectX.DirectXAlphaMode.Ignore);
+        screen = surface.Interop<ICompositionDrawingSurfaceInterop>();
+        back = gpu.Device.CreateTexture2D(new Texture2DDescription
         {
-            dxgi.MaximumFrameLatency = 1;
-            using var adapter = dxgi.GetAdapter();
-            using var factory = adapter.GetParent<IDXGIFactory2>();
-            chain = factory.CreateSwapChainForComposition(gpu.Device, new SwapChainDescription1
-            {
-                Width = (uint)width, Height = (uint)height, Format = Format.B8G8R8A8_UNorm, BufferCount = 2, BufferUsage = Usage.RenderTargetOutput,
-                SampleDescription = new(1, 0), SwapEffect = SwapEffect.FlipSequential, Scaling = Scaling.Stretch, AlphaMode = AlphaMode.Ignore,
-            });
-        }
-        back = chain.GetBuffer<ID3D11Texture2D>(0);
+            Width = (uint)width, Height = (uint)height, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm, SampleDescription = new(1, 0),
+            Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
+        });
         backTarget = gpu.Device.CreateRenderTargetView(back);
 
-        Gfx.Compositor.Interop<ICompositorInterop>().CreateCompositionSurfaceForSwapChain(chain.NativePointer, out var raw);
-        var surface = WinRT.MarshalInterface<ICompositionSurface>.FromAbi(raw);
-        Marshal.Release(raw);
         Brush = Gfx.Compositor.CreateSurfaceBrush(surface);
         Brush.Stretch = CompositionStretch.Fill;
     }
@@ -84,13 +84,26 @@ sealed class Canvas : IDisposable
         scenery.DrawOn(backTarget, frame with { Size = size });
     }
 
+    /// <summary>Поверх готового кадра: строки песни.</summary>
+    public void Over(LyricSheet sheet) => sheet.Draw(gpu, back, backTarget, size);
+
     /// <summary>Нарисованное - на экран.</summary>
     /// <returns>false - видеокарта перезапустилась, всё надо создать заново.</returns>
-    public bool Present() => chain.Present(0, PresentFlags.None).Success;
+    public bool Present()
+    {
+        try
+        {
+            screen.BeginDraw(0, typeof(ID3D11Texture2D).GUID, out var raw, out var at);
+            using (var place = new ID3D11Texture2D(raw)) gpu.Context.CopySubresourceRegion(place, 0, (uint)at.X, (uint)at.Y, 0, back, 0);
+            screen.EndDraw();
+            return true;
+        }
+        catch (COMException) { return false; }
+    }
 
     public void Dispose()
     {
         Brush.Dispose();
-        foreach (var o in new IDisposable?[] { glass, backTarget, back, chain }) o?.Dispose();
+        foreach (var o in new IDisposable?[] { glass, backTarget, back, surface, device }) o?.Dispose();
     }
 }

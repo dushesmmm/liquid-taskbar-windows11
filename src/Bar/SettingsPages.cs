@@ -48,16 +48,20 @@ static class SettingsPages
     static void Walls(SettingsPanel p)
     {
         p.Toggle(T("Живые обои"), T("Фон в цветах обложки, часы и музыка"), () => S.Wallpaper, () => { S.Wallpaper = !S.Wallpaper; S.Save(); WallLink.Sync(); });
-        p.Pick(T("Фон"), "", [T("Шёлк"), T("Жидкий цвет"), T("Горы"), T("Капли"), T("Сияние"), T("Орбита"), T("Рифлёное стекло"), T("Дюны"), T("Эверест"), T("У каждой песни свой")], (int)S.WallScene, i => Change(() => S.WallScene = (WallScene)i));
-        p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое"), T("Нет")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
-        p.Choice(T("Плашка"), [T("Обычная"), T("Обложка"), T("Строка"), T("Часы")], (int)S.WallPlate, i => Change(() => S.WallPlate = (WallPlate)i));
-        p.Choice(T("Под песней"), [T("Столбики"), T("Время"), T("Дорожка"), T("Ничего")], (int)S.WallTrack, i => Change(() => S.WallTrack = (WallTrack)i));
+        WallScene[] scenes = [WallScene.Beosound, WallScene.Vinyl, .. Enum.GetValues<WallScene>().Where(x => !Room.Is(x))];
+        p.Pick(T("Фон"), "", [T("Шесть дисков"), T("Винил"), T("Шёлк"), T("Жидкий цвет"), T("Горы"), T("Капли"), T("Сияние"), T("Орбита"), T("Рифлёное стекло"), T("Дюны"), T("Эверест"), T("У каждой песни свой")], Array.IndexOf(scenes, S.WallScene), i => Change(() => S.WallScene = scenes[i]));
+        p.Toggle(T("Текст песни"), T("По словам, вместе с музыкой. Ищет на lrclib.net"), () => S.WallLyrics, () => { S.WallLyrics = !S.WallLyrics; S.Save(); WallLink.Sync(); });
+        var plate = !Room.Is(S.WallScene);
+        if (plate) p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое"), T("Нет")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
+        if (plate) p.Choice(T("Плашка"), [T("Обычная"), T("Обложка"), T("Строка"), T("Часы")], (int)S.WallPlate, i => Change(() => S.WallPlate = (WallPlate)i));
+        if (plate) p.Choice(T("Под песней"), [T("Столбики"), T("Время"), T("Дорожка"), T("Ничего")], (int)S.WallTrack, i => Change(() => S.WallTrack = (WallTrack)i));
+        if (!plate) p.Choice(T("Свет"), [T("По времени"), T("День"), T("Ночь")], (int)S.WallLight, i => Change(() => S.WallLight = (WallLight)i));
         p.Choice(T("Движение"), [T("Плавное"), T("Экономное"), T("Без движения")], (int)S.WallMotion, i => Change(() => S.WallMotion = (WallMotion)i));
         p.Toggle(T("Двигать на паузе"), T("И когда музыки нет"), () => S.WallIdle, () => { S.WallIdle = !S.WallIdle; S.Save(); WallLink.Sync(); });
         if (Screen.All().Count > 1)
         {
             p.Choice(T("Мониторы"), [T("Главный"), T("Все"), T("Одна картина")], (int)S.WallScreens, i => Change(() => S.WallScreens = (WallScreens)i));
-            p.Choice(T("Часы и песня"), [T("Главный"), T("Второй"), T("Все"), T("Нигде")], (int)S.WallPlateOn, i => Change(() => S.WallPlateOn = (WallPlateOn)i));
+            if (plate) p.Choice(T("Часы и песня"), [T("Главный"), T("Второй"), T("Все"), T("Нигде")], (int)S.WallPlateOn, i => Change(() => S.WallPlateOn = (WallPlateOn)i));
         }
 
         void Change(Action change)
