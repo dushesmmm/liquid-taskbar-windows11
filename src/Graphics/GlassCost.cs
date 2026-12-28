@@ -7,11 +7,17 @@ static class GlassCost
 {
     const int FastHz = 170; // на 240 Гц с полным стеклом экран терял кадры, на 144 хватает
     static bool fast;
+    static readonly int[] fake = Sys.Demo.On && Environment.GetEnvironmentVariable("WINDOWSBAR_DEMO_HZ") is { Length: > 0 } hz ? [.. hz.Split(',').Select(int.Parse)] : [];
+    /// <summary>Идёт проверка с выдуманной частотой.</summary>
+    public static bool Pretend => fake.Length > 0;
 
     public static bool Light => Settings.Current.LightGlass ?? (Gfx.Weak || fast);
 
     /// <param name="monitors">Мониторы, на которых стоит бар.</param>
     public static void Look(IEnumerable<nint> monitors) => fast = monitors.Any(m => Rate(m) >= FastHz);
+
+    /// <summary>Частоты всех мониторов, главный первым. Для проверок их можно выдумать: WINDOWSBAR_DEMO_HZ=240,60.</summary>
+    public static int[] Rates() => Pretend ? fake : [.. Bar.Screen.All().OrderBy(s => s.Bounds is { Left: 0, Top: 0 } ? 0 : 1).Select(s => Rate(s.Handle))];
 
     /// <summary>Частота монитора в герцах, 0 - Windows не сказала.</summary>
     static int Rate(nint monitor)

@@ -71,23 +71,22 @@ sealed class Canvas : IDisposable
     }
 
     /// <summary>Фон уже нарисован: кладём его на экран через стекло.</summary>
-    /// <returns>false - видеокарта перезапустилась, всё надо создать заново.</returns>
-    public bool Draw(in FrameData frame, Scenery scenery)
+    public void Draw(in FrameData frame, Scenery scenery)
     {
         gpu.Aim(backTarget, frame with { Size = size });
         gpu.Context.PSSetShaderResource(0, scenery.Picture);
         gpu.Fill(glass!);
-        return Present();
     }
 
     /// <summary>Стекла нет, и фон больше никому не нужен: рисуем его прямо на экран.</summary>
-    public bool DrawBare(in FrameData frame, Scenery scenery)
+    public void DrawBare(in FrameData frame, Scenery scenery)
     {
         scenery.DrawOn(backTarget, frame with { Size = size });
-        return Present();
     }
 
-    bool Present() => chain.Present(0, PresentFlags.None).Success;
+    /// <summary>Нарисованное - на экран.</summary>
+    /// <returns>false - видеокарта перезапустилась, всё надо создать заново.</returns>
+    public bool Present() => chain.Present(0, PresentFlags.None).Success;
 
     public void Dispose()
     {

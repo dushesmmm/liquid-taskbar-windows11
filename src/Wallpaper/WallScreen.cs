@@ -80,8 +80,7 @@ sealed class WallScreen : Window
 
     /// <param name="alone">Фон нужен только этому монитору.</param>
     /// <param name="ready">Фон на этот кадр уже нарисован соседом.</param>
-    /// <returns>false - видеокарта перезапустилась.</returns>
-    public bool Draw(FrameData frame, Vector2 plate, float round, bool alone, bool ready, bool mips)
+    public void Draw(FrameData frame, Vector2 plate, float round, bool alone, bool ready, bool mips)
     {
         Stale = false;
         frame = frame with
@@ -89,10 +88,12 @@ sealed class WallScreen : Window
             Unit = unit,
             Plate = new(MathF.Round(Area.Width / 2f), MathF.Round(Area.Height / 2f), plate.X / 2, plate.Y / 2), Round = MathF.Min(round, plate.Y / 2),
         };
-        if (alone && !HasGlass && scenery.Full) return canvas.DrawBare(frame, scenery);
+        if (alone && !HasGlass && scenery.Full) { canvas.DrawBare(frame, scenery); return; }
         if (!ready) scenery.Draw(frame, mips);
-        return canvas.Draw(frame, scenery);
+        canvas.Draw(frame, scenery);
     }
+
+    public bool Present() => canvas.Present();
 
     /// <summary>Встать на свой монитор. Мониторы переставили - проводник двигает рабочий стол позже, чем сообщает о новых местах, и обои съезжают вместе с ним.</summary>
     public void Settle()

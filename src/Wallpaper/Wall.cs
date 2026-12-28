@@ -23,6 +23,7 @@ sealed partial class Wall : IDisposable
     readonly nint window; // сюда шлём сообщения: окно первого монитора
     readonly Player player;
     readonly Pulse pulse;
+    readonly Pace pace;
     readonly Palette palette = new();
     readonly Spectrum spectrum = new(48);
     // Слабой видеокарте фон считаем мельче и реже: он плавный, разницу почти не видно.
@@ -35,6 +36,7 @@ sealed partial class Wall : IDisposable
     Vector2 size;
     long last;
     bool moving, timed, looking;
+    WallScene drawn;
     int bare; // секунд ждём обложку
     static bool leaving, asked; // asked - встаём заново по просьбе, а не из-за сбоя
 
@@ -46,6 +48,7 @@ sealed partial class Wall : IDisposable
     {
         screens = places.ConvertAll(p => new WallScreen(parent, p, gpu, Behind(p), Heard));
         window = screens[0].Hwnd;
+        pace = new(gpu);
         pulse = new(() => Win32.PostMessageW(window, FrameDue, 0, 0));
         player = new(() => Win32.PostMessageW(window, TrackChanged, 0, 0), CoverPixels);
         Arrange();
@@ -140,16 +143,25 @@ sealed partial class Wall : IDisposable
         var (s, t) = (Settings.Current, player.Track);
         timed = player.Length > 0;
         var scene = s.WallScene == WallScene.Auto ? Pick(t) : s.WallScene;
-        var (detail, rate) = WallCost.Of(scene, motion, light);
-        var all = s.WallScreens == WallScreens.Joined && screens.Count > 1 ? Around() : (Rect?)null;
-        foreach (var x in screens) x.Use(scene, s.WallGlass, detail, Holds(x), all);
-        pulse.Rate = Demo.On ? 1000 : rate; // в съёмке - каждая развёртка: 48 кадров обоев в записи на 60 дрожат
+        pace.Use(scene);
+        Size(scene);
         bare = 0;
         if (t == null) palette.Flow(Palette.Calm());
         else if (t.Cover is { } cover) palette.Flow(Palette.Of(cover, CoverPixels));
         else bare = s.FindCovers ? 4 : 2; // обложка приходит чуть позже названия, цвет зря не дёргаем
         Lay();
         if (!Covered) Wake();
+    }
+
+    // Насколько мелко и как часто рисовать: по настройке и по тому, успевает ли видеокарта.
+    void Size(WallScene scene)
+    {
+        drawn = scene;
+        var s = Settings.Current;
+        var (detail, rate) = WallCost.Of(scene, motion, light);
+        var all = s.WallScreens == WallScreens.Joined && screens.Count > 1 ? Around() : (Rect?)null;
+        foreach (var x in screens) x.Use(scene, s.WallGlass, detail * pace.Scale, Holds(x), all);
+        pulse.Rate = Demo.On && !GlassCost.Pretend ? 1000 : pace.Even(rate); // в съёмке - каждая развёртка: 48 кадров обоев в записи на 60 дрожат
     }
 
     bool Covered => screens.TrueForAll(s => s.Covered);
@@ -243,13 +255,19 @@ sealed partial class Wall : IDisposable
             Colour0 = Colour(0), Colour1 = Colour(1), Colour2 = Colour(2), Colour3 = Colour(3), Colour4 = Colour(4),
         };
         foreach (var s in sceneries) s.Step(dt);
+        var mixing = sceneries.Exists(s => s.Mixing); // два фона сразу, замер был бы вдвое больше
+        if (!mixing) pace.Begin();
         foreach (var same in screens.GroupBy(s => s.Scenery))
         {
             foreach (var s in same) if (s.Covered) s.Skip();
             var open = same.Where(s => !s.Covered).ToList();
             for (var i = 0; i < open.Count; i++)
-                if (!open[i].Draw(frame, size, round, open.Count == 1, i > 0, open.Exists(s => s.HasGlass))) { Win32.PostQuitMessage(0); return; }
+                open[i].Draw(frame, size, round, open.Count == 1, i > 0, open.Exists(s => s.HasGlass));
         }
+        // Замер кончаем до показа: после него отметка ушла бы к видеокарте только со следующим кадром.
+        var resize = !mixing && pace.End();
+        foreach (var s in screens) if (!s.Covered && !s.Present()) { Win32.PostQuitMessage(0); return; }
+        if (resize) Size(drawn);
         if (!Busy) Rest();
     }
 
@@ -266,6 +284,7 @@ sealed partial class Wall : IDisposable
     {
         WallLink.Deafen();
         pulse.Dispose();
+        pace.Dispose();
         player.Stop();
         spectrum.Dispose();
         foreach (var h in hooks) Win32.UnhookWinEvent(h);

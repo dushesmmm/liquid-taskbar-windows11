@@ -18,6 +18,7 @@ sealed class WallGpu : IDisposable
     {
         D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport, [FeatureLevel.Level_11_0], out ID3D11Device? d3d).CheckError();
         Device = d3d!;
+        using (var dxgi = Device.QueryInterface<Vortice.DXGI.IDXGIDevice>()) dxgi.SetGPUThreadPriority(-7); // сначала экран и чужие окна, потом обои
         Context = Device.ImmediateContext;
         smooth = Device.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp));
         constants = Device.CreateBuffer(new BufferDescription((uint)Marshal.SizeOf<FrameData>(), BindFlags.ConstantBuffer));
