@@ -43,7 +43,7 @@ sealed class ClaudeLimits
     /// <summary>Перечитать, если появилось новое.</summary>
     public void Refresh()
     {
-        if (Demo.On) { Now = Demo.Limits; return; }
+        if (Demo.On) { Now = Environment.GetEnvironmentVariable("WINDOWSBAR_DEMO_BLANK") != null ? null : Demo.Limits; return; }
         ReadCode();
         Now = Merge(code, app.Latest(), DateTimeOffset.UtcNow.ToUnixTimeSeconds());
     }

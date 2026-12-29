@@ -80,7 +80,8 @@ static class Program
             limits.Refresh();
             output.WriteLine($"сейчас: {limits.Now}, приложение есть: {Sys.ClaudeApp.Installed}, Claude Code есть: {Sys.ClaudeLimits.HasCode}");
             foreach (var file in args[1..])
-                try { output.WriteLine($"{Path.GetFileName(file)}: {Sys.ClaudeApp.Read(file)?.ToString() ?? "записей нет"}"); }
+                if (Directory.Exists(file)) output.WriteLine($"папка вместо LocalAppData: {new Sys.ClaudeApp(file).Latest()?.ToString() ?? "записей нет"}");
+                else try { output.WriteLine($"{Path.GetFileName(file)}: {Sys.ClaudeApp.Read(file)?.ToString() ?? "записей нет"}"); }
                 catch (Exception e) { output.WriteLine($"{Path.GetFileName(file)}: {e.GetType().Name}"); }
             return 0;
         }

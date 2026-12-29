@@ -4,18 +4,21 @@ namespace WindowsBar.Sys;
 
 /// <summary>Расход, который записало у себя приложение Claude (не Claude Code). Время сброса оно туда не пишет.
 /// Читаем один файл с процентами, входа и переписки не касаемся.</summary>
-sealed class ClaudeApp
+/// <param name="local">Другая папка вместо %LOCALAPPDATA%, для проверки.</param>
+sealed class ClaudeApp(string? local = null)
 {
     const string FileName = "plan-usage-history.json";
     const int LookMs = 15_000, MaxSize = 4 * 1024 * 1024;
 
-    /// <summary>Обычная папка приложения и та, куда её уводит Windows у версии из магазина.</summary>
-    static IEnumerable<string> Folders()
+    /// <summary>Обычная папка приложения, та, куда её уводит Windows у версии из магазина, и Claude-Data\claude_* у новых версий из магазина.</summary>
+    static IEnumerable<string> Folders(string? local)
     {
-        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claude");
-        var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages");
-        if (!Directory.Exists(packages)) yield break;
-        foreach (var p in Directory.GetDirectories(packages, "Claude_*")) yield return Path.Combine(p, @"LocalCache\Roaming\Claude");
+        if (local == null) yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claude");
+        local ??= Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        foreach (var p in Inside("Packages", "Claude_*")) yield return Path.Combine(p, @"LocalCache\Roaming\Claude");
+        foreach (var p in Inside("Claude-Data", "*")) yield return p;
+
+        string[] Inside(string name, string mask) => Path.Combine(local, name) is var f && Directory.Exists(f) ? Directory.GetDirectories(f, mask) : [];
     }
 
     /// <summary>Приложение Claude на этом компьютере есть.</summary>
@@ -23,7 +26,7 @@ sealed class ClaudeApp
     {
         get
         {
-            try { return Folders().Any(Directory.Exists); }
+            try { return Folders(null).Any(Directory.Exists); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
         }
     }
@@ -37,7 +40,7 @@ sealed class ClaudeApp
     {
         if (Environment.TickCount64 - looked < LookMs) return last;
         looked = Environment.TickCount64;
-        try { last = Folders().Select(f => Look(Path.Combine(f, FileName))).OfType<Limits>().MaxBy(l => l.At); }
+        try { last = Folders(local).Select(f => Look(Path.Combine(f, FileName))).OfType<Limits>().MaxBy(l => l.At); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // приложения нет или оно ставится
         return last;
     }

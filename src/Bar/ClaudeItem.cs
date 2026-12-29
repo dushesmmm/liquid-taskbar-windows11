@@ -15,6 +15,7 @@ sealed class ClaudeItem : BarItem
     readonly ShapeVisual star;
     readonly TextVisual number;
     double shown = -1;
+    bool over, known = true;
 
     public ClaudeItem(Services services, Theme theme, float scale)
     {
@@ -67,23 +68,28 @@ sealed class ClaudeItem : BarItem
 
     public void Update()
     {
-        var now = services.Limits.Now?.Hours?.Spent ?? 0;
-        if (now == shown) return;
-        shown = now;
+        // Нет данных - это не ноль: звёздочка тускнеет, под курсором вместо процента вопрос.
+        var hours = services.Limits.Now?.Hours;
+        var now = hours?.Spent ?? 0;
+        if (now == shown && known == (hours != null)) return;
+        (shown, known) = (now, hours != null);
+        if (!over) Motion.Fade(star, Rest, 180);
         Motion.Trim(spent, (float)now);
-        number.Set($"{now * 100:0}");
+        number.Set(known ? $"{now * 100:0}" : "?");
         number.Root.CenterPoint = new(number.Middle, 0);
         number.Place(Width / 2 - number.Middle.X, Metrics.Height / 2 - number.Middle.Y);
     }
 
+    float Rest => known ? 1 : 0.4f;
+
     // Под курсором звёздочка уходит в точку, на её месте вырастает процент.
     protected override void HoverChanged(bool over)
     {
-        var show = over && services.Limits.Now?.Hours != null;
-        Motion.Fade(star, show ? 0 : 1, 180);
-        Motion.Fade(number.Root, show ? 1 : 0, 180);
-        Motion.Scale(star, show ? 0.4f : 1);
-        Motion.Scale(number.Root, show ? 1 : 0.6f);
+        this.over = over;
+        Motion.Fade(star, over ? 0 : Rest, 180);
+        Motion.Fade(number.Root, over ? 1 : 0, 180);
+        Motion.Scale(star, over ? 0.4f : 1);
+        Motion.Scale(number.Root, over ? 1 : 0.6f);
     }
 
     public override void Click(MouseButton button, BarWindow bar)
