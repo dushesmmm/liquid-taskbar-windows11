@@ -107,24 +107,10 @@ sealed class WallScreen : Window
         canvas.Over(Lyrics);
     }
 
-    /// <summary>Где на этом мониторе место для строк: левый верхний угол или середина верха, ширина, кегль.</summary>
-    /// <param name="plate">Высота плашки в точках.</param>
-    public LyricPlace Room(float plate)
-    {
-        float w = Area.Width, h = Area.Height;
-        if (!Wallpaper.Room.Is(scene))
-        {
-            var top = HasPlate ? h / 2 + (plate / 2 + 44) * unit : h * 0.40f;
-            return new(new(w / 2, top), MathF.Min(w * 0.8f, 1180 * unit), (HasPlate ? 46 : 64) * unit, false, 0.5f);
-        }
-        // Соседний монитор отдан словам целиком.
-        if (Aside) return new(new(w / 2, h * 0.37f), w * 0.80f, MathF.Min(h * 0.098f, w * 0.06f), false, 0.5f);
-        // Комната: место на самой стене, в долях высоты картины от её середины. Вторая половина картины - на соседнем мониторе.
-        var v = scenery.View;
-        var (at, wide, size, left) = scene == WallScene.Vinyl ? (new Vector2(-0.788f, -0.085f), 0.425f, 0.043f, true) : (new Vector2(0, -0.165f), 1.24f, 0.066f, false);
-        var fine = h / v.Z;
-        return new(new(w / 2 + (at.X - v.X) * fine, h / 2 - (at.Y - v.Y) * fine), wide * fine, size * fine, left, scene == WallScene.Vinyl ? 0.42f : 0.55f);
-    }
+    /// <summary>Где на этом мониторе место для строк.</summary>
+    /// <param name="plate">Размер плашки в точках.</param>
+    /// <param name="now">Её высота сейчас: плашка меняет размер плавно, строки едут вместе с ней.</param>
+    public LyricPlace Room(Vector2 plate, float now, LyricLayout layout) => LyricSpot.Of(new(Area.Width, Area.Height), unit, scene, Aside, HasPlate ? plate : null, now, scenery.View, layout);
 
     public bool Present() => canvas.Present();
 

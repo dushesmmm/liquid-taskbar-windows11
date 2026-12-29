@@ -23,6 +23,8 @@ sealed class LyricClock(Action came) : IDisposable
     /// <summary>Меняется вместе с текстом: картинки строк пора перерисовать.</summary>
     public int Version { get; private set; }
     public bool Moving { get; private set; }
+    /// <summary>Вместо слов название и исполнитель.</summary>
+    public bool Titled => title;
     /// <summary>Какая часть строки спета, от нуля до единицы.</summary>
     public float Sung(LyricLine l) => title ? 2 : (Time - l.At) / MathF.Max(0.05f, l.End - l.At);
 
@@ -116,6 +118,8 @@ sealed class LyricClock(Action came) : IDisposable
     static LyricLine[] Invented(float length)
     {
         string[] words = ["City lights are fading slow", "and the needle finds the groove,", "every window has a glow", "every shadow starts to move", "Turn it up and let it spin,", "let the quiet corners sing", "Мы не спим, и город тоже,", "до утра звучит винил"];
+        // Проверка: влезает ли длинная строка и слово шире своего места.
+        if (Environment.GetEnvironmentVariable("WINDOWSBAR_DEMO_LONG") != null) words = ["Turn it up and let it spin until the morning comes around and all the neighbours start to sing along", "Supercalifragilisticexpialidocious", "every window has a glow and nobody remembers who was dancing there before the lights went out again", "every shadow starts to move"];
         return Enumerable.Range(0, (int)(length / 4) - 1).Select(i => LyricSearch.Guess(words[i % words.Length], 2 + i * 4, 4)).ToArray();
     }
 

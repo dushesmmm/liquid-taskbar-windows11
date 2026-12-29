@@ -57,6 +57,12 @@ sealed class Settings
     public Wallpaper.WallTrack WallTrack { get; set; } = WindowsBar.Wallpaper.WallTrack.Time;
     /// <summary>Текст песни на обоях, с lrclib.net. Выключено: название песни уходит в сеть.</summary>
     public bool WallLyrics { get; set; }
+    /// <summary>Буквы текста стеклянные. false - ровные.</summary>
+    public bool WallLyricGlass { get; set; } = true;
+    public Wallpaper.LyricFill WallLyricFill { get; set; }
+    public Wallpaper.LyricLayout WallLyricLayout { get; set; }
+    public Wallpaper.LyricSize WallLyricSize { get; set; } = WindowsBar.Wallpaper.LyricSize.Normal;
+    public Wallpaper.LyricRest WallLyricRest { get; set; } = WindowsBar.Wallpaper.LyricRest.Normal;
     public Wallpaper.WallScreens WallScreens { get; set; }
     public Wallpaper.WallPlateOn WallPlateOn { get; set; }
     public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));

@@ -16,6 +16,7 @@ static class SettingsPages
     [
         ("Вид", "\uE790", Look),
         ("Обои", "\uE91B", Walls),
+        ("Текст песни", "\uE8BD", Words),
         ("Блоки", "\uF0E2", Blocks),
         ("Часы", "\uE823", Clock),
         ("Окна", "\uE7C4", Windows),
@@ -43,14 +44,13 @@ static class SettingsPages
     }
 
     /// <summary>Раздел меняет то, что стоит посреди рабочего стола.</summary>
-    public static bool ShowsDesktop(int page) => All[page].Name == "Обои";
+    public static bool ShowsDesktop(int page) => All[page].Name is "Обои" or "Текст песни";
 
     static void Walls(SettingsPanel p)
     {
         p.Toggle(T("Живые обои"), T("Фон в цветах обложки, часы и музыка"), () => S.Wallpaper, () => { S.Wallpaper = !S.Wallpaper; S.Save(); WallLink.Sync(); });
         WallScene[] scenes = [WallScene.Beosound, WallScene.Vinyl, .. Enum.GetValues<WallScene>().Where(x => !Room.Is(x))];
         p.Pick(T("Фон"), "", [T("Шесть дисков"), T("Винил"), T("Шёлк"), T("Жидкий цвет"), T("Горы"), T("Капли"), T("Сияние"), T("Орбита"), T("Рифлёное стекло"), T("Дюны"), T("Эверест"), T("У каждой песни свой")], Array.IndexOf(scenes, S.WallScene), i => Change(() => S.WallScene = scenes[i]));
-        p.Toggle(T("Текст песни"), T("По словам, вместе с музыкой. Ищет на lrclib.net"), () => S.WallLyrics, () => { S.WallLyrics = !S.WallLyrics; S.Save(); WallLink.Sync(); });
         var plate = !Room.Is(S.WallScene);
         if (plate) p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое"), T("Нет")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
         if (plate) p.Choice(T("Плашка"), [T("Обычная"), T("Обложка"), T("Строка"), T("Часы")], (int)S.WallPlate, i => Change(() => S.WallPlate = (WallPlate)i));
@@ -65,13 +65,27 @@ static class SettingsPages
             if (plate) p.Choice(T("Часы и песня"), [T("Главный"), T("Второй"), T("Все"), T("Нигде")], (int)S.WallPlateOn, i => Change(() => S.WallPlateOn = (WallPlateOn)i));
         }
 
-        void Change(Action change)
-        {
-            change();
-            S.Save();
-            WallLink.Sync();
-            p.Refresh();
-        }
+        void Change(Action change) => ChangeWall(p, change);
+    }
+
+    static void Words(SettingsPanel p)
+    {
+        p.Toggle(T("Текст песни"), T("На живых обоях. Ищет на lrclib.net"), () => S.WallLyrics, () => ChangeWall(p, () => S.WallLyrics = !S.WallLyrics));
+        if (!S.WallLyrics) return;
+        if (!S.Wallpaper) p.Toggle(T("Живые обои"), T("Выключены, а текст виден только на них"), () => S.Wallpaper, () => ChangeWall(p, () => S.Wallpaper = true));
+        p.Pick(T("Разметка"), "", [T("Две строки"), T("Одна крупная"), T("Столбец"), T("Слева внизу")], (int)S.WallLyricLayout, i => ChangeWall(p, () => S.WallLyricLayout = (LyricLayout)i));
+        p.Choice(T("Размер"), [T("Мелкий"), T("Обычный"), T("Крупный")], (int)S.WallLyricSize, i => ChangeWall(p, () => S.WallLyricSize = (LyricSize)i));
+        p.Pick(T("Подсветка"), T("Время слов бывает примерным"), [T("Караоке"), T("По словам"), T("Строка целиком")], (int)S.WallLyricFill, i => ChangeWall(p, () => S.WallLyricFill = (LyricFill)i));
+        p.Toggle(T("Стекло текста"), T("Без него буквы ровные, без бликов"), () => S.WallLyricGlass, () => ChangeWall(p, () => S.WallLyricGlass = !S.WallLyricGlass));
+        if (S.WallLyricLayout != LyricLayout.One) p.Choice(T("Соседние строки"), [T("Тусклые"), T("Обычные"), T("Яркие")], (int)S.WallLyricRest, i => ChangeWall(p, () => S.WallLyricRest = (LyricRest)i));
+    }
+
+    static void ChangeWall(SettingsPanel p, Action change)
+    {
+        change();
+        S.Save();
+        WallLink.Sync();
+        p.Refresh();
     }
 
     static void Blocks(SettingsPanel p)

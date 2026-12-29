@@ -23,23 +23,18 @@ sealed class LyricPicture : IDisposable
     /// <summary>Высота самих строк без полей.</summary>
     public float Height { get; }
 
-    public LyricPicture(WallGpu gpu, LyricLine line, LyricPlace place)
+    public LyricPicture(WallGpu gpu, LyricLine line, LyricPlace place, LyricFill fill)
     {
         var size = place.Size;
-        Pad = (int)MathF.Ceiling(size * 0.6f);
-        using var format = Gfx.Write.CreateTextFormat("Segoe UI Variable Display", null, FontWeight.SemiBold, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, size, Lang.Culture.Name);
-        format.WordWrapping = WordWrapping.Wrap;
-        format.TextAlignment = place.Left ? TextAlignment.Leading : TextAlignment.Center;
-        format.SetLineSpacing(LineSpacingMethod.Uniform, size * 1.16f, size * 0.92f);
-        using var layout = Gfx.Write.CreateTextLayout(line.Text, format, place.Width, 4000);
-        // Две неровные строки по центру выглядят хуже двух равных: сужаем, пока рядов столько же.
-        if (layout.Metrics.LineCount > 1)
+        var layout = Lay(line.Text, place, size);
+        // Не хватает высоты или длинное слово шире места - строка мельчает, а не лезет за край и не рвёт слово.
+        while ((layout.Metrics.Height > place.Tall || layout.DetermineMinWidth() > place.Width) && size > 0.4f * place.Size)
         {
-            var rows = layout.Metrics.LineCount;
-            float low = place.Width / 2, high = place.Width;
-            for (var i = 0; i < 7; i++) { layout.MaxWidth = (low + high) / 2; if (layout.Metrics.LineCount > rows) low = layout.MaxWidth; else high = layout.MaxWidth; }
-            layout.MaxWidth = high;
+            layout.Dispose();
+            layout = Lay(line.Text, place, size *= 0.92f);
         }
+        using var _ = layout;
+        Pad = (int)MathF.Ceiling(size * 0.6f);
         var m = layout.Metrics;
         var left = m.Left;
         Height = m.Height;
@@ -50,9 +45,27 @@ sealed class LyricPicture : IDisposable
         var wide = Blur(letters, Width, Tall, MathF.Max(2, size * 0.16f));
         var pixels = new byte[Width * Tall * 4];
         for (var i = 0; i < letters.Length; i++) (pixels[i * 4], pixels[i * 4 + 2], pixels[i * 4 + 3]) = (letters[i], near[i], wide[i]);
-        Time(pixels, layout, line, new(Pad - left, Pad));
+        Time(pixels, layout, line, new(Pad - left, Pad), fill == LyricFill.Word);
         texture = gpu.Device.CreateTexture2D<byte>(pixels, Format.R8G8B8A8_UNorm, (uint)Width, (uint)Tall, mipLevels: 1);
         View = gpu.Device.CreateShaderResourceView(texture);
+    }
+
+    static IDWriteTextLayout Lay(string text, LyricPlace place, float size)
+    {
+        using var format = Gfx.Write.CreateTextFormat("Segoe UI Variable Display", null, FontWeight.SemiBold, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, size, Lang.Culture.Name);
+        format.WordWrapping = WordWrapping.Wrap;
+        format.TextAlignment = place.Left ? TextAlignment.Leading : TextAlignment.Center;
+        format.SetLineSpacing(LineSpacingMethod.Uniform, size * 1.16f, size * 0.92f);
+        var layout = Gfx.Write.CreateTextLayout(text, format, place.Width, 4000);
+        // Две неровные строки по центру выглядят хуже двух равных: сужаем, пока рядов столько же.
+        if (layout.Metrics.LineCount > 1)
+        {
+            var rows = layout.Metrics.LineCount;
+            float low = place.Width / 2, high = place.Width;
+            for (var i = 0; i < 7; i++) { layout.MaxWidth = (low + high) / 2; if (layout.Metrics.LineCount > rows) low = layout.MaxWidth; else high = layout.MaxWidth; }
+            layout.MaxWidth = high;
+        }
+        return layout;
     }
 
     byte[] Letters(WallGpu gpu, IDWriteTextLayout layout, Vector2 at)
@@ -86,8 +99,8 @@ sealed class LyricPicture : IDisposable
         return o;
     }
 
-    // Каждому слову - своё время: слева начало, справа конец. Между словами - время следующего, чтобы заливка не прыгала.
-    void Time(byte[] pixels, IDWriteTextLayout layout, LyricLine line, Vector2 at)
+    // atOnce - слово загорается целиком в свой момент. Каждому слову - своё время: слева начало, справа конец. Между словами - время следующего, чтобы заливка не прыгала.
+    void Time(byte[] pixels, IDWriteTextLayout layout, LyricLine line, Vector2 at, bool atOnce)
     {
         for (var i = 1; i < pixels.Length; i += 4) pixels[i] = 255;
         var whole = MathF.Max(0.05f, line.End - line.At);
@@ -108,7 +121,7 @@ sealed class LyricPicture : IDisposable
             int l = (int)(x0 + at.X), r = Math.Max(l + 1, (int)MathF.Ceiling(x1 + at.X)), n = Math.Clamp((int)MathF.Round(y0 / row), 0, (int)rows - 1);
             // Хвосты «g» и «р» свисают за рамку ряда: граница между рядами ниже неё, у крайних рядов - край картинки.
             int t = n == 0 ? 0 : (int)(at.Y + row * (n + 0.12f)), b = n == rows - 1 ? Tall : (int)(at.Y + row * (n + 1.12f));
-            float a = (w.At - line.At) / whole, z = (w.End - line.At) / whole;
+            float a = (w.At - line.At) / whole, z = atOnce ? a : (w.End - line.At) / whole;
             for (var y = Math.Max(0, t); y < Math.Min(Tall, b); y++)
                 for (var x = Math.Max(0, l - side); x < Math.Min(Width, r + side); x++)
                     pixels[(y * Width + x) * 4 + 1] = (byte)Math.Clamp((a + (z - a) * Math.Clamp((x - l) / (float)(r - l), 0, 1)) * Span * 255, 0, 255);

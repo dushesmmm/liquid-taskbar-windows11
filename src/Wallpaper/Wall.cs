@@ -256,7 +256,7 @@ sealed partial class Wall : IDisposable
         };
         frame = room.Fill(frame, player.Track != null && player.Length > 0, player.Position);
         var ink = Vector3.Lerp(Vector3.One, palette[4], 0.30f);
-        foreach (var s in screens) if (!s.Covered) s.Lyrics.Set(Wide && !s.Aside ? caption : lyrics, s.Room(size.Y), ink, s.HasPlate || Room.Is(drawn) || Settings.Current.WallPlateOn == WallPlateOn.None);
+        Words(ink);
         foreach (var s in sceneries) s.Step(dt);
         var mixing = sceneries.Exists(s => s.Mixing); // два фона сразу, замер был бы вдвое больше
         if (!mixing) pace.Begin();

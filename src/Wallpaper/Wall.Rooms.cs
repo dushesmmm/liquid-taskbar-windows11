@@ -1,3 +1,4 @@
+using System.Numerics;
 using WindowsBar.Graphics;
 using WindowsBar.Native;
 using WindowsBar.Sys;
@@ -56,6 +57,19 @@ sealed partial class Wall
         WallPlateOn.Main => x.Main,
         _ => !x.Main || screens.Count == 1,
     };
+
+    // Слова на каждом мониторе: где стоят и как выглядят.
+    void Words(Vector3 ink)
+    {
+        var set = Settings.Current;
+        foreach (var s in screens) if (!s.Covered)
+        {
+            var words = Wide && !s.Aside ? caption : lyrics;
+            // Под названием всегда стоит исполнитель: одной строкой или столбцом они не читаются.
+            var layout = words.Titled && set.WallLyricLayout != LyricLayout.Corner ? LyricLayout.Pair : set.WallLyricLayout;
+            s.Lyrics.Set(words, s.Room(Sample.Size, size.Y, layout), new(layout, set.WallLyricFill, set.WallLyricGlass, set.WallLyricRest), ink, s.HasPlate || Room.Is(drawn) || set.WallPlateOn == WallPlateOn.None);
+        }
+    }
 
     /// <summary>Рамка вокруг всех мониторов.</summary>
     Rect Around() => new()
