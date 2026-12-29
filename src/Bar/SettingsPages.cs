@@ -72,7 +72,7 @@ static class SettingsPages
 
     static void Words(SettingsPanel p)
     {
-        p.Toggle(T("Текст песни"), T("На живых обоях. Ищет на lrclib.net"), () => S.WallLyrics, () => ChangeWall(p, () => S.WallLyrics = !S.WallLyrics));
+        p.Toggle(T("Текст песни"), S.WallMotion == WallMotion.Still ? T("Не виден, пока у обоев стоит «Без движения»") : T("На живых обоях. Ищет на lrclib.net"), () => S.WallLyrics, () => ChangeWall(p, () => S.WallLyrics = !S.WallLyrics));
         if (!S.WallLyrics) return;
         if (!S.Wallpaper) p.Toggle(T("Живые обои"), T("Выключены, а текст виден только на них"), () => S.Wallpaper, () => ChangeWall(p, () => S.Wallpaper = true));
         p.Pick(T("Разметка"), "", [T("Две строки"), T("Одна крупная"), T("Столбец"), T("Слева внизу")], (int)S.WallLyricLayout, i => ChangeWall(p, () => S.WallLyricLayout = (LyricLayout)i));

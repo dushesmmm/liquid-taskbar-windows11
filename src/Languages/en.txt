@@ -444,6 +444,7 @@ Win+V, буфер обмена = Win+V, clipboard
 Винил = Vinyl
 Текст песни = Lyrics
 На живых обоях. Ищет на lrclib.net = On the live wallpaper. Uses lrclib.net
+Не виден, пока у обоев стоит «Без движения» = Hidden while the wallpaper is set to "Still"
 Стекло текста = Glass letters
 Без него буквы ровные, без бликов = Off: flat letters, no highlights
 Подсветка = Highlight
