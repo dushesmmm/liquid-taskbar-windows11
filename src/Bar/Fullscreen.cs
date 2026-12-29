@@ -34,8 +34,9 @@ static class Fullscreen
                 if (w <= 0 || t <= 0 || w * t < (long)b.Width * b.Height / 2) continue;
                 if (Win32.DwmGetWindowAttribute(h, 14 /* CLOAKED */, out var cloaked, 4) == 0 && cloaked != 0) return true;
                 if (Ignored.Contains(Win32.ClassOf(h))) return true;
-                decided.Add(s.Handle);
                 var covers = w == b.Width && t == b.Height;
+                if (covers && ProgramOf(h) is ("SnippingTool" or "ScreenClippingHost")) return true; // «Ножницы»: лежат на весь экран, пока выбирают кусок, а бар должен попасть на снимок
+                decided.Add(s.Handle);
                 var caption = (Win32.GetWindowLongPtrW(h, -16) & 0xC00000) == 0xC00000;
                 if (!covers || caption && Win32.IsZoomed(h)) continue;
                 busy.Add(s.Handle);
