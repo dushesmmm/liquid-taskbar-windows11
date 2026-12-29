@@ -125,11 +125,13 @@ static class Program
             Reserve.Forget();
             return 0;
         }
-        // При входе в Windows проводник может ещё не встать.
-        if (args.Contains("--autostart")) for (var i = 0; i < 3000 && !Taskbar.Ready; i++) Thread.Sleep(20);
-
+        Again.Wait(args);
+        // Автозапусков два, задача и строка в Run: выключили в диспетчере задач - молчат оба.
+        if (args.Contains("--autostart") && !Sys.Autostart.On) return 0;
         using var single = new Mutex(true, @"Local\WindowsBar", out var first);
         if (!first) return 1;
+        // При входе в Windows проводник может ещё не встать.
+        if (args.Contains("--autostart")) for (var i = 0; i < 6000 && !Taskbar.Ready; i++) Thread.Sleep(20);
         Gfx.WarmFonts();
         Sys.Network.Warm();
         var ready = Task.Run(() => Prepare(args)); // настройки и значки читаются, пока главный поток поднимает графику
@@ -140,8 +142,10 @@ static class Program
             ready.GetAwaiter().GetResult();
             using var host = new BarHost();
             Wallpaper.WallLink.Sync();
+            if (CanReplace) Task.Run(Sys.LogonTask.Sync);
             while (true)
             {
+                if (Gfx.Lost && Again.Start(args)) return 4;
                 if (host.Animating)
                 {
                     // Сначала вся очередь, потом кадр: мышь не ждёт анимацию.

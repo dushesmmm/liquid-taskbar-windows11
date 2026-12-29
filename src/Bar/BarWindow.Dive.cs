@@ -8,6 +8,16 @@ namespace WindowsBar.Bar;
 sealed partial class BarWindow
 {
     public bool Hidden => hidden;
+
+    /// <summary>Бар должен быть виден, но окно спрятали или сняли с него «поверх всех»: вернуть.</summary>
+    public void StayUp()
+    {
+        if (hidden || Win32.IsWindowVisible(Hwnd) && Win32.IsWindowVisible(input.Hwnd) && (Win32.GetWindowLongPtrW(Hwnd, -20) & ExTopmost) != 0) return;
+        Log.Note($"Бар был не на месте: видно={Win32.IsWindowVisible(Hwnd)}, мышь={Win32.IsWindowVisible(input.Hwnd)}, стиль {Win32.GetWindowLongPtrW(Hwnd, -20):x}");
+        Place(bounds); Show();
+        input.Place(bounds); input.Show();
+        SyncBackdrop();
+    }
     /// <summary>Место под стеклом для летящего окна. null - живой картинки нет.</summary>
     public ContainerVisual? UnderGlass => Backdrop?.Flying;
 

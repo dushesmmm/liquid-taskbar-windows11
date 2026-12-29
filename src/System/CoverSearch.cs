@@ -8,19 +8,25 @@ static partial class CoverSearch
 {
     static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
 
-    [GeneratedRegex(@"\s*[\(\[][^\)\]]*[\)\]]|\s+-\s+.*$")] private static partial Regex Extra();
+    // Скобка внутри слова - часть названия: «Number (N)ine».
+    [GeneratedRegex(@"\s+[\(\[][^\)\]]*[\)\]](?=\s|$)|\s+-\s+.*$")] private static partial Regex Extra();
 
     /// <summary>Файл картинки или null, если такой песни нет. Нет сети - бросает.</summary>
     public static async Task<byte[]?> Find(string title, string artist, string album)
     {
         var name = Extra().Replace(title, ""); // «(feat. ...)», «- Remastered 2011» поиску мешают
         if (Plain(name) == "") name = title;
-        var first = artist.Split(',')[0];
-        // «АК-47» в Spotify кириллицей, в Deezer латиницей, и сам он их не сводит.
-        if (Latin(first) is { } twin && await Deezer(twin, name, album) is { } same) return same;
-        // Песни нет - сойдёт её альбом, обложка та же.
-        return await Deezer(first, name, album) ?? await ITunes(first, name, album)
-            ?? (Plain(album) == "" ? null : await Deezer(first, null, album) ?? await ITunes(first, null, album));
+        // Первого в каталоге может не быть: песня бывает записана на второго исполнителя.
+        foreach (var who in artist.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(2))
+        {
+            // «АК-47» в Spotify кириллицей, в Deezer латиницей, и сам он их не сводит.
+            if (Latin(who) is { } twin && await Deezer(twin, name, album) is { } same) return same;
+            // Песни нет - сойдёт её альбом, обложка та же.
+            var found = await Deezer(who, name, album) ?? await ITunes(who, name, album)
+                ?? (Plain(album) == "" ? null : await Deezer(who, null, album) ?? await ITunes(who, null, album));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /// <param name="name">null - ищем сам альбом.</param>
@@ -52,7 +58,16 @@ static partial class CoverSearch
 
     // Чужая обложка хуже, чем никакой: артист и название должны совпасть. Лучше всего - тот же альбом.
     static Song? Best(IEnumerable<Song> songs, string artist, string? name, string album) =>
-        songs.Where(s => Same(s.Artist, artist) && (name == null ? Same(s.Album, album) : Same(s.Name, name))).OrderByDescending(s => Same(s.Album, album)).FirstOrDefault();
+        songs.Where(s => By(s.Artist, artist) && (name == null ? Same(s.Album, album) : Same(s.Name, name)))
+            .OrderByDescending(s => Same(s.Album, album)).ThenByDescending(s => name != null && Plain(Extra().Replace(s.Name ?? "", "")) == Plain(name)).FirstOrDefault();
+
+    [GeneratedRegex(@"\s*[,&;]\s*|\s+(?:feat\.?|featuring|ft\.?|with|x|and)\s+", RegexOptions.IgnoreCase)] private static partial Regex Between();
+
+    // Имя целиком, а не кусок: «Lil B» и «Lil b jay» - разные люди. В списке через запятую хватит одного из них.
+    static bool By(string? all, string artist) =>
+        all != null && Plain(artist) != "" && Between().Split(all).Append(all).Any(a => Name(a) == Name(artist));
+
+    static string Name(string s) => Plain(s) is var p && p.StartsWith("the") && p.Length > 5 ? p[3..] : Plain(s);
 
     static async Task<byte[]?> Load(string? link, string host) =>
         link != null && new Uri(link) is { Scheme: "https" } at && at.Host.EndsWith(host) ? await http.GetByteArrayAsync(at) : null;
@@ -73,5 +88,6 @@ static partial class CoverSearch
     }
 
     static string Twin(string s) => string.Concat(s.Select(c => Cyrillic.IndexOf(c) is >= 0 and var i ? Alike[i] : c));
-    static string Plain(string s) => Twin(string.Concat(s.Where(char.IsLetterOrDigit)).ToLowerInvariant());
+    // Знаки валют в именах - это буквы: «¥$», «A$AP Rocky», «Ty Dolla $ign».
+    static string Plain(string s) => Twin(string.Concat(s.Replace('$', 's').Replace('¥', 'y').Replace('€', 'e').Replace('£', 'l').Where(char.IsLetterOrDigit)).ToLowerInvariant());
 }

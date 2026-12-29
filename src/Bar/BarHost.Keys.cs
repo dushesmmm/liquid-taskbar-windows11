@@ -33,7 +33,8 @@ sealed partial class BarHost
     void CheckFullscreen()
     {
         var busy = Fullscreen.Find(bars.ConvertAll(b => b.Screen));
-        bars.ForEach(b => b.SetHidden(busy.Contains(b.Screen.Handle) && !StaysOver(b)));
+        bars.ForEach(b => b.SetHidden(busy.Contains(b.Screen.Handle) && Lasts(b) && !StaysOver(b)));
+        foreach (var b in bars) if (!busy.Contains(b.Screen.Handle)) covered.Remove(b.Screen.Handle);
         CheckBeat();
     }
 
