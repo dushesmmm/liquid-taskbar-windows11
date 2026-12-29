@@ -44,8 +44,7 @@ sealed class CalcPanel : GlassPopup
     public static void Open(BarWindow bar)
     {
         var s = bar.Screen;
-        var o = Settings.Current;
-        Open(new Anchor(s, (s.Bounds.Left + s.Bounds.Right) / 2f, s.Floor - (o.BarHeight + o.BarGap + Metrics.Gap) * s.Scale, null));
+        Open(new Anchor(s, (s.Bounds.Left + s.Bounds.Right) / 2f, s.Lower - Metrics.Gap * s.Scale, null));
     }
 
     CalcPanel(Anchor at) : base(new(Wide + 2 * Inset, Screen0 + 5 * CalcKey.Size + 4 * Gap + Inset), at, "Бар: калькулятор")

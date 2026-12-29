@@ -62,8 +62,7 @@ sealed class VolumeToast : GlassWindow
     {
         int w = (int)((Wide + 2 * Metrics.ShadowRoom) * s.Scale), h = (int)((Tall + 2 * Metrics.ShadowRoom) * s.Scale);
         var left = (s.Bounds.Left + s.Bounds.Right - w) / 2;
-        var o = Settings.Current;
-        var bottom = s.Floor - (int)((o.BarHeight + o.BarGap + 14 - Metrics.ShadowRoom) * s.Scale);
+        var bottom = (int)(s.Lower - (14 - Metrics.ShadowRoom) * s.Scale);
         return new() { Left = left, Top = bottom - h, Right = left + w, Bottom = bottom };
     }
 

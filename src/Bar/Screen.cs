@@ -8,6 +8,9 @@ sealed record Screen(nint Handle, Rect Bounds, Rect Work, float Scale)
     /// <summary>Низ, от которого стоит бар: край экрана, если родной панели тут нет.</summary>
     public int Floor => Taskbar.Replaced && (UseAll || Bounds is { Left: 0, Top: 0 }) ? Bounds.Bottom : Work.Bottom;
 
+    /// <summary>Верх бара, если он внизу, иначе низ экрана: отсюда открывают то, что стоит посередине снизу.</summary>
+    public float Lower => Floor - (Edge.Upright ? 0 : (Settings.Current.BarHeight + Settings.Current.BarGap) * Scale);
+
     /// <summary>false - бар только на главном мониторе.</summary>
     public static bool UseAll => Override ?? Settings.Current.AllScreens;
     /// <summary>Из командной строки, в настройки не попадает.</summary>

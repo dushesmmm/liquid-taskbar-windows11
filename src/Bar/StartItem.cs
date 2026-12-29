@@ -16,7 +16,7 @@ sealed class StartItem : BarItem
         for (var i = 0; i < 4; i++)
         {
             var s = Gfx.Compositor.CreateSpriteShape(Island.Rounded(new(cell), 2.5f));
-            s.Offset = new((Width - side) / 2 + i % 2 * (cell + gap), (Metrics.Height - side) / 2 + i / 2 * (cell + gap));
+            s.Offset = new((Box.X - side) / 2 + i % 2 * (cell + gap), (Box.Y - side) / 2 + i / 2 * (cell + gap));
             s.FillBrush = Gfx.Compositor.CreateColorBrush(theme.Text);
             icon.Shapes.Add(s);
         }

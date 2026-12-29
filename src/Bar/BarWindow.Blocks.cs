@@ -27,8 +27,9 @@ sealed partial class BarWindow
         var left = MathF.Min(at.Min(), goal.Left) - 1;
         var right = MathF.Max(groups.Select((g, i) => at[i] + g.Width).Max(), goal.Left + goal.Width) + 1;
         // Линза тянет картинку от середины к краям, поэтому выше и ниже островка ей ничего не нужно.
-        if (Traveling) Backdrop?.SetView(0, bounds.Width, Metrics.ShadowRoom * Scale - 1, Metrics.Height * Scale + 2);
-        else Backdrop?.SetView(left * Scale, (right - left) * Scale, Metrics.ShadowRoom * Scale - 1, Metrics.Height * Scale + 2);
+        if (Traveling) (left, right) = (0, Long);
+        float start = left * Scale, length = (right - left) * Scale, top = Metrics.ShadowRoom * Scale - 1, thick = Metrics.Height * Scale + 2;
+        if (Edge.Upright) Backdrop?.SetView(top, thick, start, length); else Backdrop?.SetView(start, length, top, thick);
         for (var i = 0; i < groups.Count; i++) groups[i].Place(at[i]);
     }
 
@@ -46,7 +47,7 @@ sealed partial class BarWindow
     public void DragBlock(float x)
     {
         if (heldGroup is not { } held) return;
-        heldX = Math.Clamp(x, 0, bounds.Width / Scale - held.Width);
+        heldX = Math.Clamp(x, 0, Long - held.Width);
         var middle = heldX + held.Width / 2;
         // Встаём после всех, чью середину прошли. Первое место занято «Пуском».
         var index = groups.Count(g => g != held && (g.Name == "start" || g.X - g.Slide + g.Width / 2 < middle));

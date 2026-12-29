@@ -14,8 +14,11 @@ abstract class BarItem
     public ContainerVisual Root { get; } = Gfx.Compositor.CreateContainerVisual();
     /// <summary>То, что растёт и проседает.</summary>
     protected ContainerVisual Face { get; } = Gfx.Compositor.CreateContainerVisual();
+    /// <summary>Длина вдоль бара.</summary>
     public virtual float Width { get; protected set; } = Metrics.Slot;
-    /// <summary>Место слева внутри островка после раскладки.</summary>
+    /// <summary>Размер кнопки в X и Y.</summary>
+    protected Vector2 Box => Edge.Turn(Width, Metrics.Height);
+    /// <summary>Место от начала островка после раскладки.</summary>
     public float X { get; private set; } = float.NaN;
     protected virtual float Grow => 1.12f;
 
@@ -23,15 +26,16 @@ abstract class BarItem
 
     protected void FitFace()
     {
-        Face.Size = Root.Size = new(Width, Metrics.Height);
-        Face.CenterPoint = new(Width / 2, Metrics.Height / 2, 0);
+        Face.Size = Root.Size = Box;
+        Face.CenterPoint = new(Box / 2, 0);
     }
 
     public void MoveTo(float x)
     {
         if (x == X) return;
-        if (float.IsNaN(X)) Root.Offset = new(x, 0, 0); // только что появилась, ехать неоткуда
-        else Motion.Offset(Root, new Vector3(x, 0, 0));
+        var at = new Vector3(Edge.Turn(x, 0), 0);
+        if (float.IsNaN(X)) Root.Offset = at; // только что появилась, ехать неоткуда
+        else Motion.Offset(Root, at);
         X = x;
     }
 
@@ -39,7 +43,7 @@ abstract class BarItem
     public void DragTo(float x)
     {
         Root.StopAnimation("Offset");
-        Root.Offset = new(x, 0, 0);
+        Root.Offset = new(Edge.Turn(x, 0), 0);
         X = x;
     }
 

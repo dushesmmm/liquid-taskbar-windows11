@@ -46,10 +46,11 @@ sealed class SettingsPanel : SliderPopup
     /// <summary>Посреди экрана, а с обоями - в правом верхнем углу: посередине стоит плашка, которую как раз и настраивают.</summary>
     static Anchor Place(BarWindow bar, int page, GlassPopup? instead)
     {
-        const float gap = 12;
         var (b, s) = (bar.Screen.Bounds, bar.Screen.Scale);
+        const float gap = 12;
+        var side = gap + (Edge.Now == BarEdge.Right ? Settings.Current.BarHeight + Settings.Current.BarGap : 0);
         return SettingsPages.ShowsDesktop(page)
-            ? new(bar.Screen, b.Right - (gap + Sizes.X / 2) * s, b.Top + (gap + Sizes.Y) * s, null, Instead: instead)
+            ? new(bar.Screen, b.Right - (side + Sizes.X / 2) * s, b.Top + (gap + Sizes.Y) * s, null, Instead: instead)
             : new(bar.Screen, (b.Left + b.Right) / 2f, (b.Top + b.Bottom + Sizes.Y * s) / 2, null, Instead: instead);
     }
 

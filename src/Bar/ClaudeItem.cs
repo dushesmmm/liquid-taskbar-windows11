@@ -22,7 +22,7 @@ sealed class ClaudeItem : BarItem
         this.services = services;
         FitFace();
         var c = Gfx.Compositor;
-        var middle = new Vector2(Width, Metrics.Height) / 2;
+        var middle = Box / 2;
         var ink = c.CreateColorBrush(theme.Text);
         var shapes = c.CreateShapeVisual();
         shapes.Size = Face.Size;
@@ -77,7 +77,7 @@ sealed class ClaudeItem : BarItem
         Motion.Trim(spent, (float)now);
         number.Set(known ? $"{now * 100:0}" : "?");
         number.Root.CenterPoint = new(number.Middle, 0);
-        number.Place(Width / 2 - number.Middle.X, Metrics.Height / 2 - number.Middle.Y);
+        number.Place(Box.X / 2 - number.Middle.X, Box.Y / 2 - number.Middle.Y);
     }
 
     float Rest => known ? 1 : 0.4f;

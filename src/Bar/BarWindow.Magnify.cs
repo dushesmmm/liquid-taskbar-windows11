@@ -19,7 +19,7 @@ sealed partial class BarWindow
     public void Wave(Vector2? px)
     {
         var item = Settings.Current.GrowIcons && px is { } p ? Hit(p) as AppItem : null;
-        if (item != null) waveAt = px!.Value.X / Scale - appGroup.X;
+        if (item != null) waveAt = Along(px!.Value) - appGroup.X;
         var target = item != null ? Full : 0;
         if (target == 0 && wave.Target == 0) return;
         wave.Target = target;
@@ -57,20 +57,33 @@ sealed partial class BarWindow
         var x = Span(g => g.TargetWidth).Left;
         var shape = groups.ConvertAll(g =>
         {
-            var r = (x * Scale, Metrics.ShadowRoom * Scale, g.TargetWidth * Scale, Metrics.Height * Scale);
+            var r = Box(Edge.Turn(x, Metrics.ShadowRoom), Edge.Turn(g.TargetWidth, Metrics.Height));
             x += g.TargetWidth + Metrics.Gap;
             return r;
         });
         if (raised != null && Overhang > 0)
         {
             var side = Metrics.AppIcon * Settings.Current.GrowTo / 100f;
-            shape.Add(((RestOf(appGroup) + raised.X + (raised.Width - side) / 2) * Scale, (Metrics.ShadowRoom - Overhang) * Scale, side * Scale, (Overhang + Metrics.Height / 2) * Scale));
+            var size = Edge.Turn(side, Overhang + Metrics.Height / 2);
+            shape.Add(Box(Edge.Turn(0, Metrics.ShadowRoom) + Edge.Inside(RestOf(appGroup) + raised.X + (raised.Width - side) / 2, -Overhang, size), size));
         }
         input.SetShape(shape, Metrics.BarRadius * Scale);
+
+        (float, float, float, float) Box(Vector2 at, Vector2 size) => (at.X * Scale, at.Y * Scale, size.X * Scale, size.Y * Scale);
     }
 
     /// <summary>Мышь на торчащей части значка - всё равно что на самом баре.</summary>
-    Vector2 Lowest(Vector2 p) => raised != null && p.Y < Metrics.ShadowRoom && p.Y >= Metrics.ShadowRoom - Overhang ? p with { Y = Metrics.ShadowRoom } : p;
+    Vector2 Lowest(Vector2 p)
+    {
+        if (raised == null) return p;
+        const float near = Metrics.ShadowRoom, far = near + Metrics.Height;
+        return Edge.Now switch
+        {
+            BarEdge.Left => p.X >= far && p.X < far + Overhang ? p with { X = far - 1 } : p,
+            BarEdge.Right => p.X < near && p.X >= near - Overhang ? p with { X = near } : p,
+            _ => p.Y < near && p.Y >= near - Overhang ? p with { Y = near } : p,
+        };
+    }
 }
 
 sealed partial class BarHost

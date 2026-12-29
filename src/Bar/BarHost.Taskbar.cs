@@ -19,6 +19,15 @@ sealed partial class BarHost
         RequestRebuild(); // бар переезжает на её место или обратно
     }
 
+    /// <summary>Бар переставили к другому краю экрана: собрать его заново там.</summary>
+    public static void EdgeChanged()
+    {
+        Settings.Current.Save();
+        SpaceChanged();
+        RequestRebuild();
+        Wallpaper.WallLink.Sync(); // слова песни обходят бар
+    }
+
     /// <summary>Держать место под баром или лежать поверх окон.</summary>
     public static void SpaceChanged()
     {
@@ -38,7 +47,7 @@ sealed partial class BarHost
             if (unguarded != 0) Win32.KillTimer(Hwnd, GuardTimer);
             unguarded = 0;
             Taskbar.Hide(bars.Select(b => b.Screen.Handle));
-            if (Settings.Current.OverWindows) TaskbarSpace.Give(); else TaskbarSpace.TakeBack();
+            if (Settings.Current.OverWindows || Edge.Upright) TaskbarSpace.Give(); else TaskbarSpace.TakeBack();
             return;
         }
         if (Taskbar.Hidden) Taskbar.Restore();
@@ -56,12 +65,12 @@ sealed partial class BarHost
         RequestRebuild();
     }
 
-    // Место под высокий бар: сам бар и поровну сверху и снизу. До 48 хватает того, что держит спрятанная панель.
+    // Место под бар: сам бар и поровну с двух сторон. Внизу до 48 хватает того, что держит спрятанная панель, сбоку её место отдаём окнам.
     void SyncReserve()
     {
         Win32.KillTimer(Hwnd, ReserveTimer);
         var s = Settings.Current;
-        if (Taskbar.Replaced && !s.OverWindows) Reserve.Sync(bars.Select(b => (b.Screen.Handle, b.Screen.Bounds, (int)MathF.Round((s.BarHeight + 2 * s.BarGap) * b.Screen.Scale))));
+        if (Taskbar.Replaced && !s.OverWindows) Reserve.Sync(bars.Select(b => (b.Screen.Handle, b.Screen.Bounds, (int)MathF.Round((s.BarHeight + 2 * s.BarGap) * b.Screen.Scale))), Edge.Now);
         else Reserve.Clear();
     }
 

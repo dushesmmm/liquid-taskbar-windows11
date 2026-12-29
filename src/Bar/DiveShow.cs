@@ -43,13 +43,13 @@ sealed class DiveShow : GlassWindow
         (Target, this.bar, this.group, this.item, Down, this.screen, this.sunk) = (window, bar, group, item, down, screen, sunk);
         var island = bar.PlaceOf(group);
         this.seen = seen;
-        path = new(from, island, bar.CenterOf(group, item), island.Top + island.Height / 2f);
+        path = new(from, island, bar.CenterOf(group, item), Edge.Now);
         full = new(from.Width, from.Height);
         var c = Gfx.Compositor;
 
-        // Слой лежит под баром. Когда окно тонет, слой кончается на верхней кромке стекла.
+        // Слой лежит под баром. Когда окно тонет, слой кончается на кромке стекла.
         Group.Size = new(screen.Width, screen.Height);
-        cut = screen.Bottom - island.Top;
+        cut = Edge.Now switch { BarEdge.Left => island.Right - screen.Left, BarEdge.Right => screen.Right - island.Left, _ => screen.Bottom - island.Top };
         Group.Clip = edge = c.CreateInsetClip();
         picture = DwmThumbnail.TryCreate(Hwnd, window, from, Gfx.Device) ?? throw new InvalidOperationException("нет картинки окна");
         picture.FitSource();
@@ -143,7 +143,7 @@ sealed class DiveShow : GlassWindow
         else Hide();
 
         if (sinceHit >= 0) sinceHit += dt;
-        group.Island.Dip(sinceHit < 0 || sinceHit > Settle ? 0 : (Down ? 3 : -2) * MathF.Sin(MathF.Tau * 2.3f * sinceHit) * MathF.Exp(-6 * sinceHit));
+        group.Island.Dip(sinceHit < 0 || sinceHit > Settle ? Vector2.Zero : Edge.Out * (Down ? 3 : -2) * MathF.Sin(MathF.Tau * 2.3f * sinceHit) * MathF.Exp(-6 * sinceHit));
         Over = p >= 1 && (Down || gone) && (sinceHit < 0 || sinceHit > Settle);
     }
 
@@ -224,11 +224,14 @@ sealed class DiveShow : GlassWindow
         var (x, y, scale, opacity) = path[u];
         var size = full * scale;
         var corner = new Vector2(x, y) - size / 2;
-        if (shade != null) shade.Opacity = Shade * MathF.Max(0, 1 - u / DivePath.Edge);
+        if (shade != null) shade.Opacity = Shade * MathF.Max(0, 1 - u / DivePath.Brink);
         flying.Scale = new(scale, scale, 1);
         flying.Offset = new(corner - new Vector2(screen.Left, screen.Top), 0);
 
-        edge.BottomInset = u > DivePath.Edge ? cut : 0;
+        var hidden = u > DivePath.Brink ? cut : 0;
+        if (Edge.Now == BarEdge.Left) edge.LeftInset = hidden;
+        else if (Edge.Now == BarEdge.Right) edge.RightInset = hidden;
+        else edge.BottomInset = hidden;
         whole.Scale = new(scale, scale, 1);
         whole.Offset = new(corner, 0);
         whole.Opacity = opacity;
@@ -236,7 +239,7 @@ sealed class DiveShow : GlassWindow
 
     public override void Dispose()
     {
-        group.Island.Dip(0);
+        group.Island.Dip(Vector2.Zero);
         Thaw();
         Leave();
         Group.Children.RemoveAll();

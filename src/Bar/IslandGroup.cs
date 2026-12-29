@@ -3,7 +3,7 @@ using WindowsBar.Graphics;
 
 namespace WindowsBar.Bar;
 
-/// <summary>Островок и кнопки в нём. Ширину и переезд на новое место ведут пружины.</summary>
+/// <summary>Островок и кнопки в нём. X и Width - вдоль бара, у бокового края это сверху вниз. Длину и переезд на новое место ведут пружины.</summary>
 sealed class IslandGroup(string name, Island island, List<BarItem> items, float scale)
 {
     readonly Spring width = new(0);
@@ -47,10 +47,11 @@ sealed class IslandGroup(string name, Island island, List<BarItem> items, float 
     public void Place(float x)
     {
         X = x = Snap(x);
-        island.SetRect(new(x, Metrics.ShadowRoom), new(Width, Metrics.Height));
+        island.SetRect(Edge.Turn(x, Metrics.ShadowRoom), Edge.Turn(Width, Metrics.Height));
     }
 
     /// <summary>Цель до самого края островка: проще попасть.</summary>
+    /// <param name="p">Вдоль бара и поперёк.</param>
     public BarItem? Hit(Vector2 p)
     {
         if (p.Y < Metrics.ShadowRoom || p.Y >= Metrics.ShadowRoom + Metrics.Height || p.X < X || p.X >= X + Width || items.Count == 0) return null;

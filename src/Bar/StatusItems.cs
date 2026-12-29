@@ -12,7 +12,7 @@ sealed class ClockItem : BarItem
     static CultureInfo Ru => Lang.Culture;
     // Двенадцать часов с AM и PM - если так настроено в Windows. По-русски так не пишут.
     static bool Half => !Lang.IsRussian && CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('t');
-    readonly TextVisual time, date;
+    readonly TextVisual time, extra, date; // extra - секунды и AM, когда бар сбоку и в строку они не влезают
 
     protected override float Grow => 1.04f;
 
@@ -21,7 +21,9 @@ sealed class ClockItem : BarItem
         time = new(13, FontWeight.SemiBold, theme.Text, scale);
         date = new(11, FontWeight.Normal, theme.TextDim, scale);
         Face.Children.InsertAtTop(time.Root);
+        extra = new(11, FontWeight.Normal, theme.TextDim, scale);
         Face.Children.InsertAtTop(date.Root);
+        Face.Children.InsertAtTop(extra.Root);
         Update();
     }
 
@@ -29,6 +31,7 @@ sealed class ClockItem : BarItem
     {
         var now = DateTime.Now;
         var o = Settings.Current;
+        if (Edge.Upright) { Stack(now, o); return; }
         time.Set(now.ToString((Half ? "h:mm" : "HH:mm") + (o.ClockSeconds ? ":ss" : "") + (Half ? " tt" : ""), Ru));
         // С днём недели хватает числа: «Пт 25». Без него нужен месяц.
         var format = (o.ClockWeekday, o.ClockDate) switch { (true, true) => "ddd d", (true, false) => "dddd", (false, true) => "d MMM", _ => "" };
@@ -40,6 +43,21 @@ sealed class ClockItem : BarItem
         var top = (Metrics.Height - time.Size.Y - (format.Length > 0 ? date.Size.Y : 0)) / 2;
         time.Place((Width - time.Size.X) / 2, top);
         date.Place((Width - date.Size.X) / 2, top + time.Size.Y);
+    }
+
+    // Бар сбоку: строки столбиком, каждая не шире бара.
+    void Stack(DateTime now, Settings o)
+    {
+        time.Set(now.ToString(Half ? "h:mm" : "HH:mm", Ru));
+        var small = string.Join(' ', new[] { o.ClockSeconds ? now.ToString("ss") : "", Half ? now.ToString("tt", Ru) : "" }.Where(s => s.Length > 0));
+        var day = (o.ClockWeekday, o.ClockDate) switch { (true, true) => "ddd d", (true, false) => "ddd", (false, true) => "d MMM", _ => "" };
+        var lines = new List<TextVisual> { time };
+        if (extra.Root.IsVisible = small.Length > 0) { extra.Set(small); lines.Add(extra); }
+        if (date.Root.IsVisible = day.Length > 0) { date.Set(now.ToString(day, Ru).TrimEnd('.')); lines.Add(date); }
+        Width = MathF.Max(Metrics.Slot, MathF.Ceiling(lines.Sum(l => l.Size.Y)) + 10);
+        FitFace();
+        var y = (Box.Y - lines.Sum(l => l.Size.Y)) / 2;
+        foreach (var l in lines) { l.Place((Box.X - l.Size.X) / 2, y); y += l.Size.Y; }
     }
 
     public override void Click(MouseButton button, BarWindow bar)
@@ -56,7 +74,7 @@ abstract class GlyphItem : BarItem
 
     protected GlyphItem(Theme theme, float scale, float width = 32)
     {
-        Width = width;
+        Width = Edge.Upright && width > 32 ? 48 : width; // сбоку число стоит под значком
         FitFace();
         glyph = new(16, FontWeight.Normal, theme.Text, scale, icon: true);
         text = new(13, FontWeight.SemiBold, theme.Text, scale);
@@ -70,15 +88,19 @@ abstract class GlyphItem : BarItem
     protected void Set(string icon, string? label = null)
     {
         glyph.Set(icon);
-        glyph.Place(Metrics.TextPad, (Metrics.Height - glyph.Size.Y) / 2);
+        var stacked = Edge.Upright && Width > 32;
+        Put(glyph);
         var under = Sys.Network.Ghost(icon);
         ghost.Root.IsVisible = under != null;
         if (under != null) ghost.Set(under);
-        ghost.Place(Metrics.TextPad, (Metrics.Height - ghost.Size.Y) / 2);
+        Put(ghost);
         text.Root.IsVisible = label != null;
         if (label == null) return;
         text.Set(label);
-        text.Place(30, (Metrics.Height - text.Size.Y) / 2);
+        if (stacked) text.Place((Box.X - text.Size.X) / 2, 25);
+        else text.Place(30, (Metrics.Height - text.Size.Y) / 2);
+
+        void Put(TextVisual t) => t.Place(Edge.Upright ? (Box.X - t.Size.X) / 2 : Metrics.TextPad, stacked ? 7 : (Box.Y - t.Size.Y) / 2);
     }
 
     bool? flipped;
@@ -87,7 +109,7 @@ abstract class GlyphItem : BarItem
     protected void Flip(string icon, string number, bool on)
     {
         Set(icon, number);
-        text.Place((Width - text.Size.X) / 2, (Metrics.Height - text.Size.Y) / 2);
+        text.Place((Box.X - text.Size.X) / 2, (Box.Y - text.Size.Y) / 2);
         foreach (var t in new[] { ghost, glyph, text }) t.Root.CenterPoint = new(t.Size / 2, 0);
         if (flipped == on) return;
         if (flipped == null) { text.Root.Opacity = 0; text.Root.Scale = new(0.6f, 0.6f, 1); } // только появился

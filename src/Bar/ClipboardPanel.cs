@@ -19,8 +19,7 @@ sealed class ClipboardPanel : ListPanel
         var screens = Screen.All();
         var front = Screen.FrontMonitor;
         var s = screens.Find(x => x.Handle == front) ?? screens[0];
-        var o = Settings.Current;
-        var at = new Anchor(s, (s.Bounds.Left + s.Bounds.Right) / 2f, s.Floor - (o.BarHeight + o.BarGap + Metrics.Gap) * s.Scale, null);
+        var at = new Anchor(s, (s.Bounds.Left + s.Bounds.Right) / 2f, s.Lower - Metrics.Gap * s.Scale, null);
         new ClipboardPanel(at).Open();
         open!.Refresh(); // только теперь окно впереди
     }

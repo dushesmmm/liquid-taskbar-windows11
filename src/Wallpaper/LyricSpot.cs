@@ -41,8 +41,14 @@ static partial class LyricSpot
 
     static float Factor => Settings.Current.WallLyricSize switch { LyricSize.Small => 0.78f, LyricSize.Large => 1.25f, _ => 1 };
 
+    static float Bar => MathF.Max(48, Settings.Current.BarHeight + 2 * Settings.Current.BarBottom);
+    static bool Beside => Settings.Current.BarEdge != WindowsBar.Bar.BarEdge.Bottom;
+
     // Ниже стоит бар.
-    static float Floor(Vector2 screen, float unit) => screen.Y - (MathF.Max(48, Settings.Current.BarHeight + 2 * Settings.Current.BarBottom) + 24) * unit;
+    static float Floor(Vector2 screen, float unit) => screen.Y - ((Beside ? 48 : Bar) + 24) * unit;
+
+    /// <summary>Поле слева и справа. Бар сбоку - отступаем и от него.</summary>
+    static float Margin(float unit) => (64 + (Beside ? Bar - 16 : 0)) * unit;
 
     static LyricPlace Usual(Vector2 screen, float unit, WallScene scene, bool aside, Vector2? plate, float now, Vector4 view, LyricLayout layout, LyricWhere where)
     {
@@ -53,7 +59,7 @@ static partial class LyricSpot
 
     static LyricPlace OnScene(Vector2 screen, float unit, float floor, Vector2? plate, float now, LyricLayout layout)
     {
-        float w = screen.X, h = screen.Y, side = 64 * unit;
+        float w = screen.X, h = screen.Y, side = Margin(unit);
         // Свободная полоса сбоку от плашки. На узком мониторе её нет.
         var beside = plate is { } p ? (w - p.X * unit) / 2 - 2 * side : 0;
         if (layout == LyricLayout.Column && plate == null)

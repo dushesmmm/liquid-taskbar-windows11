@@ -2,8 +2,9 @@
 # -Scenes - вместо этого слова на каждом обычном фоне, по кадру: shots\room-scene-*.png
 # -Words - вид текста: четыре разметки на обычном фоне с плашкой, без плашки и в обеих комнатах, стекло и ровные буквы, три подсветки, размеры и яркость соседних строк, 45 секунд; с -Long - длинные строки крупно: shots\words-*.png
 # -Words -Places - те же слова во всех местах экрана и с другим выравниванием: shots\words-place-*.png
+# -Edge 1 или 2 - будто бар стоит слева или справа: слова должны его обойти.
 # Музыка и слова выдуманные, окно обоев лежит за краем экрана. Это вторая копия со своими именами, обои пользователя работают дальше. Картинки: shots\room-*.png
-param([int]$W = 1920, [int]$H = 1080, [switch]$Scenes, [switch]$Words, [switch]$Places, [switch]$Long)
+param([int]$W = 1920, [int]$H = 1080, [switch]$Scenes, [switch]$Words, [switch]$Places, [switch]$Long, [int]$Edge = 0)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $shots = "$root\shots"; $data = "$shots\data-rooms"
 $exe = "$root\src\bin\Release\net8.0-windows10.0.22621.0\WindowsBar.exe"
@@ -22,7 +23,7 @@ public class Stage : NativeWindow {
 }
 '@
 function Wait-Ui($ms) { $t = [Diagnostics.Stopwatch]::StartNew(); while ($t.ElapsedMilliseconds -lt $ms) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 10 } }
-function Set-Look($scene, $lyrics = $true, $more = @{}) { [IO.File]::WriteAllText("$data\settings.json", (@{ Wallpaper = $true; Language = 'ru'; WallScene = $scene; WallLyrics = $lyrics } + $more | ConvertTo-Json))
+function Set-Look($scene, $lyrics = $true, $more = @{}) { [IO.File]::WriteAllText("$data\settings.json", (@{ Wallpaper = $true; Language = 'ru'; WallScene = $scene; WallLyrics = $lyrics; BarEdge = $Edge } + $more | ConvertTo-Json))
   $e = $null; if ([Threading.EventWaitHandle]::TryOpenExisting("Local\WindowsBar.Wallpaper$twin.Look", [ref]$e)) { [void]$e.Set(); $e.Dispose() } }
 function Set-Song($s) { [IO.File]::WriteAllText("$data\demo.txt", $s) }
 function Start-Wall($hour) { $env:WINDOWSBAR_HOUR = "$hour"; Start-Process $exe '--wallpaper --demo' -PassThru }

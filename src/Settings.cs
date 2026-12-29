@@ -23,7 +23,9 @@ sealed class Settings
     [System.Text.Json.Serialization.JsonIgnore]
     public int BarGap => Native.Taskbar.Replaced ? Math.Max(BarBottom, (NativeHeight - BarHeight) / 2) : BarBottom;
     const int NativeHeight = 48;
-    /// <summary>Где стоит бар: меняют, потащив его за «Пуск».</summary>
+    /// <summary>Край экрана, у которого стоит бар. Меняют, потащив его за «Пуск» к другому краю.</summary>
+    public Bar.BarEdge BarEdge { get; set; }
+    /// <summary>Где бар стоит вдоль своего края: тоже тащат за «Пуск».</summary>
     public Bar.BarPlace BarPlace { get; set; }
     /// <summary>100 - чистое стекло, 0 - почти сплошное.</summary>
     public int GlassClear { get; set; } = 100;
@@ -127,6 +129,7 @@ sealed class Settings
             if (File.Exists(FilePath)) Current = JsonSerializer.Deserialize(File.ReadAllText(FilePath), Json.Default.Settings) ?? new();
             Current.BarHeight = Math.Clamp(Current.BarHeight, MinHeight, MaxHeight); // файл могли поправить руками
             Current.BarBottom = Math.Clamp(Current.BarBottom, 0, MaxBottom);
+            if (!Enum.IsDefined(Current.BarEdge)) Current.BarEdge = Bar.BarEdge.Bottom;
             Current.GlassClear = Math.Clamp(Current.GlassClear, 0, 100);
             Current.GrowTo = Math.Clamp(Current.GrowTo, MinGrow, MaxGrow);
             // «Слева внизу» было разметкой, стало местом.

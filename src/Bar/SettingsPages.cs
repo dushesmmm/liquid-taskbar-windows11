@@ -15,6 +15,7 @@ static class SettingsPages
     public static readonly (string Name, string Glyph, Action<SettingsPanel> Fill)[] All =
     [
         ("Вид", "\uE790", Look),
+        ("Размер и место", "\uE90D", Place),
         ("Обои", "\uE91B", Walls),
         ("Текст песни", "\uE8BD", Words),
         ("Блоки", "\uF0E2", Blocks),
@@ -32,17 +33,24 @@ static class SettingsPages
         p.Toggle(T("Прозрачные значки"), "", () => S.GlassIcons, () => Rebuild(() => S.GlassIcons = !S.GlassIcons));
         p.Toggle(T("Увеличивать значки"), T("Программы растут под мышью"), () => S.GrowIcons, () => Rebuild(() => S.GrowIcons = !S.GrowIcons));
         if (S.GrowIcons) p.Slide(T("Размер под мышью"), "%", Settings.MinGrow, Settings.MaxGrow, S.GrowTo, 5, v => { S.GrowTo = v; BarHost.ShowWave(); });
-        var height = p.Slide(T("Высота бара"), " px", Settings.MinHeight, Settings.MaxHeight, S.BarHeight, 1, v => { S.BarHeight = v; BarHost.Resized(); });
-        var bottom = p.Slide(Native.Taskbar.Replaced ? T("Отступ сверху и снизу") : T("Отступ от низа экрана"), " px", 0, Settings.MaxBottom, S.BarBottom, 1, v => { S.BarBottom = v; BarHost.Resized(); });
+        p.Slide(T("Прозрачность стекла"), "%", 0, 100, S.GlassClear, 5, v => { S.GlassClear = v; p.Retint(); BarHost.Retint(); });
+    }
+
+    static void Place(SettingsPanel p)
+    {
+        var up = Edge.Upright;
+        BarEdge[] edges = [BarEdge.Left, BarEdge.Bottom, BarEdge.Right];
+        p.Choice(T("Край экрана"), [T("Левый"), T("Нижний"), T("Правый")], Array.IndexOf(edges, S.BarEdge), i => { S.BarEdge = edges[i]; BarHost.EdgeChanged(); });
         BarPlace[] places = [BarPlace.Left, BarPlace.Center, BarPlace.Right];
-        p.Choice(T("Место бара"), [T("Слева"), T("По центру"), T("Справа")], Array.IndexOf(places, S.BarPlace), i => { S.BarPlace = places[i]; S.Save(); BarHost.PlaceChanged(); p.Refresh(); });
-        var clear = p.Slide(T("Прозрачность стекла"), "%", 0, 100, S.GlassClear, 5, v => { S.GlassClear = v; p.Retint(); BarHost.Retint(); });
+        p.Choice(T("Место бара"), up ? [T("Сверху"), T("По центру"), T("Снизу")] : [T("Слева"), T("По центру"), T("Справа")], Array.IndexOf(places, S.BarPlace), i => { S.BarPlace = places[i]; S.Save(); BarHost.PlaceChanged(); p.Refresh(); });
+        var height = p.Slide(up ? T("Ширина бара") : T("Высота бара"), " px", Settings.MinHeight, Settings.MaxHeight, S.BarHeight, 1, v => { S.BarHeight = v; BarHost.Resized(); });
+        var gap = (Native.Taskbar.Replaced, up) switch { (true, true) => T("Отступ с боков"), (true, false) => T("Отступ сверху и снизу"), (false, true) => T("Отступ от края экрана"), _ => T("Отступ от низа экрана") };
+        var bottom = p.Slide(gap, " px", 0, Settings.MaxBottom, S.BarBottom, 1, v => { S.BarBottom = v; BarHost.Resized(); });
         p.Link(T("Вернуть обычный размер"), "", "\uE7A7", () =>
         {
             var usual = new Settings();
             height.Set(usual.BarHeight);
             bottom.Set(usual.BarBottom);
-            clear.Set(usual.GlassClear);
             S.Save();
         });
     }

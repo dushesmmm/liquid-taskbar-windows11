@@ -45,8 +45,8 @@ sealed class StartPopup : GlassPopup
         var grid = Head + Math.Max(1, (pins.Count + Columns - 1) / Columns) * StartTile.Height + 6;
         var s = at.Screen;
         var center = new Vector2(s.Bounds.Left + s.Bounds.Right, s.Bounds.Top + s.Bounds.Bottom) / 2;
-        // Бар у края - «Пуск» над своей кнопкой, иначе посреди экрана.
-        var place = bar.StartAnchor ?? at with { X = center.X, Bottom = center.Y + Full / 2 * s.Scale };
+        // Бар у края - «Пуск» у своей кнопки, иначе посреди экрана.
+        var place = bar.StartAnchor ?? at with { X = center.X, Bottom = center.Y + Full / 2 * s.Scale, Side = BarEdge.Bottom };
         new StartPopup(bar, pins, grid, place).Open();
     }
 
@@ -55,7 +55,7 @@ sealed class StartPopup : GlassPopup
     StartPopup(BarWindow bar, List<Pin> pins, float gridHeight, Anchor at) : base(new(Wide + 2 * Inset, Full), at, "Бар: пуск")
     {
         (this.bar, engine, this.gridHeight) = (bar, bar.Services.Search, gridHeight);
-        engine.Refresh(); Grounded = bar.StartAnchor != null;
+        engine.Refresh(); if (bar.StartAnchor is { Side: BarEdge.Bottom }) Lean = 1; // растёт вверх от бара
         var c = Gfx.Compositor;
         var content = Panel.Content.Children;
 

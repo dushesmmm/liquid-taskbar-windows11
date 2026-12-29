@@ -9,7 +9,7 @@ static partial class LyricSpot
     static int Down(LyricWhere w) => w switch { LyricWhere.TopLeft or LyricWhere.Top or LyricWhere.TopRight => -1, LyricWhere.Left or LyricWhere.Right => 0, _ => 1 };
 
     /// <summary>Словам отдан соседний монитор, техники и плашки там нет.</summary>
-    static bool OwnScreen => Settings.Current.WallScreens == WallScreens.Joined && Bar.Screen.All().Count > 1;
+    static bool OwnScreen => Settings.Current.WallScreens == WallScreens.Joined && WindowsBar.Bar.Screen.All().Count > 1;
 
     /// <summary>Какие места есть у выбранного фона. У «Винила» свободно одно, у «Шести дисков» только полоса под корпусом.</summary>
     public static LyricWhere[] Choices => !Room.Is(Settings.Current.WallScene) || OwnScreen ? Enum.GetValues<LyricWhere>()
@@ -40,7 +40,7 @@ static partial class LyricSpot
     static LyricPlace Placed(Vector2 screen, float unit, float floor, bool aside, Vector2? plate, LyricLayout layout, LyricWhere where)
     {
         var (across, down) = (Across(where), Down(where));
-        float w = screen.X, h = screen.Y, side = aside ? w * 0.06f : 64 * unit, top = aside ? h * 0.08f : side;
+        float w = screen.X, h = screen.Y, side = aside ? w * 0.06f : Margin(unit), top = aside ? h * 0.08f : 64 * unit;
         var width = across == 0 ? w * 0.8f : w * 0.6f;
         var wall = MathF.Min(h * 0.098f, w * 0.06f);
         var size = aside ? wall * layout switch { LyricLayout.One => 1.2f, LyricLayout.Column => 0.68f, _ => 0.85f }

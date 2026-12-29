@@ -1,3 +1,4 @@
+using System.Numerics;
 using WindowsBar.Native;
 
 namespace WindowsBar.Bar;
@@ -11,17 +12,22 @@ sealed class DivePath
     /// <summary>Окно коснулось стекла, окно показалось из него.</summary>
     public const float Hit = 0.44f, Out = 0.66f;
     /// <summary>Здесь окно целиком висит над кромкой: до этой точки оно летит под баром, после - тонет в островке.</summary>
-    public const float Edge = 0.4f;
-    static readonly float[] At = [0, Edge, 0.7f, 0.87f, 1];
+    public const float Brink = 0.4f;
+    static readonly float[] At = [0, Brink, 0.7f, 0.87f, 1];
 
+    readonly BarEdge side;
     readonly float[] x, y, scale, opacity = [1, 1, 1, 0.85f, 0];
 
     /// <summary>Масштаб, с которым окно входит в стекло.</summary>
     public float Entry => scale[1];
 
     /// <param name="island">Островок со значком: шире него окно в стекло не войдёт.</param>
-    public DivePath(Rect window, Rect island, float iconX, float iconY)
+    /// <param name="side">Путь считаем так, будто бар снизу: для бокового края поворачиваем вход и выход.</param>
+    public DivePath(Rect window, Rect island, Vector2 icon, BarEdge side)
     {
+        this.side = side;
+        (window, island) = (Turn(window), Turn(island));
+        var (iconX, iconY) = side switch { BarEdge.Left => (icon.Y, -icon.X), BarEdge.Right => (icon.Y, icon.X), _ => (icon.X, icon.Y) };
         float w = window.Width, h = window.Height, cx = window.Left + w / 2, cy = window.Top + h / 2, bar = island.Height;
         var entry = MathF.Min(0.5f, MathF.Min(0.8f * island.Width / w, 6 * bar / h));
         scale = [1, entry, 0.56f * entry, 0.3f * entry, 0.12f * entry];
@@ -32,7 +38,16 @@ sealed class DivePath
         y = [cy, island.Top - h * scale[1] / 2 - 4, island.Top + h * scale[2] / 2 + 3, MathF.Min(island.Top + h * scale[3] / 2 + 3, iconY + bar / 2), iconY];
     }
 
-    public (float X, float Y, float Scale, float Opacity) this[float u] => (Along(x, u), Along(y, u), MathF.Max(0.01f, Along(scale, u)), Math.Clamp(Along(opacity, u), 0, 1));
+    Rect Turn(Rect r) => side switch
+    {
+        BarEdge.Left => new() { Left = r.Top, Top = -r.Right, Right = r.Bottom, Bottom = -r.Left },
+        BarEdge.Right => new() { Left = r.Top, Top = r.Left, Right = r.Bottom, Bottom = r.Right },
+        _ => r,
+    };
+
+    (float, float) Back(float along, float toBar) => side switch { BarEdge.Left => (-toBar, along), BarEdge.Right => (toBar, along), _ => (along, toBar) };
+
+    public (float X, float Y, float Scale, float Opacity) this[float u] => Back(Along(x, u), Along(y, u)) is var (px, py) ? (px, py, MathF.Max(0.01f, Along(scale, u)), Math.Clamp(Along(opacity, u), 0, 1)) : default;
 
     // Плавная кривая через все точки.
     static float Along(float[] v, float u)

@@ -6,12 +6,13 @@ using WindowsBar.Native;
 
 namespace WindowsBar.Bar;
 
-/// <summary>Где открыть: над какой кнопкой и на каком экране. Точка - середина низа, пиксели экрана.</summary>
+/// <summary>Где открыть: у какой кнопки и на каком экране, пиксели экрана. Точка - середина той стороны панели, что смотрит на бар: обычно низа.</summary>
+/// <param name="Side">У какого края бар, от которого открываем.</param>
 /// <param name="Instead">Панель, вместо которой встаёт новая. Закроется, когда новая уже на месте.</param>
-sealed record Anchor(Screen Screen, float X, float Bottom, BarItem? Owner, float Zoom = 1, GlassPopup? Parent = null, GlassPopup? Instead = null);
+sealed record Anchor(Screen Screen, float X, float Bottom, BarItem? Owner, float Zoom = 1, GlassPopup? Parent = null, GlassPopup? Instead = null, BarEdge Side = BarEdge.Bottom);
 
 /// <summary>Размытая стеклянная панель над баром. Открыта не больше одной, закрывается по клику мимо и Esc.</summary>
-abstract class GlassPopup : GlassWindow
+abstract partial class GlassPopup : GlassWindow
 {
     static GlassPopup? current; // самая верхняя
     readonly GlassPopup? parent; // панель, поверх которой открыто меню
@@ -62,22 +63,12 @@ abstract class GlassPopup : GlassWindow
         if (instead == null) CloseAbove(at.Parent);
         (Size, owner, anchor, parent) = (size, at.Owner, at, at.Parent);
         shownHeight = size.Y;
+        if (at.Side != BarEdge.Bottom) Lean = LeanOf(size, at);
         previous = instead?.previous ?? Win32.GetForegroundWindow();
         Panel = new Island(size.Y, Look.Panel, Look, Scale, null);
         Panel.SetRect(new(Metrics.ShadowRoom), size);
         Group.Children.InsertAtTop(Panel.Shadow);
         Group.Children.InsertAtTop(Panel.Root);
-    }
-
-    protected static Rect BoundsFor(Vector2 size, Anchor at)
-    {
-        const float room = Metrics.ShadowRoom;
-        var s = at.Screen.Scale;
-        int w = (int)MathF.Round((size.X + 2 * room) * s), h = (int)MathF.Round((size.Y + 2 * room) * s);
-        var edge = (int)((room - Metrics.Gap) * s); // тени можно за край экрана, стеклу нельзя
-        var left = Math.Clamp((int)(at.X - w / 2f), at.Screen.Bounds.Left - edge, at.Screen.Bounds.Right - w + edge);
-        var end = (int)(at.Bottom + room * s);
-        return new() { Left = left, Top = end - h, Right = left + w, Bottom = end };
     }
 
     /// <param name="calm">Сразу на месте: встаём вместо такой же панели.</param>
@@ -87,7 +78,7 @@ abstract class GlassPopup : GlassWindow
         if (parent != null) parent.child = this;
         Hovering = !focus;
         Group.Opacity = calm ? 1 : 0;
-        Group.Offset = Rest + new Vector3(0, calm ? 0 : 8, 0);
+        Group.Offset = Rest + (calm ? Vector3.Zero : Aside);
         Show();
         if (calm) { Gfx.Commit(); Win32.DwmFlush(); } // старая уходит, только когда новая уже видна
         if (focus) TakeFocus(); else Win32.SetTimer(Hwnd, WatchTimer, WatchMs, 0);
@@ -130,20 +121,6 @@ abstract class GlassPopup : GlassWindow
         Win32.SetForegroundWindow(Hwnd);
     }
 
-    // Мышь на панели, на своей кнопке или между ними - остаёмся.
-    void Watch()
-    {
-        if (Sys.Demo.On) return; // курсор на видео нарисованный
-        Win32.GetCursorPos(out var p);
-        Win32.GetWindowRect(Hwnd, out var r);
-        var room = (Metrics.ShadowRoom - Metrics.Gap) * Scale;
-        var onPanel = p.X > r.Left + room && p.X < r.Right - room && p.Y > r.Top + room && p.Y <= anchor.Bottom + Metrics.Gap * Scale;
-        var half = (owner?.Width ?? 0) / 2 * Scale * anchor.Zoom;
-        var onOwner = MathF.Abs(p.X - anchor.X) <= half && p.Y > anchor.Bottom && p.Y <= anchor.Bottom + (Metrics.Gap + Metrics.Height) * Scale * anchor.Zoom;
-        away = onPanel || onOwner ? 0 : away + WatchMs;
-        if (away >= AwayMs) Close(false);
-    }
-
     /// <param name="giveBack">Вернуть фокус окну, у которого панель его взяла.</param>
     protected void Close(bool giveBack)
     {
@@ -158,13 +135,13 @@ abstract class GlassPopup : GlassWindow
     /// <summary>Окна уже нет, картинка дорисована: отпустить то, что было на ней видно.</summary>
     protected virtual void Gone() { }
 
-    /// <summary>Уходим так же плавно, как пришли: тускнеем и съезжаем вниз.</summary>
+    /// <summary>Уходим так же плавно, как пришли: тускнеем и съезжаем к бару.</summary>
     public override void Dispose()
     {
         if (atOnce || !Motion.Enabled) { End(); return; }
         Leaving.Add(this);
         Motion.Fade(Group, 0, LeaveMs - 20);
-        Motion.Glide(Group, Rest + new Vector3(0, 8, 0));
+        Motion.Glide(Group, Rest + Aside);
         LeaveAfter(LeaveMs, End);
     }
 
@@ -198,15 +175,12 @@ abstract class GlassPopup : GlassWindow
         return new(anchor.Screen, r.Left + (p.X + Metrics.ShadowRoom) * Scale, r.Top + (p.Y + drop + Metrics.ShadowRoom) * Scale, null, Parent: keep ? this : null);
     }
 
-    /// <summary>Панель растёт вверх от бара, а не в обе стороны от середины.</summary>
-    protected bool Grounded { get; init; }
-
-    /// <summary>Сменить видимую высоту. На месте остаётся середина или низ (Grounded), окно не двигается.</summary>
+    /// <summary>Сменить видимую высоту. Что останется на месте - решает Lean, окно не двигается.</summary>
     protected void Resize(float height)
     {
         if (height == shownHeight) return;
         shownHeight = height;
-        drop = MathF.Round((Size.Y - height) / (Grounded ? 1 : 2));
+        drop = MathF.Round((Size.Y - height) * Lean);
         if (current == this) Motion.Offset(Group, Rest);
         Panel.SetRect(new(Metrics.ShadowRoom), new(Size.X, height));
     }
@@ -251,12 +225,12 @@ abstract class GlassPopup : GlassWindow
             case ReadyMessage:
                 while (!closed && ready.TryDequeue(out var act)) act();
                 return 0;
-            case 0x84 when BarHost.IsOverItem((short)l, (short)(l >> 16)) && PointOnScreen(l).Y >= shownHeight:
+            case 0x84 when BarHost.IsOverItem((short)l, (short)(l >> 16)) && Outside(PointOnScreen(l)):
                 return -1; // WM_NCHITTEST: тень лежит на кнопках бара, мышь должна проходить к ним
             case 0x113 when w == WatchTimer: Watch(); return 0;
             case 0x200: Hover(at); return 0;
             case 0x202 or 0x205:
-                if (at.X < 0 || at.Y < 0 || at.X >= Size.X || at.Y >= shownHeight) Close(true); // попали в тень
+                if (Outside(at)) Close(true); // попали в тень
                 else if (msg == 0x205) RightClick(at);
                 else Click(at);
                 return 0;

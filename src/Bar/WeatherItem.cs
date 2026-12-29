@@ -24,7 +24,6 @@ sealed class WeatherItem : BarItem
     {
         (this.weather, this.theme, this.scale) = (weather, theme, scale);
         icon.Size = new(Icon);
-        icon.Offset = new(Metrics.TextPad, (Metrics.Height - Icon) / 2, 0);
         degrees = new(13, FontWeight.SemiBold, theme.Text, scale);
         Face.Children.InsertAtTop(icon);
         Face.Children.InsertAtTop(degrees.Root);
@@ -38,7 +37,16 @@ sealed class WeatherItem : BarItem
         if (look != shown) icon.Brush = WeatherIcon.Create(look.Item1, look.Item2, Icon, scale, theme.Text);
         shown = look;
         degrees.Set(f == null ? "-" : Weather.Degrees(f.Now));
+        if (Edge.Upright)
+        {
+            Width = 48; // значок, под ним число
+            FitFace();
+            icon.Offset = new((Box.X - Icon) / 2, 5, 0);
+            degrees.Place((Box.X - degrees.Size.X) / 2 + 1, 25);
+            return;
+        }
         const float x = Metrics.TextPad + Icon + 4;
+        icon.Offset = new(Metrics.TextPad, (Metrics.Height - Icon) / 2, 0);
         Width = MathF.Ceiling(x + degrees.Size.X) + Metrics.TextPad;
         FitFace();
         degrees.Place(x, (Metrics.Height - degrees.Size.Y) / 2);

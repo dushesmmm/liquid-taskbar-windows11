@@ -34,7 +34,7 @@ sealed class TrackItem : BarItem
         icon = Icons.Get(services.Apps.Spotify?.Pin ?? new("Spotify", "spotify:", null, SpotifyExe), theme, scale);
         note = new(18, FontWeight.Normal, theme.Text, scale, icon: true);
         note.Set("\uE8D6");
-        note.Place(5 + (Cover - note.Size.X) / 2, (Metrics.Height - note.Size.Y) / 2);
+        note.Place(Edge.Upright ? (Metrics.Height - note.Size.X) / 2 : 5 + (Cover - note.Size.X) / 2, ((Edge.Upright ? Metrics.Slot : Metrics.Height) - note.Size.Y) / 2);
         this.scale = scale;
         foreach (var v in new Visual[] { cover, note.Root, title.Root, artist.Root }) Face.Children.InsertAtTop(v);
         Update();
@@ -45,7 +45,7 @@ sealed class TrackItem : BarItem
     public void Update()
     {
         var t = services.Player.Track;
-        title.Root.IsVisible = artist.Root.IsVisible = t != null;
+        title.Root.IsVisible = artist.Root.IsVisible = t != null && !Edge.Upright; // сбоку на название нет места, оно в панели по наведению
         if (t?.Cover is { } pixels)
         {
             const int size = Player.CoverSize;
@@ -59,8 +59,8 @@ sealed class TrackItem : BarItem
         shown = t?.Cover;
         Width = Metrics.Slot;
         // Без трека значок один на кнопке и стоит по центру.
-        cover.Offset = new(t == null ? (Width - Cover) / 2 : 5, (Metrics.Height - Cover) / 2, 0);
-        if (t != null)
+        cover.Offset = new(t == null || Edge.Upright ? (Box.X - Cover) / 2 : 5, (Box.Y - Cover) / 2, 0);
+        if (t != null && !Edge.Upright)
         {
             title.Set(t.Title, t.Playing);
             artist.Set(t.Artist, TextWidth);
@@ -114,7 +114,7 @@ sealed class VisualizerItem : BarItem
             var v = columns[i] = Gfx.Compositor.CreateSpriteVisual();
             v.Size = new(Thick, Tall);
             v.CenterPoint = new(Thick / 2, Tall / 2, 0);
-            v.Offset = new(8 + i * (Thick + Space), (Metrics.Height - Tall) / 2, 0);
+            v.Offset = Edge.Upright ? new(8 + i * (Thick + Space), 8, 0) : new(8 + i * (Thick + Space), (Metrics.Height - Tall) / 2, 0);
             v.Brush = Gfx.Compositor.CreateColorBrush(theme.Text);
             v.Clip = Gfx.Compositor.CreateGeometricClip(Island.Rounded(v.Size, Thick / 2));
             v.Scale = new(1, Low, 1);
@@ -125,7 +125,7 @@ sealed class VisualizerItem : BarItem
 
     public void Update()
     {
-        Width = player.Track == null ? 0 : 2 * 8 + Count * Thick + (Count - 1) * Space;
+        Width = player.Track == null ? 0 : Edge.Upright ? Tall + 2 * 8 : 2 * 8 + Count * Thick + (Count - 1) * Space;
         Root.IsVisible = Width > 0;
         FitFace();
         if (player.Track is not { Playing: true }) foreach (var v in columns) Motion.Grow(v, Low, 250);

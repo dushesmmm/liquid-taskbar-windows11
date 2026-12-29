@@ -92,11 +92,11 @@ sealed class Island
         }
     }
 
-    /// <summary>Просесть вниз на столько точек.</summary>
-    public void Dip(float by)
+    /// <summary>Просесть на столько точек.</summary>
+    public void Dip(Vector2 by)
     {
-        Root.Offset = new(place + new Vector2(0, by), 0);
-        shadow.Offset = new(place - new Vector2(Metrics.ShadowRoom) + new Vector2(0, by), 0);
+        Root.Offset = new(place + by, 0);
+        shadow.Offset = new(place - new Vector2(Metrics.ShadowRoom) + by, 0);
     }
 
     /// <summary>Закрашенная фигура со сглаженным краем. Обрезка `Clip` край не сглаживает, круги выходят рваными.</summary>

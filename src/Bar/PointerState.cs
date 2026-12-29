@@ -22,10 +22,10 @@ sealed class PointerState(BarWindow bar)
     public void Move(Vector2 px)
     {
         if (holdingBar || holdingBlock || Dragged != null) bar.Wave(null);
-        if (holdingBar) { bar.DragBar(grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
-        if (holdingBlock) { bar.DragBlock(grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
-        if (Dragged != null) { bar.DragApp(Dragged, grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
-        if (pressed is AppItem app && button == MouseButton.Left && MathF.Abs(bar.ToPoints(px.X - pressedAt.X)) > DragStart)
+        if (holdingBar) { bar.DragBar(grabX + bar.Along(px - pressedAt), px); return; }
+        if (holdingBlock) { bar.DragBlock(grabX + bar.Along(px - pressedAt)); return; }
+        if (Dragged != null) { bar.DragApp(Dragged, grabX + bar.Along(px - pressedAt)); return; }
+        if (pressed is AppItem app && button == MouseButton.Left && MathF.Abs(bar.Along(px - pressedAt)) > DragStart)
         {
             GlassPopup.CloseCurrent();
             Dragged = app;
@@ -34,7 +34,7 @@ sealed class PointerState(BarWindow bar)
             app.SetState(true, false);
             return;
         }
-        if (pressed is StartItem && button == MouseButton.Left && MathF.Abs(bar.ToPoints(px.X - pressedAt.X)) > DragStart)
+        if (pressed is StartItem && button == MouseButton.Left && MathF.Abs(bar.Along(px - pressedAt)) + MathF.Abs(bar.Across(px - pressedAt)) > DragStart)
         {
             GlassPopup.CloseCurrent();
             pressed.SetState(false, false);
@@ -42,7 +42,7 @@ sealed class PointerState(BarWindow bar)
             grabX = bar.HoldBar();
             return;
         }
-        if (pressed != null && button == MouseButton.Left && MathF.Abs(bar.ToPoints(px.X - pressedAt.X)) > DragStart
+        if (pressed != null && button == MouseButton.Left && MathF.Abs(bar.Along(px - pressedAt)) > DragStart
             && bar.MovableBlock(pressed) is { } block)
         {
             GlassPopup.CloseCurrent();

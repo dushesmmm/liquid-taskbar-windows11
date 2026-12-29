@@ -1,9 +1,10 @@
+using System.Numerics;
 using WindowsBar.Graphics;
 using WindowsBar.Native;
 
 namespace WindowsBar.Bar;
 
-/// <summary>Center - середина программ стоит посередине экрана, Left и Right - бар прижат к краю.</summary>
+/// <summary>Место вдоль края. Center - середина программ стоит посередине экрана, Left и Right - бар прижат к началу или к концу. У бокового края это верх и низ.</summary>
 enum BarPlace { Center, Left, Right }
 
 // Где на экране стоит весь бар. Его тащат за «Пуск», на отпускании он садится в ближайшее из трёх мест.
@@ -17,8 +18,6 @@ sealed partial class BarWindow
     /// <summary>Бар едет: под стеклом нужна вся полоса экрана, а не только место вокруг островков.</summary>
     bool Traveling => held != null || shift.Moving;
 
-    float Wide => bounds.Width / Scale;
-
     /// <summary>Просвет у края экрана: такой же, как под баром, но не меньше шага сетки.</summary>
     static float Side => MathF.Max(Metrics.Pad, Settings.Current.BarGap / Zoom);
 
@@ -28,7 +27,7 @@ sealed partial class BarWindow
         get
         {
             var (left, width) = Span(g => g.Width);
-            return held ?? Math.Clamp(left + shift.Value, 0, MathF.Max(0, Wide - width));
+            return held ?? Math.Clamp(left + shift.Value, 0, MathF.Max(0, Long - width));
         }
     }
 
@@ -42,8 +41,8 @@ sealed partial class BarWindow
         var left = place switch
         {
             BarPlace.Left => Side,
-            BarPlace.Right => MathF.Max(Side, Wide - width - Side),
-            _ => Math.Clamp(Wide / 2 - before, Metrics.Gap, MathF.Max(Metrics.Gap, Wide - width - Metrics.Gap)),
+            BarPlace.Right => MathF.Max(Side, Long - width - Side),
+            _ => Math.Clamp(Long / 2 - before, Metrics.Gap, MathF.Max(Metrics.Gap, Long - width - Metrics.Gap)),
         };
         return MathF.Round(left * Scale) / Scale; // на целый пиксель, иначе текст замылится
     }
@@ -76,16 +75,18 @@ sealed partial class BarWindow
         return held.Value;
     }
 
-    public void DragBar(float left)
+    /// <param name="px">Где мышь: у чужого края бар переедет туда.</param>
+    public void DragBar(float left, Vector2 px)
     {
         if (held == null) return;
-        held = Math.Clamp(left, Side, MathF.Max(Side, Wide - Span(g => g.Width).Width - Side));
+        AimEdge(px);
+        held = Math.Clamp(left, Side, MathF.Max(Side, Long - Span(g => g.Width).Width - Side));
         PlaceGroups();
     }
 
     public void DropBar()
     {
-        if (held is not { } from) return;
+        if (held is not { } from || MoveToEdge()) return;
         var width = Span(g => g.TargetWidth).Width;
         // Широкому бару ехать почти некуда, и места совпадают: тогда остаёмся при своём.
         var nearest = Enum.GetValues<BarPlace>()

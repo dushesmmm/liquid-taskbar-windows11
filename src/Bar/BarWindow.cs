@@ -42,6 +42,7 @@ sealed partial class BarWindow : GlassWindow
     {
         (Screen, this.services, bounds) = (screen, services, BoundsOn(screen));
         Pointer = new(this);
+        KeepOnScreen();
 
         // Обычный порядок. Свой пользователь собирает мышью, «Пуск» всегда первый.
         Add("start", new StartItem(theme));
@@ -94,18 +95,8 @@ sealed partial class BarWindow : GlassWindow
         return g;
     }
 
-    static Vector3 Lowered => new(0, Metrics.ShadowRoom, 0);
-
     public static float Zoom => Settings.Current.BarHeight / Metrics.Height;
     static float ScaleOn(Screen s) => s.Scale * Zoom;
-
-    // Окно во всю ширину: островки растут внутри, само окно не двигается.
-    static Rect BoundsOn(Screen s)
-    {
-        var h = (int)MathF.Round((Metrics.Height + 2 * Metrics.ShadowRoom) * ScaleOn(s));
-        var bottom = s.Floor + (int)MathF.Round(Metrics.ShadowRoom * ScaleOn(s) - Settings.Current.BarGap * s.Scale);
-        return new() { Left = s.Bounds.Left, Top = bottom - h, Right = s.Bounds.Right, Bottom = bottom };
-    }
 
     /// <summary>Привести кнопки программ к списку: порядок, метки, новые и закрытые.</summary>
     public void SyncApps(bool animate = true)
@@ -115,7 +106,7 @@ sealed partial class BarWindow : GlassWindow
         float before = Side(groups.Take(middle)), after = Side(groups.Skip(middle + 1));
         // Когда программы стоят по центру, место считаем по более широкой стороне.
         var others = Settings.Current.BarPlace == BarPlace.Center ? 2 * MathF.Max(before, after) : before + after;
-        var fits = Math.Max(1, (int)((bounds.Width / Scale - others - 6 * Metrics.Pad) / Metrics.AppSlot));
+        var fits = Math.Max(1, (int)((Long - others - 6 * Metrics.Pad) / Metrics.AppSlot));
         var shown = services.Apps.Shown.Take(fits).ToList();
 
         foreach (var gone in appItems.Keys.Except(shown).ToList())
@@ -148,17 +139,17 @@ sealed partial class BarWindow : GlassWindow
         SyncBackdrop();
     }
 
-    public BarItem? Hit(Vector2 px) => groups.Select(g => g.Hit(Lowest(px / Scale))).FirstOrDefault(i => i != null);
+    public BarItem? Hit(Vector2 px) => groups.Select(g => g.Hit(Edge.Turn(Lowest(px / Scale)))).FirstOrDefault(i => i != null);
 
     public bool IsOverItem(int x, int y) => !hidden && Hit(new(x - bounds.Left, y - bounds.Top)) != null;
-
-    public float ToPoints(float px) => px / Scale;
 
     public Anchor AnchorOf(BarItem? item)
     {
         var center = item != null && groups.Find(g => g.Items.Contains(item)) is { } g
-            ? (RestOf(g) + item.X + item.Width / 2) * Scale : bounds.Width / 2f;
-        return new(Screen, bounds.Left + center, bounds.Top + (Metrics.ShadowRoom - Metrics.Gap - (item is AppItem ? Overhang : 0)) * Scale, item, Zoom);
+            ? RestOf(g) + item.X + item.Width / 2 : Long / 2;
+        // От середины бара внутрь экрана: половина толщины и зазор.
+        var at = Edge.Turn(center, Metrics.ShadowRoom + Metrics.Height / 2) - Edge.Out * (Metrics.Height / 2 + Metrics.Gap + (item is AppItem ? Overhang : 0));
+        return new(Screen, bounds.Left + at.X * Scale, bounds.Top + at.Y * Scale, item, Zoom, Side: Edge.Now);
     }
 
     public void OpenMenu(List<MenuItem> items, BarItem? from) => GlassMenu.Open(items, AnchorOf(from));
@@ -277,6 +268,7 @@ sealed partial class BarWindow : GlassWindow
     public override void Dispose()
     {
         input.Dispose();
+        ghost?.Dispose();
         base.Dispose();
     }
 }

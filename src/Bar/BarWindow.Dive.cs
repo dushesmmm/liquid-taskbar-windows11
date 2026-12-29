@@ -1,3 +1,4 @@
+using System.Numerics;
 using Windows.UI.Composition;
 using WindowsBar.Graphics;
 using WindowsBar.Native;
@@ -32,9 +33,11 @@ sealed partial class BarWindow
 
     public Rect PlaceOf(IslandGroup g)
     {
-        int left = bounds.Left + (int)(RestOf(g) * Scale), top = bounds.Top + (int)(Metrics.ShadowRoom * Scale);
-        return new() { Left = left, Top = top, Right = left + (int)(g.TargetWidth * Scale), Bottom = top + (int)(Metrics.Height * Scale) };
+        Vector2 at = Edge.Turn(RestOf(g), Metrics.ShadowRoom) * Scale, size = Edge.Turn(g.TargetWidth, Metrics.Height) * Scale;
+        int left = bounds.Left + (int)at.X, top = bounds.Top + (int)at.Y;
+        return new() { Left = left, Top = top, Right = left + (int)size.X, Bottom = top + (int)size.Y };
     }
 
-    public float CenterOf(IslandGroup g, BarItem item) => bounds.Left + (RestOf(g) + item.X + item.Width / 2) * Scale;
+    public Vector2 CenterOf(IslandGroup g, BarItem item) =>
+        new Vector2(bounds.Left, bounds.Top) + Edge.Turn(RestOf(g) + item.X + item.Width / 2, Metrics.ShadowRoom + Metrics.Height / 2) * Scale;
 }
