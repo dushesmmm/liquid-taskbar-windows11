@@ -198,12 +198,15 @@ abstract class GlassPopup : GlassWindow
         return new(anchor.Screen, r.Left + (p.X + Metrics.ShadowRoom) * Scale, r.Top + (p.Y + drop + Metrics.ShadowRoom) * Scale, null, Parent: keep ? this : null);
     }
 
-    /// <summary>Сменить видимую высоту. Середина панели остаётся на месте, окно не двигается.</summary>
+    /// <summary>Панель растёт вверх от бара, а не в обе стороны от середины.</summary>
+    protected bool Grounded { get; init; }
+
+    /// <summary>Сменить видимую высоту. На месте остаётся середина или низ (Grounded), окно не двигается.</summary>
     protected void Resize(float height)
     {
         if (height == shownHeight) return;
         shownHeight = height;
-        drop = MathF.Round((Size.Y - height) / 2);
+        drop = MathF.Round((Size.Y - height) / (Grounded ? 1 : 2));
         if (current == this) Motion.Offset(Group, Rest);
         Panel.SetRect(new(Metrics.ShadowRoom), new(Size.X, height));
     }

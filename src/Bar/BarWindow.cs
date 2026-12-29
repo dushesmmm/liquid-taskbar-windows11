@@ -35,7 +35,6 @@ sealed partial class BarWindow : GlassWindow
 
     public Screen Screen { get; }
     public PointerState Pointer { get; }
-    public bool Moving => groups.Exists(g => g.Moving);
 
     /// <param name="live">Высоту меняют прямо сейчас: появляемся без анимации.</param>
     public BarWindow(Screen screen, Services services, bool live)
@@ -111,10 +110,11 @@ sealed partial class BarWindow : GlassWindow
     /// <summary>Привести кнопки программ к списку: порядок, метки, новые и закрытые.</summary>
     public void SyncApps(bool animate = true)
     {
-        // Программы стоят по центру, поэтому место считаем по более широкой стороне.
         var middle = groups.IndexOf(appGroup);
         float Side(IEnumerable<IslandGroup> side) => side.Sum(g => g.Items.Sum(i => i.Width) + 2 * Metrics.Pad + Metrics.Gap);
-        var others = 2 * MathF.Max(Side(groups.Take(middle)), Side(groups.Skip(middle + 1)));
+        float before = Side(groups.Take(middle)), after = Side(groups.Skip(middle + 1));
+        // Когда программы стоят по центру, место считаем по более широкой стороне.
+        var others = Settings.Current.BarPlace == BarPlace.Center ? 2 * MathF.Max(before, after) : before + after;
         var fits = Math.Max(1, (int)((bounds.Width / Scale - others - 6 * Metrics.Pad) / Metrics.AppSlot));
         var shown = services.Apps.Shown.Take(fits).ToList();
 
@@ -154,14 +154,6 @@ sealed partial class BarWindow : GlassWindow
         SyncBackdrop();
     }
 
-    /// <summary>Один кадр роста островков.</summary>
-    public void Step(float dt)
-    {
-        if (!Moving) return;
-        groups.ForEach(g => g.Step(dt));
-        PlaceGroups();
-    }
-
     public BarItem? Hit(Vector2 px) => groups.Select(g => g.Hit(px / Scale)).FirstOrDefault(i => i != null);
 
     public bool IsOverItem(int x, int y) => !hidden && Hit(new(x - bounds.Left, y - bounds.Top)) != null;
@@ -171,7 +163,7 @@ sealed partial class BarWindow : GlassWindow
     public Anchor AnchorOf(BarItem? item)
     {
         var center = item != null && groups.Find(g => g.Items.Contains(item)) is { } g
-            ? (g.X + item.X + item.Width / 2) * Scale : bounds.Width / 2f;
+            ? (RestOf(g) + item.X + item.Width / 2) * Scale : bounds.Width / 2f;
         return new(Screen, bounds.Left + center, bounds.Top + (Metrics.ShadowRoom - Metrics.Gap) * Scale, item, Zoom);
     }
 

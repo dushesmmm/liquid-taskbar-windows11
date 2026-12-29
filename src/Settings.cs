@@ -23,6 +23,8 @@ sealed class Settings
     [System.Text.Json.Serialization.JsonIgnore]
     public int BarGap => Native.Taskbar.Replaced ? Math.Max(BarBottom, (NativeHeight - BarHeight) / 2) : BarBottom;
     const int NativeHeight = 48;
+    /// <summary>Где стоит бар: меняют, потащив его за «Пуск».</summary>
+    public Bar.BarPlace BarPlace { get; set; }
     /// <summary>100 - чистое стекло, 0 - почти сплошное.</summary>
     public int GlassClear { get; set; } = 100;
     public bool ShowLoad { get; set; }
