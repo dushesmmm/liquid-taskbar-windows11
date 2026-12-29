@@ -12,7 +12,10 @@ var room = args[0];
 int wide = args.Length > 1 ? int.Parse(args[1]) : 3840, rays = args.Length > 2 ? int.Parse(args[2]) : 1000;
 var folder = Path.GetFullPath(args.Length > 3 ? args[3] : "src/Wallpaper/Rooms");
 var layers = args.Length > 4 ? args[4] : "0123";
-var tall = wide * 27 / 64;
+// Слой с точкой (например .0) - далёкая стена: 3,6 на 2,2 вместо 2,37 на 1, для узких и очень широких мониторов. Пекли так: 2304 300 src/Wallpaper/Rooms .012bc
+var far = layers.StartsWith('.');
+layers = layers.TrimStart('.');
+var tall = far ? wide * 22 / 36 : wide * 27 / 64;
 Directory.CreateDirectory(folder);
 
 D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.None, [FeatureLevel.Level_11_0], out ID3D11Device? made).CheckError();
@@ -77,7 +80,7 @@ foreach (var layer in layers.Select(c => c >= 'a' ? c - 'a' + 10 : c - '0'))
     var file = new byte[memory.Size];
     memory.Seek(0);
     await memory.ReadAsync(file.AsBuffer(), (uint)file.Length, InputStreamOptions.None);
-    var path = Path.Combine(folder, room + "-" + names[layer] + (lights[layer] == 3 ? ".png" : ".jpg"));
+    var path = Path.Combine(folder, room + "-" + (far ? "far" : "") + names[layer] + (lights[layer] == 3 ? ".png" : ".jpg"));
     File.WriteAllBytes(path, file);
     Console.WriteLine($"{room}-{names[layer]}: {file.Length / 1024} KB, {clock.Elapsed.TotalSeconds:0} s");
 }

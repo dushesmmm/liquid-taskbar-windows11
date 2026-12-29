@@ -12,7 +12,7 @@ sealed partial class BarWindow
     readonly Spring shift = new(0); // сколько бар ещё не доехал до места
     float? held; // левый край, пока бар держат мышью
 
-    public bool Moving => shift.Moving || groups.Exists(g => g.Moving);
+    public bool Moving => wave.Moving || shift.Moving || groups.Exists(g => g.Moving);
 
     /// <summary>Бар едет: под стеклом нужна вся полоса экрана, а не только место вокруг островков.</summary>
     bool Traveling => held != null || shift.Moving;
@@ -52,6 +52,12 @@ sealed partial class BarWindow
     public void Step(float dt)
     {
         if (!Moving) return;
+        if (wave.Moving)
+        {
+            wave.Step(dt);
+            Spread();
+            if (!shift.Moving && !groups.Exists(g => g.Moving)) return; // островки стоят, стекло не трогаем
+        }
         var traveled = Traveling;
         groups.ForEach(g => g.Step(dt));
         shift.Step(dt);

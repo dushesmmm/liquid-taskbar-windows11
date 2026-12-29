@@ -1,6 +1,7 @@
 ﻿# Живые обои на любой раскладке мониторов: главный слева, справа, посередине, три в ряд, разная высота, перестановка на ходу. Около 50 секунд.
 # Мониторы выдуманные: окна обоев ложатся в невидимое окно за краем экрана. Обои пользователя закрываются и потом запускаются снова. Картинка: shots\places.png
-param([string]$User = "$PSScriptRoot\..\app\WindowsBar.exe")
+# -Rooms - вместо этого «Винил» и «Шесть дисков» со стеной на соседнем, главный 16:9, 4:3 и боком. Около 40 секунд
+param([string]$User = "$PSScriptRoot\..\app\WindowsBar.exe", [switch]$Rooms)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $shots = "$root\shots"; $data = "$shots\data-places"
 $exe = "$root\src\bin\Release\net8.0-windows10.0.22621.0\WindowsBar.exe"
@@ -53,12 +54,16 @@ $hostWindow = New-Object Host 6400, 2000; $old = $env:WINDOWSBAR_DATA; $env:WIND
 $left = '0 0 1920 1080', '1920 0 1920 1080'; $three = '0 0 1920 1080', '1920 0 1920 1080', '3840 0 1920 1080'
 Set-Look 1; Set-Places $left; $wall = Start-Process $exe '--wallpaper --demo' -PassThru
 try {
+  if ($Rooms) {
+    foreach ($s in 11, 10) { Set-Look $s; foreach ($c in @(@('16:9', $left), @('4:3', @('0 0 1600 1200', '1600 0 1920 1200')), @('4:3 СПРАВА', @('-1920 0 1920 1200', '0 0 1600 1200')), @('БОКОМ', @('0 0 1080 1920', '1080 0 1920 1920')))) { Set-Places $c[1]; Wait-Ui 4500; Test "КОМНАТА $s, ГЛАВНЫЙ $($c[0])" $c[1] } }
+    } else {
   Wait-Ui 3500; Test 'ГЛАВНЫЙ СЛЕВА' $left
   # Дальше раскладку меняем на ходу, обои встают заново сами.
   foreach ($c in @(@('ГЛАВНЫЙ СПРАВА', @('-1920 0 1920 1080', '0 0 1920 1080')), @('ТРИ, ГЛАВНЫЙ ПОСЕРЕДИНЕ', @('-1920 0 1920 1080', '0 0 1920 1080', '1920 0 1920 1080')),
     @('ТРИ РАЗНЫХ, ОДИН БОКОМ', @('-1080 -300 1080 1920', '0 0 2560 1440', '2560 200 1920 1080')), @('ТРИ, ГЛАВНЫЙ СЛЕВА', $three))) { Set-Places $c[1]; Wait-Ui 4500; Test $c[0] $c[1] }
   $k = $hostWindow.Kids()[0]; $hostWindow.Push($k, 700); Wait-Ui 1500; Test 'ОКНО СДВИНУЛИ, ВЕРНУЛОСЬ' $three
   foreach ($s in 0, 2, 3, 4, 5, 6, 7, 8) { Set-Look $s; Wait-Ui 2300; Test "ТРИ, ФОН $s" $three }
+  }
   "ЖИВ: $(-not $wall.HasExited)"
 } finally {
   & $exe --wallpaper-quit | Out-Null; [void]$wall.WaitForExit(5000); $env:WINDOWSBAR_DATA = $old; $env:WINDOWSBAR_DEMO_WALL = $null

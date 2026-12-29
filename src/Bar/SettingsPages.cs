@@ -30,6 +30,8 @@ static class SettingsPages
         p.Choice(T("Тема"), [T("Как в системе"), T("Тёмная"), T("Светлая")], Array.IndexOf(modes, Theme.Mode), i => Rebuild(() => { S.Theme = modes[i]; Theme.Override = null; }));
         p.Toggle(T("Стекло"), T("Без него кнопки лежат прямо на обоях"), () => S.ShowGlass, () => Rebuild(() => S.ShowGlass = !S.ShowGlass));
         p.Toggle(T("Прозрачные значки"), "", () => S.GlassIcons, () => Rebuild(() => S.GlassIcons = !S.GlassIcons));
+        p.Toggle(T("Увеличивать значки"), T("Программы растут под мышью"), () => S.GrowIcons, () => Rebuild(() => S.GrowIcons = !S.GrowIcons));
+        if (S.GrowIcons) p.Slide(T("Размер под мышью"), "%", Settings.MinGrow, Settings.MaxGrow, S.GrowTo, 5, v => { S.GrowTo = v; BarHost.ShowWave(); });
         var height = p.Slide(T("Высота бара"), " px", Settings.MinHeight, Settings.MaxHeight, S.BarHeight, 1, v => { S.BarHeight = v; BarHost.Resized(); });
         var bottom = p.Slide(Native.Taskbar.Replaced ? T("Отступ сверху и снизу") : T("Отступ от низа экрана"), " px", 0, Settings.MaxBottom, S.BarBottom, 1, v => { S.BarBottom = v; BarHost.Resized(); });
         BarPlace[] places = [BarPlace.Left, BarPlace.Center, BarPlace.Right];
@@ -75,12 +77,24 @@ static class SettingsPages
         p.Toggle(T("Текст песни"), S.WallMotion == WallMotion.Still ? T("Не виден, пока у обоев стоит «Без движения»") : T("На живых обоях. Ищет на lrclib.net"), () => S.WallLyrics, () => ChangeWall(p, () => S.WallLyrics = !S.WallLyrics));
         if (!S.WallLyrics) return;
         if (!S.Wallpaper) p.Toggle(T("Живые обои"), T("Выключены, а текст виден только на них"), () => S.Wallpaper, () => ChangeWall(p, () => S.Wallpaper = true));
-        p.Pick(T("Разметка"), "", [T("Две строки"), T("Одна крупная"), T("Столбец"), T("Слева внизу")], (int)S.WallLyricLayout, i => ChangeWall(p, () => S.WallLyricLayout = (LyricLayout)i));
+        p.Pick(T("Разметка"), "", [T("Две строки"), T("Одна крупная"), T("Столбец")], (int)S.WallLyricLayout, i => ChangeWall(p, () => S.WallLyricLayout = (LyricLayout)i));
+        var spots = LyricSpot.Choices;
+        // Новое место ставит строки так, как в нём принято; переключатель ниже это меняет.
+        if (spots.Length > 1) p.Pick(T("Место на экране"), "", [.. spots.Select(Spot)], Math.Max(0, Array.IndexOf(spots, S.WallLyricWhere)), i => ChangeWall(p, () => (S.WallLyricWhere, S.WallLyricCenter) = (spots[i], null)));
+        p.Toggle(T("Выравнивать по центру"), "", () => LyricSpot.Centered, () => ChangeWall(p, () => S.WallLyricCenter = !LyricSpot.Centered));
         p.Choice(T("Размер"), [T("Мелкий"), T("Обычный"), T("Крупный")], (int)S.WallLyricSize, i => ChangeWall(p, () => S.WallLyricSize = (LyricSize)i));
         p.Pick(T("Подсветка"), T("Время слов бывает примерным"), [T("Караоке"), T("По словам"), T("Строка целиком")], (int)S.WallLyricFill, i => ChangeWall(p, () => S.WallLyricFill = (LyricFill)i));
         p.Toggle(T("Стекло текста"), T("Без него буквы ровные, без бликов"), () => S.WallLyricGlass, () => ChangeWall(p, () => S.WallLyricGlass = !S.WallLyricGlass));
         if (S.WallLyricLayout != LyricLayout.One) p.Choice(T("Соседние строки"), [T("Тусклые"), T("Обычные"), T("Яркие")], (int)S.WallLyricRest, i => ChangeWall(p, () => S.WallLyricRest = (LyricRest)i));
     }
+
+    static string Spot(LyricWhere w) => T(w switch
+    {
+        LyricWhere.TopLeft => "Слева вверху", LyricWhere.Top => "Вверху", LyricWhere.TopRight => "Справа вверху",
+        LyricWhere.Left => "Слева", LyricWhere.Right => "Справа",
+        LyricWhere.BottomLeft => "Слева внизу", LyricWhere.Bottom => "Внизу", LyricWhere.BottomRight => "Справа внизу",
+        _ => "Обычное",
+    });
 
     static void ChangeWall(SettingsPanel p, Action change)
     {

@@ -15,7 +15,7 @@ sealed partial class LyricSheet
         {
             case LyricLayout.One: One(gpu, middle, part); break;
             case LyricLayout.Column: Column(gpu, middle, part); break;
-            default: Pair(gpu, middle, part, look.Layout == LyricLayout.Corner); break;
+            default: Pair(gpu, middle, part); break;
         }
     }
 
@@ -31,16 +31,16 @@ sealed partial class LyricSheet
     float Next => look.Rest switch { LyricRest.Dim => 0.42f, LyricRest.Bright => 1, _ => 0.72f };
 
     // Едем от a к b: a тает и уходит вверх, b вырастает на её место, d проступает под ней.
-    void Pair(WallGpu gpu, int middle, float part, bool fromBottom)
+    void Pair(WallGpu gpu, int middle, float part)
     {
         // Места считаем от текущей строки: у длинных по две-три ряда, высота разная.
         LyricPicture? a = Take(gpu, middle), b = Take(gpu, middle + 1), d = Take(gpu, middle + 2);
         var gap = place.Size * 0.42f;
         var top = place.At.Y;
-        if (fromBottom)
+        if (place.Hang > 0)
         {
             float Both(LyricPicture? now, LyricPicture? next) => (now?.Height ?? 0) + (next == null ? 0 : gap + next.Height * Small);
-            top -= Both(a, b) + (Both(b, d) - Both(a, b)) * part;
+            top -= (Both(a, b) + (Both(b, d) - Both(a, b)) * part) * place.Hang;
         }
         Add(a, middle, top - part * ((a?.Height ?? 0) * 0.55f + gap), 1 - 0.06f * part, 1 - Smooth(part * 1.6f));
         Add(b, middle + 1, top + (1 - part) * ((a?.Height ?? 0) + gap), Small + (1 - Small) * part, Next + (1 - Next) * part);
@@ -51,8 +51,10 @@ sealed partial class LyricSheet
     void One(WallGpu gpu, int middle, float part)
     {
         var slide = place.Size * 0.5f;
-        Add(Take(gpu, middle), middle, place.At.Y - part * slide, 1, 1 - Smooth(part * 2));
-        if (Take(gpu, middle + 1) is { } next && part > 0) Add(next, middle + 1, place.At.Y + (1 - part) * slide, 1, Smooth(part * 2 - 1));
+        float Top(LyricPicture? p) => place.At.Y - (p?.Height ?? 0) * place.Hang;
+        var now = Take(gpu, middle);
+        Add(now, middle, Top(now) - part * slide, 1, 1 - Smooth(part * 2));
+        if (Take(gpu, middle + 1) is { } next && part > 0) Add(next, middle + 1, Top(next) + (1 - part) * slide, 1, Smooth(part * 2 - 1));
     }
 
     // Столбец едет целиком: середина текущей строки стоит на месте, у краёв строки тают.

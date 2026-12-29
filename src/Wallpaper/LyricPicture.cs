@@ -54,7 +54,7 @@ sealed class LyricPicture : IDisposable
     {
         using var format = Gfx.Write.CreateTextFormat("Segoe UI Variable Display", null, FontWeight.SemiBold, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, size, Lang.Culture.Name);
         format.WordWrapping = WordWrapping.Wrap;
-        format.TextAlignment = place.Left ? TextAlignment.Leading : TextAlignment.Center;
+        format.TextAlignment = place.Align switch { 0 => TextAlignment.Leading, 1 => TextAlignment.Trailing, _ => TextAlignment.Center };
         format.SetLineSpacing(LineSpacingMethod.Uniform, size * 1.16f, size * 0.92f);
         var layout = Gfx.Write.CreateTextLayout(text, format, place.Width, 4000);
         // Две неровные строки по центру выглядят хуже двух равных: сужаем, пока рядов столько же.

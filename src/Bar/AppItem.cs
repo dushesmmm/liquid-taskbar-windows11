@@ -8,7 +8,9 @@ namespace WindowsBar.Bar;
 /// <summary>Программа на баре: значок и метка снизу, у активной метка шире.</summary>
 sealed class AppItem : BarItem
 {
+    const float IconTop = (Metrics.Height - Metrics.AppIcon) / 2 - 1, IconBottom = IconTop + Metrics.AppIcon;
     readonly ShapeVisual mark;
+    readonly SpriteVisual icon;
 
     public AppEntry Entry { get; }
     public override float Width => Metrics.AppSlot;
@@ -17,9 +19,10 @@ sealed class AppItem : BarItem
     {
         Entry = entry;
         FitFace();
-        var icon = Gfx.Compositor.CreateSpriteVisual();
+        icon = Gfx.Compositor.CreateSpriteVisual();
         icon.Size = new(Metrics.AppIcon);
-        icon.Offset = new((Width - Metrics.AppIcon) / 2, (Metrics.Height - Metrics.AppIcon) / 2 - 1, 0);
+        icon.Offset = new((Width - Metrics.AppIcon) / 2, IconTop, 0);
+        icon.CenterPoint = new(Metrics.AppIcon / 2, Metrics.AppIcon, 0); // растёт вверх, низ на месте
         icon.Brush = Icons.Get(entry.Pin, theme, scale);
         Face.Children.InsertAtTop(icon);
 
@@ -29,6 +32,23 @@ sealed class AppItem : BarItem
         mark.Opacity = 0;
         Root.Children.InsertAtTop(mark);
         Update();
+    }
+
+    protected override float Grow => Settings.Current.GrowIcons ? 1 : base.Grow;
+
+    /// <summary>Насколько значок такого размера выше края бара.</summary>
+    public static float TopAt(float size) => Metrics.AppIcon * size - IconBottom;
+
+    /// <param name="by">Прибавка к размеру прямо под мышью.</param>
+    /// <param name="away">Сколько мест до мыши, со знаком.</param>
+    public void Magnify(float by, float away)
+    {
+        var far = MathF.Abs(away);
+        var near = far < 2 ? MathF.Pow(MathF.Cos(far * MathF.PI / 4), 3.4f) : 0; // сосед получает около трети
+        icon.Scale = new(1 + by * near, 1 + by * near, 1);
+        // Соседи чуть расходятся, иначе самые крупные задели бы друг друга. К третьему месту сдвиг гаснет.
+        var push = far < 1 ? far : MathF.Max(0, (3 - far) / 2);
+        icon.Offset = new((Width - Metrics.AppIcon) / 2 - MathF.Sign(away) * 5 * by * push, IconTop, 0);
     }
 
     public void Update()

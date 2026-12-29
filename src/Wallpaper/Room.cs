@@ -17,7 +17,7 @@ sealed partial class Room(WallGpu gpu, int coverPixels) : IDisposable
     const float RestArm = 2.42f, Outer = 1.82f, Inner = 0.80f; // где игла: в стороне, на первой дорожке, у этикетки
 
     readonly List<IDisposable> held = [];
-    bool walls;
+    bool walls, far;
     ID3D11Texture2D? art;
     WallScene? now;
     int filled, current = -1, before = -1, stack = -1, tall;
@@ -29,17 +29,20 @@ sealed partial class Room(WallGpu gpu, int coverPixels) : IDisposable
 
     /// <param name="height">Высота самого большого монитора: мельче - экономим память, крупнее незачем.</param>
     /// <param name="wide">Нужна и пустая стена для соседних мониторов.</param>
-    public void Use(WallScene scene, int height, bool wide)
+    /// <param name="beyond">Нужна стена дальше основной картины, см. RoomView.</param>
+    public void Use(WallScene scene, int height, bool wide, bool beyond)
     {
         if (!Is(scene)) { if (now != null) Drop(); return; }
-        if (now == scene && tall == height && walls == wide) return;
+        if (now == scene && tall == height && walls == wide && far == beyond) return;
         if (now != scene) Unload();
         Drop();
-        (now, tall, walls) = (scene, height, wide);
+        (now, tall, walls, far) = (scene, height, wide, beyond);
         var name = scene == WallScene.Vinyl ? "deck" : "beo";
         (string File, int Slot)[] parts = [("key.jpg", 1), ("glow.jpg", 2), ("day.jpg", 3), ("mask.png", 4),
             .. scene == WallScene.Vinyl ? new[] { ("arm.jpg", 8), ("armday.jpg", 9), ("armmask.png", 10), ("shade.jpg", 11), ("shadeday.jpg", 12), ("bare.jpg", 13), ("bareday.jpg", 14), ("bareglow.jpg", 17) } : [],
-            .. wide ? new[] { ("wall.jpg", 15), ("wallday.jpg", 16) } : []];
+            .. wide ? new[] { ("wall.jpg", 15), ("wallday.jpg", 16) } : [],
+            .. beyond ? new[] { ("farkey.jpg", 18), ("farglow.jpg", 19), ("farday.jpg", 20) } : [],
+            .. wide && beyond ? new[] { ("farwall.jpg", 21), ("farwallday.jpg", 22) } : []];
         var pictures = Task.WhenAll(parts.Select(p => Task.Run(() => Decode($"{name}-{p.File}", Math.Min(height, 1620))))).GetAwaiter().GetResult();
         for (var i = 0; i < pictures.Length; i++)
         {
@@ -90,9 +93,11 @@ sealed partial class Room(WallGpu gpu, int coverPixels) : IDisposable
         gpu.Context.GenerateMips(artView!);
     }
 
-    public void Step(float dt, bool playing, float at, float length)
+    /// <param name="still">Движение выключено: кадр рисуют редко, поэтому всё сразу стоит на своих местах.</param>
+    public void Step(float dt, bool playing, float at, float length, bool still)
     {
         if (now == null) { Moving = false; return; }
+        if (still) { Jump(at, length); return; }
         Fade(dt);
         // Переключили свет в настройках: рассвет за пару секунд, а не щелчком.
         day = day < 0 ? Light : day + Math.Clamp(Light - day, -dt / 1.5f, dt / 1.5f);
@@ -105,13 +110,28 @@ sealed partial class Room(WallGpu gpu, int coverPixels) : IDisposable
         if (angle > MathF.Tau * 64) angle -= MathF.Tau * 64;
     }
 
+    void Jump(float at, float length)
+    {
+        Fade(60);
+        if (waiting is { } w) { waiting = null; Play(w); }
+        (day, mix, speed, sledSpeed, angle, level) = (Light, 1, 0, 0, 0, 0.5f);
+        sled = Math.Max(0, current);
+        if (late != null) Settle();
+        lit = current < 0 ? 0 : 1;
+        arm = current < 0 ? RestArm : Groove(at, length);
+        lift = current < 0 ? 1 : 0;
+        Moving = false;
+    }
+
+    static float Groove(float at, float length) => length > 0 ? Outer + (Inner - Outer) * Math.Clamp(at / length, 0, 1) : (Outer + Inner) / 2;
+
     void Vinyl(float dt, bool playing, float at, float length)
     {
         var swap = mix < 0.88f; // меняют пластинку: диск стоит, тонарм в стороне
         if (swap) playing = false;
         speed += ((playing ? 3.49f : 0) - speed) * (1 - MathF.Exp(-dt * (playing ? 2.4f : swap ? 6 : 1.3f))); // 33 и треть оборота
         angle += speed * dt;
-        var groove = length > 0 ? Outer + (Inner - Outer) * Math.Clamp(at / length, 0, 1) : (Outer + Inner) / 2;
+        var groove = Groove(at, length);
         // Далеко ехать - игла сначала поднимается, потом тонарм едет, потом опускается.
         var far = MathF.Abs(groove - arm) > 0.02f;
         if (swap) groove = RestArm;
@@ -187,7 +207,7 @@ sealed partial class Room(WallGpu gpu, int coverPixels) : IDisposable
 
     void Drop()
     {
-        for (uint i = 1; i <= 17; i++) gpu.Context.PSSetShaderResource(i, null!);
+        for (uint i = 1; i <= 22; i++) gpu.Context.PSSetShaderResource(i, null!);
         held.ForEach(h => h.Dispose());
         held.Clear();
         (art, artView, now) = (null, null, null);

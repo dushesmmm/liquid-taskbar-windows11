@@ -34,6 +34,8 @@ sealed class WallScreen : Window
     public Scenery Scenery => scenery;
     /// <summary>Тут продолжение комнаты: стена и слова.</summary>
     public bool Aside => scenery.Side.X != 0;
+    /// <summary>Комнате на этом мониторе нужна и далёкая стена.</summary>
+    public bool Far => RoomView.Beyond(scenery.View, scenery.Side);
     public bool HasGlass => canvas.HasGlass;
 
     /// <param name="heard">Сообщения этого окна. true - разобрано.</param>
@@ -68,10 +70,12 @@ sealed class WallScreen : Window
         (this.scene, this.all) = (scene, all);
         Plate.Root.IsVisible = plate;
         canvas.Use(plate ? glass : WallGlass.None);
-        scenery.Use(scene, detail, all is { } a ? Part(Area, a, WallCost.Reach(scene)) : new(0, 0, 1, Area.Width / (2f * Area.Height)));
+        var half = Area.Width / (2f * Area.Height);
+        scenery.Use(scene, detail, all is { } a ? Part(Area, a, WallCost.Reach(scene)) : RoomView.Of(scene, half));
         // Отсчёт на соседнем мониторе - от стыка: там стена главного отражается.
-        if (side.X != 0) scenery.Use(scene, detail, new(side.X * Area.Width / (2f * Area.Height), 0, 1, side.Y));
-        scenery.Side = side;
+        var main = RoomView.Of(scene, side.Y);
+        if (side.X != 0) scenery.Use(scene, detail, new(side.X * half * main.Z, 0, main.Z, main.W));
+        scenery.Side = side.X == 0 ? default : new(side.X, main.W, main.X);
         Stale = true;
     }
 
@@ -110,7 +114,7 @@ sealed class WallScreen : Window
     /// <summary>Где на этом мониторе место для строк.</summary>
     /// <param name="plate">Размер плашки в точках.</param>
     /// <param name="now">Её высота сейчас: плашка меняет размер плавно, строки едут вместе с ней.</param>
-    public LyricPlace Room(Vector2 plate, float now, LyricLayout layout) => LyricSpot.Of(new(Area.Width, Area.Height), unit, scene, Aside, HasPlate ? plate : null, now, scenery.View, layout);
+    public LyricPlace Room(Vector2 plate, float now, LyricLayout layout, LyricWhere where) => LyricSpot.Of(new(Area.Width, Area.Height), unit, scene, Aside, HasPlate ? plate : null, now, scenery.View, layout, where);
 
     public bool Present() => canvas.Present();
 

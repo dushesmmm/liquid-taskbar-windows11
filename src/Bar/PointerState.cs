@@ -21,6 +21,7 @@ sealed class PointerState(BarWindow bar)
 
     public void Move(Vector2 px)
     {
+        if (holdingBar || holdingBlock || Dragged != null) bar.Wave(null);
         if (holdingBar) { bar.DragBar(grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
         if (holdingBlock) { bar.DragBlock(grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
         if (Dragged != null) { bar.DragApp(Dragged, grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
@@ -52,6 +53,7 @@ sealed class PointerState(BarWindow bar)
             return;
         }
         SetOver(bar.Hit(px));
+        bar.Wave(px);
     }
 
     public void Press(Vector2 px, MouseButton b)
@@ -88,10 +90,12 @@ sealed class PointerState(BarWindow bar)
         if (holdingBlock) { holdingBlock = false; bar.DropBlock(); }
         if (holdingBar) { holdingBar = false; bar.DropBar(); }
         SetOver(null);
+        bar.Wave(null);
     }
 
     public void Leave()
     {
+        bar.Wave(null);
         if (pressed == null) SetOver(null);
     }
 

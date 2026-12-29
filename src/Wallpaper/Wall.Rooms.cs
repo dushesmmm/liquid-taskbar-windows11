@@ -66,8 +66,8 @@ sealed partial class Wall
         {
             var words = Wide && !s.Aside ? caption : lyrics;
             // Под названием всегда стоит исполнитель: одной строкой или столбцом они не читаются.
-            var layout = words.Titled && set.WallLyricLayout != LyricLayout.Corner ? LyricLayout.Pair : set.WallLyricLayout;
-            s.Lyrics.Set(words, s.Room(Sample.Size, size.Y, layout), new(layout, set.WallLyricFill, set.WallLyricGlass, set.WallLyricRest), ink, s.HasPlate || Room.Is(drawn) || set.WallPlateOn == WallPlateOn.None);
+            var layout = words.Titled ? LyricLayout.Pair : set.WallLyricLayout;
+            s.Lyrics.Set(words, s.Room(Sample.Size, size.Y, layout, words == caption ? LyricWhere.Auto : set.WallLyricWhere), new(layout, set.WallLyricFill, set.WallLyricGlass, set.WallLyricRest), ink, s.HasPlate || Room.Is(drawn) || set.WallPlateOn == WallPlateOn.None);
         }
     }
 

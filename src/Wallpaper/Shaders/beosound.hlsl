@@ -2,6 +2,7 @@
 #include "common.hlsl"
 #include "beo.hlsli"
 #define LAMP float3(.33, .36, .42) // ночью верхний свет почти погашен и холодный: видно подсветку и дисплей
+#define THINGS float3(.745, .745, 9.)
 #include "rooms.hlsli"
 
 float2 on(float2 q, float z) { float2 p = q * LENS * (EYE.z - z); p.y -= MID; return p; }            // точка картины на плоскости z, от середины стекла
@@ -20,7 +21,7 @@ float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
     float2 q = spot(at.xy);
-    if (uSide.x != 0.) { float2 far = float2(opposite(q).x / uSide.y, q.y * 2.); return float4(grain(film(beside(q) * (1. - .13 * dot(far, far)) * 1.35)), 1.); }
+    if (uSide.x != 0.) { float2 far = rimBeside(q); return float4(grain(film(beside(q) * (1. - .13 * dot(far, far)) * 1.35)), 1.); }
     float3 light = room(q), colour = light; float day = uDeck.w, lit = uDeck.y;
     float pix = LENS * (EYE.z - CD_Z) / FINE;
     float3 key = lerp(float3(1., .90, .78), float3(.85, .93, 1.), day);
@@ -108,6 +109,6 @@ float4 main(float4 at : SV_Position) : SV_Target
     float2 z = on(q, GLASS_Z); float pane = step(slab(z, GLASS_H, .004), 0.) * step(z.y, BAR.y - BAR_H.y), slope = z.x + z.y * .75;
     colour += pane * key * (.020 * smoothstep(-3.6, -3.2, slope) * smoothstep(-.9, -1.3, slope) + .012 * smoothstep(-.6, -.45, slope) * smoothstep(.1, -.1, slope));
 
-    float2 edge2 = float2(q.x / max(uView.w, .6), q.y * 2.); colour *= 1. - .26 * dot(edge2, edge2) * .5;
+    float2 edge2 = rimAt(q); colour *= 1. - .26 * dot(edge2, edge2) * .5;
     return float4(grain(film(colour * 1.35)), 1.);
 }

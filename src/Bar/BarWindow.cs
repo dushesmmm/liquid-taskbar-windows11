@@ -121,6 +121,7 @@ sealed partial class BarWindow : GlassWindow
         foreach (var gone in appItems.Keys.Except(shown).ToList())
         {
             Pointer.Forget(appItems[gone]);
+            if (raised == appItems[gone]) raised = null;
             appGroup.Island.Content.Children.Remove(appItems[gone].Root);
             appItems.Remove(gone);
         }
@@ -143,18 +144,11 @@ sealed partial class BarWindow : GlassWindow
     {
         foreach (var g in groups) g.Layout(Pointer.Dragged);
         PlaceGroups();
-        var (left, width) = Span(g => g.TargetWidth);
-        var x = left;
-        input.SetShape(groups.Select(g =>
-        {
-            var r = (x * Scale, Metrics.ShadowRoom * Scale, g.TargetWidth * Scale, Metrics.Height * Scale);
-            x += g.TargetWidth + Metrics.Gap;
-            return r;
-        }).ToList(), Metrics.BarRadius * Scale);
+        SetInputShape();
         SyncBackdrop();
     }
 
-    public BarItem? Hit(Vector2 px) => groups.Select(g => g.Hit(px / Scale)).FirstOrDefault(i => i != null);
+    public BarItem? Hit(Vector2 px) => groups.Select(g => g.Hit(Lowest(px / Scale))).FirstOrDefault(i => i != null);
 
     public bool IsOverItem(int x, int y) => !hidden && Hit(new(x - bounds.Left, y - bounds.Top)) != null;
 
@@ -164,7 +158,7 @@ sealed partial class BarWindow : GlassWindow
     {
         var center = item != null && groups.Find(g => g.Items.Contains(item)) is { } g
             ? (RestOf(g) + item.X + item.Width / 2) * Scale : bounds.Width / 2f;
-        return new(Screen, bounds.Left + center, bounds.Top + (Metrics.ShadowRoom - Metrics.Gap) * Scale, item, Zoom);
+        return new(Screen, bounds.Left + center, bounds.Top + (Metrics.ShadowRoom - Metrics.Gap - (item is AppItem ? Overhang : 0)) * Scale, item, Zoom);
     }
 
     public void OpenMenu(List<MenuItem> items, BarItem? from) => GlassMenu.Open(items, AnchorOf(from));
@@ -258,6 +252,7 @@ sealed partial class BarWindow : GlassWindow
         Win32.KillTimer(Hwnd, w);
         if (w == HideTimer && hidden) Hide();
         if (w == HoverTimer) Preview();
+        if (w == WaveTimer && raised == null) { wave.Target = 0; if (!Motion.Enabled) wave.Jump(); Spread(); }
         return 0;
     }
 

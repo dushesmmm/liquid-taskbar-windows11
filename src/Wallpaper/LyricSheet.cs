@@ -26,7 +26,7 @@ sealed partial class LyricSheet(float unit) : IDisposable
 
     public void Set(LyricClock clock, LyricPlace place, LyricLook look, Vector3 ink, bool shown)
     {
-        if (drawn != clock || version != clock.Version || place.Size != this.place.Size || place.Width != this.place.Width || place.Left != this.place.Left || place.Tall != this.place.Tall || (look.Fill == LyricFill.Word) != (this.look.Fill == LyricFill.Word)) Forget();
+        if (drawn != clock || version != clock.Version || place.Size != this.place.Size || place.Width != this.place.Width || place.Align != this.place.Align || place.Tall != this.place.Tall || (look.Fill == LyricFill.Word) != (this.look.Fill == LyricFill.Word)) Forget();
         drawn = clock;
         (this.clock, this.place, this.look, this.ink, this.shown, version) = (clock, place, look, ink, shown, clock.Version);
     }
@@ -63,7 +63,7 @@ sealed partial class LyricSheet(float unit) : IDisposable
         var p = s.Picture;
         var size = new Vector2(p.Width, p.Tall) * s.Scale;
         var pad = p.Pad * s.Scale;
-        var at = new Vector2(place.Left ? place.At.X - pad : place.At.X - size.X / 2, s.Top - pad);
+        var at = new Vector2(place.At.X - pad - (size.X - 2 * pad) * place.Align, s.Top - pad);
         var sung = c.Sung(c.Lines[s.Index]);
         // Строка целиком загорается, пока едет на своё место.
         var whole = look.Fill != LyricFill.Line ? -1 : c.Titled ? 1 : Smooth(c.Focus - s.Index + 1);

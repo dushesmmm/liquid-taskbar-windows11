@@ -159,11 +159,12 @@ void main(uint3 id : SV_DispatchThreadID)
 {
     uint2 at = id.xy + uFrom; if (any(at >= uRes)) return;
     gSeed = at.x * 1973u + at.y * 9277u + uPass * 26699u + uLight * 7919u + 1u; rnd(); gSeed ^= at.y * 7349u; rnd();
-    float4 s = 0;
+    float4 s = 0; float span = uRes.x * 22 == uRes.y * 36 ? 2.2 : 1.; // широкая картина: стена вокруг, см. around в rooms.hlsli
+    float2 mid = abs((float2(at) + .5 - .5 * uRes) / uRes.y * span); if (span > 1. && mid.x < 1.09 && mid.y < .44) { uSum[at] = float4(0, 0, 0, 1); return; }
     for (uint i = 0; i < uSpp; i++)
     {
         float2 j = float2(rnd() + rnd(), rnd() + rnd()) - 1.; // чуть размытый фильтр: ровный край без лесенки
-        float2 q = (float2(at) + .5 + j * .75 - .5 * uRes) / uRes.y; q.y = -q.y;
+        float2 q = (float2(at) + .5 + j * .75 - .5 * uRes) / uRes.y * span; q.y = -q.y;
         float3 mask = 0, c;
 #ifdef M_ARM
         if (uPad == 2) c = shade(normalize(ray(q))); else

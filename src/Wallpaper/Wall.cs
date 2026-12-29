@@ -122,7 +122,7 @@ sealed partial class Wall : IDisposable
     {
         // Драйвер видеокарты перезапустился: всё, что на ней лежало, пропало. Встаём заново, даже если обои сейчас закрыты окнами.
         if (gpu.Device.DeviceRemovedReason.Failure) { asked = true; Win32.PostQuitMessage(0); return; }
-        if (!Places().SequenceEqual(screens.Select(s => s.Area))) { Win32.PostQuitMessage(0); return; }
+        if (!Places().SequenceEqual(screens.Select(s => s.Area))) { asked = true; Win32.PostQuitMessage(0); return; }
         foreach (var s in screens)
         {
             s.Settle();
@@ -175,7 +175,7 @@ sealed partial class Wall : IDisposable
         pace.Use(scene);
         Size(scene);
         if (fresh) Seed();
-        room.Use(scene, screens.Max(x => x.Area.Height), Wide);
+        room.Use(scene, screens.Max(x => x.Area.Height), Wide, screens.Exists(x => x.Far));
         lyrics.Want(t, player.Length, s.WallLyrics && !Still, Room.Is(scene) && !Wide);
         caption.Want(Wide ? t : null, player.Length, false, true);
         bare = 0;
@@ -243,7 +243,7 @@ sealed partial class Wall : IDisposable
         round += (Sample.Round - round) * k;
         Step();
         var plays = player.Track is { Playing: true };
-        room.Step(dt, plays && !Still, player.Position, player.Length);
+        room.Step(dt, plays, player.Position, player.Length, Still);
         lyrics.Step(dt, player.Position, plays);
         caption.Step(dt, player.Position, plays);
 

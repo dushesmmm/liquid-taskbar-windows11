@@ -35,6 +35,10 @@ sealed class Settings
     public List<string>? Blocks { get; set; }
     /// <summary>Значки программ прозрачные, без цвета.</summary>
     public bool GlassIcons { get; set; } = true;
+    /// <summary>Значки программ растут под мышью, как в Dock. GrowTo - до какого размера, в процентах: крупнее 200 картинка значка замылится.</summary>
+    public bool GrowIcons { get; set; }
+    public const int MinGrow = 120, MaxGrow = 200;
+    public int GrowTo { get; set; } = 160;
     /// <summary>Меньше слоёв у линзы. null - по видеокарте и частоте монитора, см. GlassCost.</summary>
     public bool? LightGlass { get; set; }
     /// <summary>Островок с музыкой. Пока там Spotify, его значка на баре нет.</summary>
@@ -63,6 +67,9 @@ sealed class Settings
     public bool WallLyricGlass { get; set; } = true;
     public Wallpaper.LyricFill WallLyricFill { get; set; }
     public Wallpaper.LyricLayout WallLyricLayout { get; set; }
+    public Wallpaper.LyricWhere WallLyricWhere { get; set; }
+    /// <summary>Строки по центру или прижаты к краю. null - как принято у места, см. LyricSpot.Centered.</summary>
+    public bool? WallLyricCenter { get; set; }
     public Wallpaper.LyricSize WallLyricSize { get; set; } = WindowsBar.Wallpaper.LyricSize.Normal;
     public Wallpaper.LyricRest WallLyricRest { get; set; } = WindowsBar.Wallpaper.LyricRest.Normal;
     public Wallpaper.WallScreens WallScreens { get; set; }
@@ -121,6 +128,9 @@ sealed class Settings
             Current.BarHeight = Math.Clamp(Current.BarHeight, MinHeight, MaxHeight); // файл могли поправить руками
             Current.BarBottom = Math.Clamp(Current.BarBottom, 0, MaxBottom);
             Current.GlassClear = Math.Clamp(Current.GlassClear, 0, 100);
+            Current.GrowTo = Math.Clamp(Current.GrowTo, MinGrow, MaxGrow);
+            // «Слева внизу» было разметкой, стало местом.
+            if ((int)Current.WallLyricLayout == 3) (Current.WallLyricLayout, Current.WallLyricWhere) = (WindowsBar.Wallpaper.LyricLayout.Pair, WindowsBar.Wallpaper.LyricWhere.BottomLeft);
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { Log.Error(e); }
     }

@@ -1,8 +1,9 @@
 ﻿# Обои «Шесть дисков» и «Винил», текст песни на них и на обычном фоне: ночь, день, смена диска, пауза. Около 45 секунд.
 # -Scenes - вместо этого слова на каждом обычном фоне, по кадру: shots\room-scene-*.png
 # -Words - вид текста: четыре разметки на обычном фоне с плашкой, без плашки и в обеих комнатах, стекло и ровные буквы, три подсветки, размеры и яркость соседних строк, 45 секунд; с -Long - длинные строки крупно: shots\words-*.png
+# -Words -Places - те же слова во всех местах экрана и с другим выравниванием: shots\words-place-*.png
 # Музыка и слова выдуманные, окно обоев лежит за краем экрана. Это вторая копия со своими именами, обои пользователя работают дальше. Картинки: shots\room-*.png
-param([int]$W = 1920, [int]$H = 1080, [switch]$Scenes, [switch]$Words, [switch]$Long)
+param([int]$W = 1920, [int]$H = 1080, [switch]$Scenes, [switch]$Words, [switch]$Places, [switch]$Long)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $shots = "$root\shots"; $data = "$shots\data-rooms"
 $exe = "$root\src\bin\Release\net8.0-windows10.0.22621.0\WindowsBar.exe"
@@ -38,13 +39,15 @@ try {
     function Set-Text($scene, $more, $name) { Set-Look $scene $true $more; Wait-Ui 1100; $stage.Shot($W, $H, "$shots\words-$name.png") }
     Set-Song '0,1'; Set-Look 0; if ($Long) { $env:WINDOWSBAR_DEMO_LONG = 1 }; $wall = Start-Wall 12; Wait-Ui 4000
     $tag = if ($Long) { 'long-' } else { '' }
-    foreach ($n in 0..3) { Set-Text 0 @{ WallLyricLayout = $n; WallLyricSize = $(if ($Long) { 2 } else { 1 }) } "$($tag)silk-$n" }
-    if (-not $Long) {
+    foreach ($n in 0..2) { Set-Text 0 @{ WallLyricLayout = $n; WallLyricSize = $(if ($Long) { 2 } else { 1 }) } "$($tag)silk-$n" }
+    if (-not $Long -and -not $Places) {
       foreach ($n in 0..2) { Set-Text 0 @{ WallLyricLayout = 2; WallLyricRest = $n } "rest-$n"; Set-Text 0 @{ WallLyricLayout = 2; WallLyricRest = $n; WallLyricGlass = $false } "rest-flat-$n" }
       foreach ($n in 0..2) { Set-Text 0 @{ WallLyricSize = $n } "size-$n"; Set-Text 0 @{ WallLyricSize = $n; WallLyricLayout = 2 } "size-column-$n" }
       foreach ($n in 0..2) { Set-Text 7 @{ WallLyricFill = $n } "fill-$n"; Set-Text 7 @{ WallLyricFill = $n; WallLyricGlass = $false } "fill-flat-$n" }
     }
-    foreach ($room in 11, 10) { Set-Look $room; Wait-Ui 4500; foreach ($n in 0..3) { Set-Text $room @{ WallLyricLayout = $n; WallLyricSize = $(if ($Long) { 2 } else { 1 }) } "$($tag)room$room-$n" } }
+    if ($Places) { foreach ($n in 1..8) { foreach ($l in 0..2) { Set-Text 0 @{ WallLyricWhere = $n; WallLyricLayout = $l } "place-$n-$l" } }; Set-Text 0 @{ WallLyricWhere = 1; WallLyricCenter = $true } 'place-center'; Set-Text 0 @{ WallLyricCenter = $false } 'place-left'
+      Set-Look 11; Wait-Ui 4500; foreach ($n in 6, 8) { Set-Text 11 @{ WallLyricWhere = $n } "place-room-$n" }; return }
+    foreach ($room in 11, 10) { Set-Look $room; Wait-Ui 4500; foreach ($n in 0..2) { Set-Text $room @{ WallLyricLayout = $n; WallLyricSize = $(if ($Long) { 2 } else { 1 }) } "$($tag)room$room-$n" } }
     return
   }
   Set-Song '0,1'; Set-Look 11; $wall = Start-Wall 22

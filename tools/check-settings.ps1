@@ -48,15 +48,15 @@ try {
   Wait-Ui 2000; $m = Popup 'мышь'; $i = [N]::Islands($m)
   Send $m 0x204 0 ($i[0] + 27) 67; Send $m 0x205 0 ($i[0] + 27) 67; Wait-Ui 400; $menu = Popup 'меню'; Send $menu 0x100 0x28; Send $menu 0x100 0x0D; Wait-Ui 600
   "ОКНО: открылось = $((Panel) -ne 0)"; Shot
-  Drag 3 95 180; $a = (Saved).BarHeight; Drag 3 180 10; Drag 4 70 0; $b = Saved; "ВЫСОТА: $a, потом $($b.BarHeight). ОТСТУП: $($b.BarBottom)"
-  Drag 6 180 60; "ПРОЗРАЧНОСТЬ: $((Saved).GlassClear)%"; Row 7; $b = Saved; "СБРОС: $($b.BarHeight), $($b.BarBottom), $($b.GlassClear)%"
+  Drag 4 95 180; $a = (Saved).BarHeight; Drag 4 180 10; Drag 5 70 0; $b = Saved; "ВЫСОТА: $a, потом $($b.BarHeight). ОТСТУП: $($b.BarBottom)"
+  Drag 7 180 60; "ПРОЗРАЧНОСТЬ: $((Saved).GlassClear)%"; Row 8; $b = Saved; "СБРОС: $($b.BarHeight), $($b.BarBottom), $($b.GlassClear)%"
   $old = Panel; Row 1; "СТЕКЛО ВЫКЛ: $(-not (Saved).ShowGlass), окно осталось = $((Panel) -ne 0), новое = $((Panel) -ne $old)"; Row 1; "СТЕКЛО ВКЛ: $((Saved).ShowGlass)"
   Row 0 610; "СВЕТЛАЯ ТЕМА: $((Saved).Theme)"; Shot; Key 0x26 8; Key 0x25; "СТРЕЛКА ВЛЕВО, тёмная: $((Saved).Theme)"; Wait-Ui 500
   $r = New-Object N+Box; $way = @(); Send (Panel) 0x201 1 100 158; Send (Panel) 0x202 0 100 158
   foreach ($k in 1..14) { [void][N]::GetWindowRect((Panel), [ref]$r); $way += "$($r.L),$($r.T)"; Wait-Ui 40 }; "ОТЪЕЗД: $($way -join ' ')"
   Row 1 600; $a = (Saved).WallScene; Row 1 400; Row 2 500; Row 3 480; Row 4 600; Row 5 600; $b = Saved; "ДВИЖЕНИЕ: $($b.WallMotion)"; "ОБОИ: фон $a, назад $($b.WallScene), стекло $($b.WallGlass), плашка $($b.WallPlate), под песней $($b.WallTrack), включены = $($b.Wallpaper)"; Shot
   Row 7 600; Row 8 480; $b = Saved; "МОНИТОРЫ: обои $($b.WallScreens), часы $($b.WallPlateOn)"; Shot
-  Page 2; Row 0; Row 1 600; Row 2 600; Row 3 600; Row 4; Row 5 600; $b = Saved; "ТЕКСТ: включён = $($b.WallLyrics), разметка $($b.WallLyricLayout), размер $($b.WallLyricSize), подсветка $($b.WallLyricFill), стекло $($b.WallLyricGlass), соседние $($b.WallLyricRest)"; Shot; Row 0
+  Page 2; Row 0; Row 1 600; Row 2 600; Row 3; Row 4 600; Row 5 600; Row 6; Row 7 600; $b = Saved; "ТЕКСТ: включён = $($b.WallLyrics), разметка $($b.WallLyricLayout), место $($b.WallLyricWhere), по центру $($b.WallLyricCenter), размер $($b.WallLyricSize), подсветка $($b.WallLyricFill), стекло $($b.WallLyricGlass), соседние $($b.WallLyricRest)"; Shot; Row 0
   Page 3; [void][N]::GetWindowRect((Panel), [ref]$r); "ВЕРНУЛОСЬ: $($r.L),$($r.T)"
   Page 3; Shot; Row 6; "НАГРУЗКА: $((Saved).ShowLoad), раздел остался"; Shot; Row 6
   Page 4; Row 0; "СЕКУНДЫ: $((Saved).ClockSeconds)"; Shot

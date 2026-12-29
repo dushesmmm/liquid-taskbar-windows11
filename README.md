@@ -59,7 +59,7 @@ The background takes its colors from the album cover and flows into new ones whe
 
 In "Vinyl" the record plays on a walnut table. When the album changes, it goes back into its sleeve, the sleeve joins the pile and a new one slides in. "Six discs" is a changer on a concrete wall, loaded with the next albums from your Spotify queue: the carriage moves from the first disc to the sixth, then six new ones are loaded. To know what comes next, the bar reads the queue panel in Spotify or, without shuffle, the open playlist. Turn on "Find covers" to see the real covers. The rooms follow the time of day, or you pick day or night.
 
-Lyrics can appear word by word on any background. Turn on "Lyrics" in the wallpaper settings.
+Lyrics can appear word by word on any background. Turn them on under "Lyrics" in the bar settings, and pick the layout, the place on screen and the highlight there.
 
 At full quality the wallpaper takes 1 to 7% of an RTX 4060, in low power mode about 1-2%. It can also stand still, and then the load is close to zero. Nothing is drawn while a window covers the desktop. The wallpaper is off by default: turn it on in the bar settings, "Wallpaper". With several monitors it can cover all of them, each with its own picture or with one picture that flows from screen to screen, and you choose which one shows the clock and the song. Monitors of the same size showing the same picture are drawn once, so the second one costs almost nothing.
 

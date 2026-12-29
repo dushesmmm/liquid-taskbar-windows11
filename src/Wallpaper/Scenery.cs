@@ -17,8 +17,8 @@ sealed class Scenery(WallGpu gpu, int width, int height) : IDisposable
 
     /// <summary>Место в общей картине, см. WallScreen.Part.</summary>
     public Vector4 View { get; private set; }
-    /// <summary>Комната на соседнем мониторе: с какой он стороны от главного и половина ширины главного. Ноль - это главный.</summary>
-    public Vector2 Side { get; set; }
+    /// <summary>Комната на соседнем мониторе: с какой он стороны от главного половина ширины главного и сдвиг его середины. Ноль - это главный.</summary>
+    public Vector3 Side { get; set; }
     public bool Mixing => part < 1;
     /// <summary>Фон в полном размере: монитору без стекла его можно рисовать сразу на экран.</summary>
     public bool Full => wide == width && tall == height;
@@ -59,7 +59,7 @@ sealed class Scenery(WallGpu gpu, int width, int height) : IDisposable
 
     public void DrawOn(ID3D11RenderTargetView where, in FrameData frame)
     {
-        gpu.Aim(where, frame with { View = View, Side = new(Side, 0, 0) });
+        gpu.Aim(where, frame with { View = View, Side = new(Side, 0) });
         if (older != null) gpu.Fill(older);
         gpu.Fill(scene!, part * part * (3 - 2 * part));
     }

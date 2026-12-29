@@ -2,6 +2,7 @@
 #include "common.hlsl"
 #include "deck.hlsli"
 #define LAMP float3(.80, .74, .70) // ночью одна настольная лампа
+#define THINGS float3(.80, .565, .80) // справа за вертушкой стопка: если она в кадре, там остаётся пустой стол
 #include "rooms.hlsli"
 
 float2 on(float2 q, float z) { return q * LENS * (EYE.z - z); }               // точка картины на высоте z
@@ -99,7 +100,7 @@ float4 main(float4 at : SV_Position) : SV_Target
 {
     gPixel = at.xy;
     float2 q = spot(at.xy);
-    if (uSide.x != 0.) { float2 far = float2(opposite(q).x / uSide.y, q.y * 2.); return float4(grain(film(beside(q) * (1. - .15 * dot(far, far)) * 1.5)), 1.); }
+    if (uSide.x != 0.) { float2 far = rimBeside(q); return float4(grain(film(beside(q) * (1. - .15 * dot(far, far)) * 1.5)), 1.); }
     float3 light = room(q), mask = uMask.SampleLevel(uSmooth, page(q), 0).rgb;
 
     float2 v = on(q, DISC.z) - DISC.xy; float r = length(v), a = atan2(v.y, v.x);
@@ -111,14 +112,16 @@ float4 main(float4 at : SV_Position) : SV_Target
     {
         // Смена: пустой стол, на нём всё едет само. В начале и в конце сливается с запечённым.
         float day_ = uDeck.w; float2 at_ = page(q);
-        float3 bare = unpack(uBare.SampleLevel(uSmooth, at_, 0).rgb) * lerp(LAMP, .9, day_) + unpack(uBareDay.SampleLevel(uSmooth, at_, 0).rgb) * 1.7 * day_ + unpack(uGlow.SampleLevel(uSmooth, at_, 0).rgb) * tint() * uShow.w * (1. + .35 * uBass) * lerp(1.5, .8, day_);
+        float3 bare = far_(q) >= 1. ? light : unpack(uBare.SampleLevel(uSmooth, at_, 0).rgb) * lerp(LAMP, .9, day_) + unpack(uBareDay.SampleLevel(uSmooth, at_, 0).rgb) * 1.7 * day_ + unpack(uGlow.SampleLevel(uSmooth, at_, 0).rgb) * tint() * uShow.w * (1. + .35 * uBass) * lerp(1.5, .8, day_);
+        bare = lerp(bare, light, far_(q));
         colour = lerp(colour, bare, smoothstep(1., .95, uShow.y));
     }
     // Стопка сыгранных, снизу вверх.
     // На запечённом столе она лежит всегда, поэтому сам стол тут берём с картинки без неё.
     float2 at_ = page(q); float day_ = uDeck.w;
-    float3 bare = unpack(uBare.SampleLevel(uSmooth, at_, 0).rgb) * lerp(LAMP, .9, day_) + unpack(uBareDay.SampleLevel(uSmooth, at_, 0).rgb) * 1.7 * day_ + unpack(uBareGlow.SampleLevel(uSmooth, at_, 0).rgb) * tint() * uShow.w * lerp(1.5, 1., day_) * (1. + .35 * uBass) * lerp(1.5, .8, day_);
+    float3 bare = far_(q) >= 1. ? light : unpack(uBare.SampleLevel(uSmooth, at_, 0).rgb) * lerp(LAMP, .9, day_) + unpack(uBareDay.SampleLevel(uSmooth, at_, 0).rgb) * 1.7 * day_ + unpack(uBareGlow.SampleLevel(uSmooth, at_, 0).rgb) * tint() * uShow.w * lerp(1.5, 1., day_) * (1. + .35 * uBass) * lerp(1.5, .8, day_);
     // Смена: пустой стол, на нём всё едет само. В начале и в конце сливается с запечённым.
+    bare = lerp(bare, light, far_(q));
     colour = lerp(colour, bare, max(smoothstep(3.98, 4.20, on(q, 0.).x), busy * smoothstep(1., .97, uShow.y)));
     float landed = span(.37, .54), count = dot(step(0., uPile), 1.), fresh = busy * step(landed, .9999) * (uPile.x == old && old != now);
     [unroll] for (int i = 3; i >= 0; i--) if (uPile[i] >= 0. && (i > 0 || fresh == 0.))
@@ -142,7 +145,7 @@ float4 main(float4 at : SV_Position) : SV_Target
         {
             // Новый приезжает слева уже в руках, пластинка выезжает из него и ложится на диск, конверт опускается на стол.
             float come = span(.46, .60), x = span(.60, .745), y = span(.725, .86), low = span(.83, .90), down = span(.75, .89);
-            float3 p = lerp(HAND - float3(5.2 * (1. - come), 0, 0), COVER, down); float grow = lerp(GROW, 1., down), a = -.07 * (1. - come);
+            float3 p = lerp(HAND - float3(max(5.2, 6.4 * (uView.w - uView.x) - 1.9) * (1. - come), 0, 0), COVER, down); float grow = lerp(GROW, 1., down), a = -.07 * (1. - come);
             shade_(colour, q, p, a, lerp(.9, .02, down), grow);
             if (u > .60) record(colour, q, float3(lerp(HAND.x, DISC.x, x), lerp(HAND.y, DISC.y, y), DISC.z + .20 * x * (1. - low)), .20 * (1. - low) + .6 * (1. - x), now, x < 1. ? MOUTH : -100.);
             sleeve(colour, q, p, a, now, 0., grow);
@@ -171,6 +174,6 @@ float4 main(float4 at : SV_Position) : SV_Target
         shade_(colour, q, p, a_, lerp(.9, .04, landed) + .5 * arc, grow); sleeve(colour, q, p, a_, old, landed, grow);
     }
 
-    float2 edge = float2(q.x / max(uView.w, .6), q.y * 2.); colour *= 1. - .30 * dot(edge, edge) * .5;
+    float2 edge = rimAt(q); colour *= 1. - .30 * dot(edge, edge) * .5;
     return float4(grain(film(colour * 1.5)), 1.);
 }
