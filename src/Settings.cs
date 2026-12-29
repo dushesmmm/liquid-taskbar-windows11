@@ -23,6 +23,8 @@ sealed class Settings
     [System.Text.Json.Serialization.JsonIgnore]
     public int BarGap => Native.Taskbar.Replaced ? Math.Max(BarBottom, (NativeHeight - BarHeight) / 2) : BarBottom;
     const int NativeHeight = 48;
+    /// <summary>Где стоит бар: меняют, потащив его за «Пуск».</summary>
+    public Bar.BarPlace BarPlace { get; set; }
     /// <summary>100 - чистое стекло, 0 - почти сплошное.</summary>
     public int GlassClear { get; set; } = 100;
     public bool ShowLoad { get; set; }
@@ -65,7 +67,7 @@ sealed class Settings
     public Wallpaper.LyricRest WallLyricRest { get; set; } = WindowsBar.Wallpaper.LyricRest.Normal;
     public Wallpaper.WallScreens WallScreens { get; set; }
     public Wallpaper.WallPlateOn WallPlateOn { get; set; }
-    public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
+    public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude")) || Sys.ClaudeApp.Installed;
     public bool ShowWeather { get; set; } = true;
     /// <summary>Без координат погоды нет и в сеть бар не ходит.</summary>
     public double? WeatherLatitude { get; set; }

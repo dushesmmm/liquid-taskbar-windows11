@@ -10,6 +10,16 @@ static class Autostart
 
     static string Command => $"\"{Environment.ProcessPath}\" --autostart";
 
+    /// <summary>Включён, и запускает именно этот файл.</summary>
+    public static bool Mine
+    {
+        get
+        {
+            using var run = Registry.CurrentUser.OpenSubKey(Run);
+            return On && string.Equals(run?.GetValue(Name) as string, Command, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     public static bool On
     {
         get
@@ -26,6 +36,7 @@ static class Autostart
             approved.DeleteValue(Name, false);
             if (value) run.SetValue(Name, Command);
             else run.DeleteValue(Name, false);
+            Task.Run(value ? LogonTask.Sync : LogonTask.Remove);
         }
     }
 }

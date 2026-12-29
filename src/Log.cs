@@ -4,7 +4,21 @@ namespace WindowsBar;
 static class Log
 {
     static string Dir => Settings.Folder;
-    static int written;
+    static int written, notes;
+
+    /// <summary>Почему бар спрятался или вернулся: bar.log рядом. Названий окон не пишем.</summary>
+    public static void Note(string text)
+    {
+        if (notes++ > 500) return;
+        try
+        {
+            var file = Path.Combine(Dir, "bar.log");
+            Directory.CreateDirectory(Dir);
+            if (File.Exists(file) && new FileInfo(file).Length > 200_000) File.Delete(file);
+            File.AppendAllText(file, $"{DateTime.Now:s} {text}\n");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
 
     public static void Error(Exception e)
     {

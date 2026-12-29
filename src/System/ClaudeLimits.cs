@@ -1,20 +1,27 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace WindowsBar.Sys;
 
-/// <summary>Один лимит: сколько процентов потрачено и когда он обнулится (секунды Unix).</summary>
+/// <summary>Один лимит: сколько процентов потрачено и когда он обнулится (секунды Unix, 0 - неизвестно).</summary>
 sealed record Limit(double Used, long Reset)
 {
+    /// <summary>Когда это число было верным, секунды Unix.</summary>
+    [JsonIgnore] public long At { get; init; }
+    /// <summary>Число из приложения Claude, а не из Claude Code.</summary>
+    [JsonIgnore] public bool FromApp { get; init; }
     /// <summary>Потрачено, 0..1. Срок вышел - снова ноль.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public double Spent => DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= Reset ? 0 : Math.Clamp(Used / 100, 0, 1);
+    [JsonIgnore] public double Spent => Reset != 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= Reset ? 0 : Math.Clamp(Used / 100, 0, 1);
 }
 
-sealed record Limits(Limit? Hours, Limit? Week);
+sealed record Limits(Limit? Hours, Limit? Week)
+{
+    [JsonIgnore] public long At => Math.Max(Hours?.At ?? 0, Week?.At ?? 0);
+}
 
-/// <summary>Сколько потрачено из лимита Claude. Его знает только строка состояния Claude Code: она запускает нас с --claude-status и отдаёт числа.</summary>
+/// <summary>Сколько потрачено из лимита Claude. Числа даёт строка состояния Claude Code (запускает нас с --claude-status) и приложение Claude (<see cref="ClaudeApp"/>), берём те, что свежее.</summary>
 sealed class ClaudeLimits
 {
     const string Flag = "--claude-status";
@@ -23,21 +30,52 @@ sealed class ClaudeLimits
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".claude\settings.json");
     static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+    const long HoursLong = 5 * 3600, WeekLong = 7 * 24 * 3600;
+
+    /// <summary>Claude Code на этом компьютере есть: без него подключать нечего.</summary>
+    public static bool HasCode => Demo.On || Directory.Exists(Path.GetDirectoryName(ClaudeSettings));
+
+    readonly ClaudeApp app = new();
+    Limits? code;
     DateTime seen;
     public Limits? Now { get; private set; }
 
-    /// <summary>Перечитать, если Claude Code прислал новое.</summary>
+    /// <summary>Перечитать, если появилось новое.</summary>
     public void Refresh()
     {
         if (Demo.On) { Now = Demo.Limits; return; }
+        ReadCode();
+        Now = Merge(code, app.Latest(), DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+    }
+
+    void ReadCode()
+    {
         try
         {
             var time = File.GetLastWriteTimeUtc(FilePath);
             if (time == seen) return;
             seen = time;
-            Now = File.Exists(FilePath) ? JsonSerializer.Deserialize(File.ReadAllText(FilePath), Json.Default.Limits) : null;
+            code = File.Exists(FilePath) ? JsonSerializer.Deserialize(File.ReadAllText(FilePath), Json.Default.Limits) : null;
+            var at = new DateTimeOffset(time).ToUnixTimeSeconds();
+            if (code != null) code = new(code.Hours is { } h ? h with { At = at } : null, code.Week is { } w ? w with { At = at } : null);
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { Log.Error(e); }
+    }
+
+    /// <summary>По каждому лимиту - число свежее. null - верных чисел нет.</summary>
+    public static Limits? Merge(Limits? code, Limits? app, long now)
+    {
+        var both = new Limits(Pick(code?.Hours, app?.Hours, HoursLong, now), Pick(code?.Week, app?.Week, WeekLong, now));
+        return both.Hours == null && both.Week == null ? null : both;
+    }
+
+    static Limit? Pick(Limit? code, Limit? app, long length, long now)
+    {
+        if (app == null || code != null && code.At >= app.At) return code;
+        // Claude Code назвал время сброса, и запись приложения сделана до него: срок тот же. Стало меньше - это другой аккаунт.
+        if (code != null && code.Reset > app.At && app.Used >= code.Used - 1) return app with { Reset = code.Reset };
+        // Когда сброс, приложение не говорит. Но дольше самого срока число верным быть не может.
+        return now - app.At < length ? app : code;
     }
 
     /// <summary>Режим --claude-status: из присланного сохраняем только лимиты, остальное не читаем.</summary>

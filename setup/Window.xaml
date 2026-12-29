@@ -56,7 +56,7 @@
           <CheckBox x:Name="ShowMusic" Content="Музыка" IsChecked="True"/>
           <CheckBox x:Name="GlassIcons" Content="Прозрачные значки" IsChecked="True"/>
           <CheckBox x:Name="ShowLoad" Content="Процессор и память"/>
-          <CheckBox x:Name="ShowTokens" Content="Лимит Claude Code"/>
+          <CheckBox x:Name="ShowTokens" Content="Лимит Claude"/>
           <CheckBox x:Name="ShowWeather" Content="Погода"/>
           <StackPanel x:Name="Town" Visibility="Collapsed">
             <Border CornerRadius="12" Background="#22FFFFFF" Padding="12,8" Margin="0,4,0,0">

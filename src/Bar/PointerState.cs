@@ -11,16 +11,17 @@ sealed class PointerState(BarWindow bar)
     MouseButton button;
     Vector2 pressedAt;
     float grabX;
-    bool holdingBlock;
+    bool holdingBlock, holdingBar;
     int wheel;
 
     public AppItem? Dragged { get; private set; }
     /// <summary>Кнопку мыши держат.</summary>
-    public bool Busy => pressed != null || Dragged != null || holdingBlock;
+    public bool Busy => pressed != null || Dragged != null || holdingBlock || holdingBar;
     public bool Over => over != null;
 
     public void Move(Vector2 px)
     {
+        if (holdingBar) { bar.DragBar(grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
         if (holdingBlock) { bar.DragBlock(grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
         if (Dragged != null) { bar.DragApp(Dragged, grabX + bar.ToPoints(px.X - pressedAt.X)); return; }
         if (pressed is AppItem app && button == MouseButton.Left && MathF.Abs(bar.ToPoints(px.X - pressedAt.X)) > DragStart)
@@ -30,6 +31,14 @@ sealed class PointerState(BarWindow bar)
             grabX = app.X;
             bar.Raise(app);
             app.SetState(true, false);
+            return;
+        }
+        if (pressed is StartItem && button == MouseButton.Left && MathF.Abs(bar.ToPoints(px.X - pressedAt.X)) > DragStart)
+        {
+            GlassPopup.CloseCurrent();
+            pressed.SetState(false, false);
+            holdingBar = true;
+            grabX = bar.HoldBar();
             return;
         }
         if (pressed != null && button == MouseButton.Left && MathF.Abs(bar.ToPoints(px.X - pressedAt.X)) > DragStart
@@ -61,6 +70,7 @@ sealed class PointerState(BarWindow bar)
     public void Release(Vector2 px, MouseButton b)
     {
         if (b != button || pressed is not { } item) return;
+        if (holdingBar) { Cancel(); return; } // бар уезжает из-под мыши
         if (Dragged != null || holdingBlock) { Cancel(); SetOver(bar.Hit(px)); return; }
         pressed = null;
         var hit = bar.Hit(px);
@@ -76,6 +86,7 @@ sealed class PointerState(BarWindow bar)
         (Dragged, pressed) = (null, null);
         if (dropped != null) bar.DropApp();
         if (holdingBlock) { holdingBlock = false; bar.DropBlock(); }
+        if (holdingBar) { holdingBar = false; bar.DropBar(); }
         SetOver(null);
     }
 

@@ -6,7 +6,11 @@ namespace WindowsBar.Bar;
 static class Fullscreen
 {
     static readonly HashSet<string> Ignored =
-        [Window.ClassName, "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+        [Window.ClassName, "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
+            "Windows.UI.Core.CoreWindow"]; // слои самой Windows во весь экран: ввод, эмодзи, поиск. У обычных программ это окно внутри рамки
+
+    /// <summary>Из-за кого бар прячется: монитор - программа и класс окна. Для журнала.</summary>
+    public static readonly Dictionary<nint, string> Why = [];
 
     public static HashSet<nint> Find(IReadOnlyList<Screen> screens)
     {
@@ -18,6 +22,8 @@ static class Fullscreen
             if (!Win32.IsWindowVisible(h) || Win32.IsIconic(h)) return true;
             var ex = Win32.GetWindowLongPtrW(h, -20);
             if ((ex & 0x20) != 0) return true; // прозрачные для мыши оверлеи (NVIDIA, Discord)
+            const nint overlay = 0x80000 | 0x08000000 | 0x80; // LAYERED, NOACTIVATE, TOOLWINDOW: оверлей NVIDIA лежит на весь экран всегда
+            if ((ex & overlay) == overlay) return true;
             if (!Win32.GetWindowRect(h, out var r)) return true;
             foreach (var s in screens)
             {
@@ -31,10 +37,25 @@ static class Fullscreen
                 decided.Add(s.Handle);
                 var covers = w == b.Width && t == b.Height;
                 var caption = (Win32.GetWindowLongPtrW(h, -16) & 0xC00000) == 0xC00000;
-                if (covers && !(caption && Win32.IsZoomed(h))) busy.Add(s.Handle);
+                if (!covers || caption && Win32.IsZoomed(h)) continue;
+                busy.Add(s.Handle);
+                Why[s.Handle] = $"{Win32.ClassOf(h)}, стиль {Win32.GetWindowLongPtrW(h, -16):x}/{ex:x}, развёрнуто={Win32.IsZoomed(h)}, {ProgramOf(h)}";
             }
             return decided.Count < screens.Count;
         }, 0);
         return busy;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint h, out uint pid);
+
+    static string ProgramOf(nint h)
+    {
+        try
+        {
+            GetWindowThreadProcessId(h, out var pid);
+            using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+            return p.ProcessName;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return "?"; }
     }
 }

@@ -2,7 +2,7 @@ using WindowsBar.Graphics;
 
 namespace WindowsBar.Bar;
 
-// Где стоят блоки: программы по центру экрана, порядок остальных пользователь меняет мышью.
+// Где стоят блоки: порядок пользователь меняет мышью. Где стоит весь бар - BarWindow.Place.cs.
 sealed partial class BarWindow
 {
     IslandGroup? heldGroup;
@@ -11,16 +11,12 @@ sealed partial class BarWindow
     (float Left, float Width) Span(Func<IslandGroup, float> size)
     {
         var width = groups.Sum(size) + (groups.Count - 1) * Metrics.Gap;
-        // Середина экрана - середина программ, а не всего бара.
-        var before = groups.TakeWhile(g => g != appGroup).Sum(g => size(g) + Metrics.Gap) + size(appGroup) / 2;
-        // На целый пиксель, иначе текст замылится.
-        var left = Math.Clamp(bounds.Width / Scale / 2 - before, Metrics.Gap, MathF.Max(Metrics.Gap, bounds.Width / Scale - width - Metrics.Gap));
-        return (MathF.Round(left * Scale) / Scale, width);
+        return (LeftFor(Settings.Current.BarPlace, size, width), width);
     }
 
     void PlaceGroups()
     {
-        var (x, _) = Span(g => g.Width);
+        var x = Now;
         var at = new List<float>();
         foreach (var g in groups)
         {
@@ -31,7 +27,8 @@ sealed partial class BarWindow
         var left = MathF.Min(at.Min(), goal.Left) - 1;
         var right = MathF.Max(groups.Select((g, i) => at[i] + g.Width).Max(), goal.Left + goal.Width) + 1;
         // Линза тянет картинку от середины к краям, поэтому выше и ниже островка ей ничего не нужно.
-        Backdrop?.SetView(left * Scale, (right - left) * Scale, Metrics.ShadowRoom * Scale - 1, Metrics.Height * Scale + 2);
+        if (Traveling) Backdrop?.SetView(0, bounds.Width, Metrics.ShadowRoom * Scale - 1, Metrics.Height * Scale + 2);
+        else Backdrop?.SetView(left * Scale, (right - left) * Scale, Metrics.ShadowRoom * Scale - 1, Metrics.Height * Scale + 2);
         for (var i = 0; i < groups.Count; i++) groups[i].Place(at[i]);
     }
 
@@ -58,7 +55,7 @@ sealed partial class BarWindow
             var before = groups.ToDictionary(g => g, g => g.X);
             groups.Remove(held);
             groups.Insert(index, held);
-            var (at, _) = Span(g => g.Width);
+            var at = Now;
             foreach (var g in groups)
             {
                 if (g != held) g.SlideFrom(before[g] - at);
@@ -71,7 +68,7 @@ sealed partial class BarWindow
     public void DropBlock()
     {
         if (heldGroup is not { } held) return;
-        var at = Span(g => g.Width).Left + groups.TakeWhile(g => g != held).Sum(g => g.Width + Metrics.Gap);
+        var at = Now + groups.TakeWhile(g => g != held).Sum(g => g.Width + Metrics.Gap);
         held.SlideFrom(heldX - at);
         heldGroup = null;
         Layout();

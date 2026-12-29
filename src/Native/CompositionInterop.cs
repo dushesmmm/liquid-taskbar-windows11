@@ -79,6 +79,7 @@ static unsafe class InteropCompositor
         finally { Marshal.Release(raw); }
     }
 
-    public static void Commit(nint dcomp) =>
+    /// <summary>Меньше нуля - видеокарту сбросили, этот композитор больше ничего не покажет.</summary>
+    public static int Commit(nint dcomp) =>
         ((delegate* unmanaged[Stdcall]<nint, int>)(*(nint**)dcomp)[3])(dcomp);
 }

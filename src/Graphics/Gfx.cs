@@ -69,8 +69,13 @@ static class Gfx
     /// <summary>Показать накопленные изменения. Обычный Compositor делает это сам.</summary>
     public static void Commit()
     {
-        if (Device != 0) InteropCompositor.Commit(Device);
+        if (Device == 0 || InteropCompositor.Commit(Device) is not (< 0 and var hr)) { failing = 0; return; }
+        if (failing == 0) { failing = Environment.TickCount64; Log.Error(new COMException("Windows не принимает картинку бара", hr)); }
     }
+
+    static long failing;
+    /// <summary>Картинку не принимают уже секунду: бар работает, но его не видно. Поможет только новый процесс.</summary>
+    public static bool Lost => failing != 0 && Environment.TickCount64 - failing > 1000;
 
     public static CompositionDrawingSurface CreateSurface(int width, int height) =>
         device.CreateDrawingSurface(new(width, height),

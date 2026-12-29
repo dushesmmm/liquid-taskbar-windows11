@@ -32,6 +32,8 @@ static class SettingsPages
         p.Toggle(T("Прозрачные значки"), "", () => S.GlassIcons, () => Rebuild(() => S.GlassIcons = !S.GlassIcons));
         var height = p.Slide(T("Высота бара"), " px", Settings.MinHeight, Settings.MaxHeight, S.BarHeight, 1, v => { S.BarHeight = v; BarHost.Resized(); });
         var bottom = p.Slide(Native.Taskbar.Replaced ? T("Отступ сверху и снизу") : T("Отступ от низа экрана"), " px", 0, Settings.MaxBottom, S.BarBottom, 1, v => { S.BarBottom = v; BarHost.Resized(); });
+        BarPlace[] places = [BarPlace.Left, BarPlace.Center, BarPlace.Right];
+        p.Choice(T("Место бара"), [T("Слева"), T("По центру"), T("Справа")], Array.IndexOf(places, S.BarPlace), i => { S.BarPlace = places[i]; S.Save(); BarHost.PlaceChanged(); p.Refresh(); });
         var clear = p.Slide(T("Прозрачность стекла"), "%", 0, 100, S.GlassClear, 5, v => { S.GlassClear = v; p.Retint(); BarHost.Retint(); });
         p.Link(T("Вернуть обычный размер"), "", "\uE7A7", () =>
         {

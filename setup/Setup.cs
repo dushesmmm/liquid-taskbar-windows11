@@ -210,6 +210,7 @@ static class Setup
         if (File.Exists(Exe)) Start(Exe, "--claude-off", 4000);
         using (var run = Registry.CurrentUser.CreateSubKey(RunKey)) run.DeleteValue(RunName, false);
         using (var a = Registry.CurrentUser.CreateSubKey(Approved)) a.DeleteValue(RunName, false);
+        Start(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/delete /f /tn WindowsBar", 4000); // см. src/System/LogonTask.cs
         if (File.Exists(Shortcut)) File.Delete(Shortcut);
         Remove(Folder);
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);

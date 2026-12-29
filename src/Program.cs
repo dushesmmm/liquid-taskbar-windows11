@@ -73,6 +73,17 @@ static class Program
             Sys.ClaudeLimits.Forget();
             return 0;
         }
+        if (args is ["--claude-limits", ..]) // что показало бы кольцо, для проверок. Файлы после ключа читает как записи приложения Claude
+        {
+            using var output = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false));
+            var limits = new Sys.ClaudeLimits();
+            limits.Refresh();
+            output.WriteLine($"сейчас: {limits.Now}, приложение есть: {Sys.ClaudeApp.Installed}, Claude Code есть: {Sys.ClaudeLimits.HasCode}");
+            foreach (var file in args[1..])
+                try { output.WriteLine($"{Path.GetFileName(file)}: {Sys.ClaudeApp.Read(file)?.ToString() ?? "записей нет"}"); }
+                catch (Exception e) { output.WriteLine($"{Path.GetFileName(file)}: {e.GetType().Name}"); }
+            return 0;
+        }
         if (args.Contains("--next")) // что программа видит в очереди Spotify и находит ли обложки, для проверок
         {
             Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
@@ -125,11 +136,13 @@ static class Program
             Reserve.Forget();
             return 0;
         }
-        // При входе в Windows проводник может ещё не встать.
-        if (args.Contains("--autostart")) for (var i = 0; i < 3000 && !Taskbar.Ready; i++) Thread.Sleep(20);
-
+        Again.Wait(args);
+        // Автозапусков два, задача и строка в Run: выключили в диспетчере задач - молчат оба.
+        if (args.Contains("--autostart") && !Sys.Autostart.On) return 0;
         using var single = new Mutex(true, @"Local\WindowsBar", out var first);
         if (!first) return 1;
+        // При входе в Windows проводник может ещё не встать.
+        if (args.Contains("--autostart")) for (var i = 0; i < 6000 && !Taskbar.Ready; i++) Thread.Sleep(20);
         Gfx.WarmFonts();
         Sys.Network.Warm();
         var ready = Task.Run(() => Prepare(args)); // настройки и значки читаются, пока главный поток поднимает графику
@@ -140,8 +153,10 @@ static class Program
             ready.GetAwaiter().GetResult();
             using var host = new BarHost();
             Wallpaper.WallLink.Sync();
+            if (CanReplace) Task.Run(Sys.LogonTask.Sync);
             while (true)
             {
+                if (Gfx.Lost && Again.Start(args)) return 4;
                 if (host.Animating)
                 {
                     // Сначала вся очередь, потом кадр: мышь не ждёт анимацию.

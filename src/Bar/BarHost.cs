@@ -187,7 +187,7 @@ sealed partial class BarHost : Window
         }
         if (ticks % 60 == 0) { AskUpdates(); bars.ForEach(b => b.UpdateWeather()); } // старые данные убираем
         if (ticks % 10 == 0) services.Network.Refresh(); // об уровне Wi-Fi Windows не сообщает
-        bars.ForEach(b => b.Tick()); Dive.Expire();
+        bars.ForEach(b => { b.Tick(); b.StayUp(); }); Dive.Expire();
         CheckFullscreen();
     }
 
@@ -196,6 +196,7 @@ sealed partial class BarHost : Window
         switch (msg)
         {
             case 0x113 when w == TickTimer:
+                if (!Whole()) return 0;
                 Tick(); TrialDialog.Check(bars[0].Screen);
                 return 0;
             case 0x113 when w == RebuildTimer:
@@ -222,6 +223,7 @@ sealed partial class BarHost : Window
                 WarmIcons();
                 return 0;
             case 0x113 when w == FrontTimer: FrontChanged(); return 0;
+            case 0x113 when w == CoverTimer: Win32.KillTimer(Hwnd, CoverTimer); CheckFullscreen(); return 0;
             case 0x113 when w == ReserveTimer:
                 SyncReserve();
                 return 0;
