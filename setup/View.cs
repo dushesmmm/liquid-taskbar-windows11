@@ -84,7 +84,8 @@ static class View
         Translate();
         AddLanguages();
         window.SourceInitialized += (_, __) => Glass();
-        Get<CheckBox>("ShowTokens").IsChecked = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
+        Get<CheckBox>("ShowTokens").IsChecked = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"))
+            || Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claude"));
         FillOld();
 
         var weather = Get<CheckBox>("ShowWeather");

@@ -73,6 +73,17 @@ static class Program
             Sys.ClaudeLimits.Forget();
             return 0;
         }
+        if (args is ["--claude-limits", ..]) // что показало бы кольцо, для проверок. Файлы после ключа читает как записи приложения Claude
+        {
+            using var output = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false));
+            var limits = new Sys.ClaudeLimits();
+            limits.Refresh();
+            output.WriteLine($"сейчас: {limits.Now}, приложение есть: {Sys.ClaudeApp.Installed}, Claude Code есть: {Sys.ClaudeLimits.HasCode}");
+            foreach (var file in args[1..])
+                try { output.WriteLine($"{Path.GetFileName(file)}: {Sys.ClaudeApp.Read(file)?.ToString() ?? "записей нет"}"); }
+                catch (Exception e) { output.WriteLine($"{Path.GetFileName(file)}: {e.GetType().Name}"); }
+            return 0;
+        }
         if (args.Contains("--next")) // что программа видит в очереди Spotify и находит ли обложки, для проверок
         {
             Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
