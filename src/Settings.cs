@@ -59,7 +59,7 @@ sealed class Settings
     public bool WallLyrics { get; set; }
     public Wallpaper.WallScreens WallScreens { get; set; }
     public Wallpaper.WallPlateOn WallPlateOn { get; set; }
-    public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"));
+    public bool ShowTokens { get; set; } = Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude")) || Sys.ClaudeApp.Installed;
     public bool ShowWeather { get; set; } = true;
     /// <summary>Без координат погоды нет и в сеть бар не ходит.</summary>
     public double? WeatherLatitude { get; set; }

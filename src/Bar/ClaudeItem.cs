@@ -91,18 +91,31 @@ sealed class ClaudeItem : BarItem
         if (button != MouseButton.Left) { base.Click(button, bar); return; }
         var items = new List<MenuItem> { new(T("Потрачено у Claude")) };
         var limits = services.Limits.Now;
-        if (limits?.Hours is { } h) items.Add(new(T("За 5 часов: {0:P0}, {1}", h.Spent, Until(h))));
-        if (limits?.Week is { } w) items.Add(new(T("За неделю: {0:P0}, {1}", w.Spent, Until(w))));
-        var connected = ClaudeLimits.Connected;
-        if (limits == null) items.Add(new(connected == true ? T("Появится после ответа Claude") : T("Лимит не подключён")));
-        items.Add(MenuItem.Line);
-        items.Add(new(T("Сегодня: {0} токенов", Tokens.Short(services.Tokens.Today.Fresh))));
+        if (limits?.Hours is { } h) items.Add(new(h.Reset == 0 ? T("За 5 часов: {0:P0}", h.Spent) : T("За 5 часов: {0:P0}, {1}", h.Spent, Until(h))));
+        else if (limits != null) items.Add(new(T("За 5 часов: нет свежих данных")));
+        if (limits?.Week is { } w) items.Add(new(w.Reset == 0 ? T("За неделю: {0:P0}", w.Spent) : T("За неделю: {0:P0}, {1}", w.Spent, Until(w))));
+        if (new[] { limits?.Hours, limits?.Week }.FirstOrDefault(l => l?.FromApp == true) is { } fromApp) items.Add(new(T("Приложение Claude, {0}", Ago(fromApp.At))));
+        var code = ClaudeLimits.HasCode;
+        var connected = code ? ClaudeLimits.Connected : null;
+        if (limits == null) items.Add(new(connected == true ? T("Появится после ответа Claude")
+            : ClaudeApp.Installed ? T("Приложение Claude давно не писало расход") : T("Лимит не подключён")));
+        if (code) // токены и подключение есть только у Claude Code
+        {
+            items.Add(MenuItem.Line);
+            items.Add(new(T("Сегодня: {0} токенов", Tokens.Short(services.Tokens.Today.Fresh))));
+        }
         if (connected is { } on)
         {
             items.Add(MenuItem.Line);
-            items.Add(new(on ? T("Отключить лимит") : T("Подключить лимит"), () => ClaudeLimits.Connect(!on)));
+            items.Add(new(on ? T("Не брать лимит из Claude Code") : T("Брать лимит из Claude Code"), () => ClaudeLimits.Connect(!on)));
         }
         GlassMenu.Open(items, bar.AnchorOf(this));
+    }
+
+    static string Ago(long at)
+    {
+        var minutes = Math.Max(0, (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at) / 60);
+        return minutes < 1 ? T("только что") : minutes < 60 ? T("{0} мин назад", minutes) : minutes < 48 * 60 ? T("{0} ч назад", minutes / 60) : T("{0} дн назад", minutes / 1440);
     }
 
     static string Until(Limit l)
