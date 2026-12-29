@@ -146,6 +146,10 @@ Windows не отдала журнал = Windows didn't share the history
 Высота бара = Bar height
 Отступ сверху и снизу = Space above and below
 Отступ от низа экрана = Space from the screen edge
+Место бара = Bar position
+Слева = Left
+По центру = Center
+Справа = Right
 Прозрачность стекла = Glass transparency
 
 # Weather

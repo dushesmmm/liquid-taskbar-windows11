@@ -32,9 +32,9 @@ sealed partial class BarWindow
 
     public Rect PlaceOf(IslandGroup g)
     {
-        int left = bounds.Left + (int)(g.X * Scale), top = bounds.Top + (int)(Metrics.ShadowRoom * Scale);
+        int left = bounds.Left + (int)(RestOf(g) * Scale), top = bounds.Top + (int)(Metrics.ShadowRoom * Scale);
         return new() { Left = left, Top = top, Right = left + (int)(g.TargetWidth * Scale), Bottom = top + (int)(Metrics.Height * Scale) };
     }
 
-    public float CenterOf(IslandGroup g, BarItem item) => bounds.Left + (g.X + item.X + item.Width / 2) * Scale;
+    public float CenterOf(IslandGroup g, BarItem item) => bounds.Left + (RestOf(g) + item.X + item.Width / 2) * Scale;
 }
