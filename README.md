@@ -77,7 +77,7 @@ Hover over Wi-Fi to see the network speed, scroll over the volume icon to change
 
 <p align="center"><img src="docs/images/look.webp" width="800" alt="Bar settings: height, transparency, themes"></p>
 
-Right-click the bar and open "Bar settings". There you will find dark and light themes, clear or color icons, height, spacing and glass transparency. The glass can be turned off. The bar can float over windows and take no screen space. For weak graphics cards there is a lighter glass, and on integrated graphics it turns on by itself.
+The bar can stand at the bottom, left or right edge of the screen: drag it by the Start button. Right-click the bar and open "Bar settings". There you will find dark and light themes, clear or color icons, height, spacing and glass transparency. The glass can be turned off. The bar can float over windows and take no screen space. For weak graphics cards there is a lighter glass, and on integrated graphics it turns on by itself.
 
 ## Languages
 
