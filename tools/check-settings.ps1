@@ -54,16 +54,17 @@ try {
   Row 0 610; "СВЕТЛАЯ ТЕМА: $((Saved).Theme)"; Shot; Key 0x26 8; Key 0x25; "СТРЕЛКА ВЛЕВО, тёмная: $((Saved).Theme)"; Wait-Ui 500
   $r = New-Object N+Box; $way = @(); Send (Panel) 0x201 1 100 158; Send (Panel) 0x202 0 100 158
   foreach ($k in 1..14) { [void][N]::GetWindowRect((Panel), [ref]$r); $way += "$($r.L),$($r.T)"; Wait-Ui 40 }; "ОТЪЕЗД: $($way -join ' ')"
-  Row 1 600; $a = (Saved).WallScene; Row 1 400; Row 3 500; Row 4 480; Row 5 600; Row 6 600; $b = Saved; "ДВИЖЕНИЕ: $($b.WallMotion)"; "ОБОИ: фон $a, назад $($b.WallScene), стекло $($b.WallGlass), плашка $($b.WallPlate), под песней $($b.WallTrack), включены = $($b.Wallpaper)"; Shot
-  Row 8 600; Row 9 480; $b = Saved; "МОНИТОРЫ: обои $($b.WallScreens), часы $($b.WallPlateOn)"; Shot
-  Page 2; [void][N]::GetWindowRect((Panel), [ref]$r); "ВЕРНУЛОСЬ: $($r.L),$($r.T)"
-  Page 2; Shot; Row 6; "НАГРУЗКА: $((Saved).ShowLoad), раздел остался"; Shot; Row 6
-  Page 3; Row 0; "СЕКУНДЫ: $((Saved).ClockSeconds)"; Shot
-  Page 4; Row 0; "ПОГРУЖЕНИЕ: $((Saved).DiveWindows)"; Shot; Row 0
+  Row 1 600; $a = (Saved).WallScene; Row 1 400; Row 2 500; Row 3 480; Row 4 600; Row 5 600; $b = Saved; "ДВИЖЕНИЕ: $($b.WallMotion)"; "ОБОИ: фон $a, назад $($b.WallScene), стекло $($b.WallGlass), плашка $($b.WallPlate), под песней $($b.WallTrack), включены = $($b.Wallpaper)"; Shot
+  Row 7 600; Row 8 480; $b = Saved; "МОНИТОРЫ: обои $($b.WallScreens), часы $($b.WallPlateOn)"; Shot
+  Page 2; Row 0; Row 1 600; Row 2 600; Row 3 600; Row 4; Row 5 600; $b = Saved; "ТЕКСТ: включён = $($b.WallLyrics), разметка $($b.WallLyricLayout), размер $($b.WallLyricSize), подсветка $($b.WallLyricFill), стекло $($b.WallLyricGlass), соседние $($b.WallLyricRest)"; Shot; Row 0
+  Page 3; [void][N]::GetWindowRect((Panel), [ref]$r); "ВЕРНУЛОСЬ: $($r.L),$($r.T)"
+  Page 3; Shot; Row 6; "НАГРУЗКА: $((Saved).ShowLoad), раздел остался"; Shot; Row 6
+  Page 4; Row 0; "СЕКУНДЫ: $((Saved).ClockSeconds)"; Shot
+  Page 5; Row 0; "ПОГРУЖЕНИЕ: $((Saved).DiveWindows)"; Shot; Row 0
   Key 0x09; Shot; Key 0x09; Shot
   Row 1; $a = (Saved).LightGlass; Shot; Row 1; "ЛЁГКОЕ СТЕКЛО: $a, потом $((Saved).LightGlass)"
   Key 0x26 8; Key 0x28 2; Key 0x27; Wait-Ui 600; "ЯЗЫК СТРЕЛКОЙ: $((Saved).Language)"; Shot
-  Page 2; Row 4; "ГОРОД: открылся = $((Popup 'Город') -ne 0), настройки закрылись = $((Panel) -eq 0)"
+  Page 3; Row 4; "ГОРОД: открылся = $((Popup 'Город') -ne 0), настройки закрылись = $((Panel) -eq 0)"
   $p = Popup 'Город'; Send $p 0x100 0x1B; Wait-Ui 300
   "БАР ЖИВ: $(-not $bar.HasExited)"
 } finally { & $exe --quit | Out-Null; if (-not $bar.WaitForExit(4000)) { 'ВЫХОД: ЗАВИС'; $bar.Kill() } }

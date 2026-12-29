@@ -88,4 +88,13 @@ sealed partial class Wall
         if (Demo.On) { room.Plan(DemoSong.Covers(CoverPixels).Select(c => new NextDisc(c, [])).ToList()); return; }
         if ((upcoming.After(Now) ?? (upcoming.For == Now ? upcoming.Ready : null)) is { } next) { room.Plan(next); room.Stock(played); }
     }
+
+    static float Average(ReadOnlySpan<float> levels, int from, int to)
+    {
+        var sum = 0f;
+        for (var i = from; i < to; i++) sum += levels[i];
+        return sum / (to - from);
+    }
+
+    static void Follow(ref float value, float to, float dt) => value += (to - value) * (1 - MathF.Exp(-dt * (to > value ? 3.5f : 1.6f)));
 }

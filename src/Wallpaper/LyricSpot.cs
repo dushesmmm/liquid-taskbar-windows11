@@ -76,25 +76,30 @@ static class LyricSpot
     static LyricPlace InRoom(Vector2 screen, float floor, bool vinyl, Vector4 view, LyricLayout layout)
     {
         var fine = screen.Y / view.Z;
+        var edge = screen.X * 0.05f;
         Vector2 On(float x, float y) => new(screen.X / 2 + (x - view.X) * fine, screen.Y / 2 - (y - view.Y) * fine);
         if (vinyl)
         {
-            const float left = -0.788f, wide = 0.425f, shade = 0.42f, top = -0.085f;
-            var start = On(left, top);
+            const float left = -0.788f, shade = 0.42f;
+            var start = On(left, -0.085f);
+            var (wide, middle) = (0.425f * fine, On(left, -0.20f));
+            // На узком мониторе конверта не видно, слова уходят под вертушку.
+            if (start.X < 0) (start, middle, wide, fine) = (new(edge, On(0, -0.345f).Y), new(edge, On(0, -0.395f).Y), screen.X - 2 * edge, MathF.Min(fine, screen.X));
             return layout switch
             {
-                LyricLayout.One => new(start, wide * fine, 0.062f * fine, true, shade, floor - start.Y, 0, floor),
-                LyricLayout.Column => Column(On(left, -0.20f), wide * fine, 0.032f * fine, true, shade, start.Y - 0.02f * fine, floor),
-                LyricLayout.Corner => new(start with { Y = floor }, wide * fine, 0.043f * fine, true, shade, (floor - start.Y) * 0.55f, 0, floor + 1),
-                _ => new(start, wide * fine, 0.043f * fine, true, shade, floor - start.Y, 0, floor),
+                LyricLayout.One => new(start, wide, 0.062f * fine, true, shade, floor - start.Y, 0, floor),
+                LyricLayout.Column => Column(middle, wide, 0.032f * fine, true, shade, start.Y - 0.02f * fine, floor),
+                LyricLayout.Corner => new(start with { Y = floor }, wide, 0.043f * fine, true, shade, (floor - start.Y) * 0.55f, 0, floor + 1),
+                _ => new(start, wide, 0.043f * fine, true, shade, floor - start.Y, 0, floor),
             };
         }
-        var under = On(0, -0.165f);
+        var (under, deep, roof, corner) = (On(0, -0.165f), On(0, -0.265f), On(0, -0.145f).Y, MathF.Max(edge, On(-0.667f, 0).X));
+        fine = MathF.Min(fine, screen.X / 1.4f); // узкий монитор показывает середину картины, буквы меряем по нему
         return layout switch
         {
             LyricLayout.One => new(under, 1.4f * fine, 0.098f * fine, false, 0.55f, floor - under.Y, 0, floor),
-            LyricLayout.Column => Column(On(0, -0.265f), 1.24f * fine, 0.044f * fine, false, 0.55f, On(0, -0.145f).Y, floor),
-            LyricLayout.Corner => new(On(-0.667f, 0) with { Y = floor }, 1.1f * fine, 0.056f * fine, true, 0.55f, (floor - under.Y) * 0.55f, 0, floor + 1),
+            LyricLayout.Column => Column(deep, 1.24f * fine, 0.044f * fine, false, 0.55f, roof, floor),
+            LyricLayout.Corner => new(new Vector2(corner, floor), 1.1f * fine, 0.056f * fine, true, 0.55f, (floor - under.Y) * 0.55f, 0, floor + 1),
             _ => new(under, 1.24f * fine, 0.066f * fine, false, 0.55f, floor - under.Y, 0, floor),
         };
     }
