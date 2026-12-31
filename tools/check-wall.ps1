@@ -53,7 +53,7 @@ try {
   Set-Look @{ WallScreens = 1; WallPlateOn = 1 }; Start-Sleep 2; [void](Shoot 'часы на втором')
   Set-Look @{ WallScreens = 1; WallPlateOn = 2 }; Start-Sleep 2; [void](Shoot 'часы на всех')
   Set-Look @{ WallScreens = 1; WallPlateOn = 3 }; Start-Sleep 2; [void](Shoot 'без часов')
-  foreach ($k in 0..8) { Set-Look @{ WallScreens = 2; WallScene = $k; WallPlateOn = 3 }; Start-Sleep -Milliseconds $(if ($k) { 2300 } else { 4000 })
+  foreach ($k in 0..8 + 12) { Set-Look @{ WallScreens = 2; WallScene = $k; WallPlateOn = 3 }; Start-Sleep -Milliseconds $(if ($k) { 2300 } else { 4000 })
     $p = Shoot "картина $k"; if ($p.Count -gt 1) { $s = [W]::Seam($p[0], $p[1]); "КАРТИНА $($k): стык {0:0.0}, рядом {1:0.0}, видеокарта $(Gpu $wall.Id 1)" -f $s[0], $s[1] } }
   $wall.Refresh(); "ПАМЯТЬ: $([int]($wall.PrivateMemorySize64 / 1MB)) МБ, жив = $(-not $wall.HasExited)"
 } finally {

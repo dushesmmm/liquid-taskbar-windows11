@@ -33,7 +33,7 @@ $stage = New-Object Stage $W, $H; $old = $env:WINDOWSBAR_DATA; $env:WINDOWSBAR_D
 try {
   if ($Scenes) {
     Set-Song '0,1'; Set-Look 0; $wall = Start-Wall 22; Wait-Ui 3000
-    foreach ($n in 1, 2, 3, 4, 5, 6, 7, 8, 0) { Set-Look $n; Wait-Ui 3500; $stage.Shot($W, $H, "$shots\room-scene-$n.png") }
+    foreach ($n in 1, 2, 3, 4, 5, 6, 7, 8, 12, 0) { Set-Look $n; Wait-Ui 3500; $stage.Shot($W, $H, "$shots\room-scene-$n.png") }
     return
   }
   if ($Words) {

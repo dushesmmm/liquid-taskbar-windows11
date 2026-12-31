@@ -179,7 +179,7 @@ sealed partial class Wall : IDisposable
         lyrics.Want(t, player.Length, s.WallLyrics && !Still, Room.Is(scene) && !Wide);
         caption.Want(Wide ? t : null, player.Length, false, true);
         bare = 0;
-        if (t == null) palette.Flow(Palette.Calm());
+        if (t == null) palette.Flow(scene == WallScene.Waves ? Palette.Red() : Palette.Calm());
         else if (t.Cover is { } cover) { palette.Flow(Palette.Of(cover, CoverPixels)); upcoming.Seen(t); room.Play(cover, Upcoming.Key(t.Title, t.Artist)); Plan(); }
         else bare = s.FindCovers ? 4 : 2; // обложка приходит чуть позже названия, цвет зря не дёргаем
         Lay();

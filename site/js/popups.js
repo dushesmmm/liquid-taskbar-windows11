@@ -35,6 +35,12 @@ export function previewPanel(p, app) {
   const b = button('shot', `<span>${t(app + 'Title')}</span>`, () => { peek(null); raise(app); closePanel(); }); b.append(c); p.append(b, button('ico', icons.cross, () => { peek(null); shut(app); closePanel(); }, t('close')));
   b.addEventListener('pointerenter', () => shown(w) && peek(app)); b.addEventListener('pointerleave', () => peek(null));
 }
+/** Окошко после обновления: NewsDialog.cs, тексты те же, что в src/News. */
+export function newsPanel(p, close) {
+  const title = t('newsIn').replace('{0}', '2.6.0'), row = el('div', 'acts'); p.ariaLabel = title; p.append(el('h2', '', title));
+  [icons.palette, icons.keyboard, icons.bell].forEach((icon, i) => { const [name, text] = t('news' + (i + 1)).split('|'); p.append(el('div', 'item', `${icon}<div><b>${name}</b><p>${text}</p></div>`)); });
+  row.append(button('', t('newsAll'), () => { window.open('https://github.com/dushesmmm/liquid-taskbar-windows11/releases', '_blank', 'noopener'); close(); }), button('', t('newsOk'), close)); p.append(row);
+}
 on('panel', n => { if (!n?.startsWith('preview')) peek(null); });
 
 export function menuPanel(p, close, rows) {

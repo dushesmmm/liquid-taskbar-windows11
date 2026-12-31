@@ -52,6 +52,9 @@ sealed class Palette
     /// <summary>Музыки нет: спокойный синий.</summary>
     public static Vector3[] Calm() => Ladder(i => Polar(0.13f, 4.45f - 0.12f * i));
 
+    /// <summary>«Волны» без музыки красные с чёрным.</summary>
+    public static Vector3[] Red() => [new(0.10f, 0, 0), new(0.42f, 0.17f, 0.05f), new(0.63f, 0.24f, 0.09f), new(0.66f, 0.225f, 0.115f), new(0.72f, 0.18f, 0.11f)];
+
     /// <summary>У песни нет обложки: у каждой свой оттенок, всегда один и тот же.</summary>
     public static Vector3[] Of(string song)
     {

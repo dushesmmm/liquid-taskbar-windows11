@@ -1,0 +1,4 @@
+# 2.6.0
+E790 | Waves background | Live wallpaper with black lines, colored by the album cover. Red when nothing plays. Settings, Wallpaper.
+E775 | Input language on the bar | Left of the clock. Click to switch, right-click the clock to hide it or bring it back.
+E789 | What's new window | Appears once after an update. Open it again from Settings, System.

@@ -1,6 +1,7 @@
 // Слова настроек, меню и блоков бара. Русские и китайские названия те же, что в самой программе.
 export const more = {
   en: {
+    tongue: 'Input language', tongueNote: 'Left of the clock, if you have more than one', hide: 'Hide', tongueSet: 'Language settings', news: 'What\'s new', newsIn: 'What\'s new in {0}', newsAll: 'All changes', newsOk: 'Got it', news1: 'Waves background|Live wallpaper with black lines, colored by the album cover. Red when nothing plays. Settings, Wallpaper.', news2: 'Input language on the bar|Left of the clock. Click to switch, right-click the clock to hide it or bring it back.', news3: 'What\'s new window|Appears once after an update. Open it again from Settings, System.',
     closeIt: 'Close',    live: 'Live wallpaper', liveNote: 'Cover-coloured background, clock and music', scene: 'Background', plateGlass: 'Card glass', clean: 'Clear', frost: 'Frosted', thick: 'Thick', none: 'None',
     plate: 'Card', classic: 'Classic', coverPlate: 'Cover', slim: 'Slim', clockPlate: 'Clock', track: 'Under the song', bars: 'Bars', time: 'Time',
     wave: 'Wave', nothingHere: 'Nothing', monitors: 'Monitors', main: 'Main', all: 'All', joined: 'One picture', plateOn: 'Clock and song', other: 'Second',
@@ -22,6 +23,7 @@ export const more = {
     minute: 'Last minute', cities: 'London|New York|Reykjavik|Tokyo', feelsLike: 'Feels like {0}°', windNow: 'Wind {0} m/s',
   },
   ru: {
+    tongue: 'Язык ввода', tongueNote: 'Слева от времени, если языков больше одного', hide: 'Скрыть', tongueSet: 'Настройки языка', news: 'Что нового', newsIn: 'Что нового в {0}', newsAll: 'Все изменения', newsOk: 'Понятно', news1: 'Фон «Волны»|Живые обои с чёрными линиями в цветах обложки. Без музыки красные. Настройки, «Обои».', news2: 'Язык ввода на баре|Слева от времени. Клик переключает, убрать и вернуть можно правым кликом по часам.', news3: 'Окошко «Что нового»|Показывается один раз после обновления. Открыть снова: настройки, «Система».',
     closeIt: 'Закрыть',    live: 'Живые обои', liveNote: 'Фон в цветах обложки, часы и музыка', scene: 'Фон', plateGlass: 'Стекло плашки', clean: 'Чистое', frost: 'Матовое', thick: 'Толстое', none: 'Нет',
     plate: 'Плашка', classic: 'Обычная', coverPlate: 'Обложка', slim: 'Строка', clockPlate: 'Часы', track: 'Под песней', bars: 'Столбики', time: 'Время',
     wave: 'Дорожка', nothingHere: 'Ничего', monitors: 'Мониторы', main: 'Главный', all: 'Все', joined: 'Одна картина', plateOn: 'Часы и песня', other: 'Второй',
@@ -43,6 +45,7 @@ export const more = {
     minute: 'За минуту', cities: 'Лондон|Нью-Йорк|Рейкьявик|Токио', feelsLike: 'Ощущается {0}°', windNow: 'Ветер {0} м/с',
   },
   zh: {
+    tongue: '输入语言', tongueNote: '有多种语言时显示在时钟左侧', hide: '隐藏', tongueSet: '语言设置', news: '新功能', newsIn: '{0} 的新功能', newsAll: '所有更改', newsOk: '知道了', news1: '“波浪”背景|带黑色线条的动态壁纸，颜色取自专辑封面，没有音乐时为红色。在设置的“壁纸”中选择。', news2: '任务栏显示输入语言|位于时钟左侧。单击切换，右键单击时钟可隐藏或重新显示。', news3: '“新功能”窗口|更新后显示一次。可在设置的“系统”中再次打开。',
     closeIt: '关闭',    live: '动态壁纸', liveNote: '封面配色背景、时钟和音乐', scene: '背景', plateGlass: '卡片玻璃', clean: '清透', frost: '磨砂', thick: '厚实', none: '无',
     plate: '卡片', classic: '经典', coverPlate: '封面', slim: '细条', clockPlate: '时钟', track: '歌曲下方', bars: '频谱', time: '时间',
     wave: '波形', nothingHere: '无', monitors: '显示器', main: '主显示器', all: '全部', joined: '连成一幅', plateOn: '时钟和歌曲', other: '副显示器',

@@ -31,6 +31,7 @@ static class BarMenu
             new(T("Секунды"), () => Clock(() => s.ClockSeconds = !s.ClockSeconds), s.ClockSeconds),
             new(T("День недели"), () => Clock(() => s.ClockWeekday = !s.ClockWeekday), s.ClockWeekday),
             new(T("Дата"), () => Clock(() => s.ClockDate = !s.ClockDate), s.ClockDate),
+            new(T("Язык ввода"), BarHost.ToggleLanguage, s.ShowLanguage),
             MenuItem.Line,
             new(T("Настройки времени"), () => Shell.Open("ms-settings:dateandtime")));
 
@@ -40,6 +41,18 @@ static class BarMenu
             Settings.Current.Save();
             BarHost.ClockChanged();
         }
+    }
+
+    public static void ShowForLanguage(BarItem item, BarWindow bar)
+    {
+        var target = InputLanguage.Target; // меню сейчас заберёт фокус
+        ShowWith(item, bar,
+        [
+            .. InputLanguage.All.Select(l => new MenuItem(InputLanguage.Name(l), () => InputLanguage.Switch(target, l), l == InputLanguage.Now)),
+            MenuItem.Line,
+            new(T("Скрыть"), BarHost.ToggleLanguage),
+            new(T("Настройки языка"), () => Shell.Open("ms-settings:regionlanguage")),
+        ]);
     }
 
     /// <summary>Несколько окон, а живых картинок нет: выбираем по названию.</summary>

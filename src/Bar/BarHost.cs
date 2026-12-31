@@ -48,7 +48,7 @@ sealed partial class BarHost : Window
         Rebuild(); Dimmer.Apply();
         SyncTaskbar();
         Win32.SetTimer(Hwnd, TickTimer, 1000, 0); TickClock();
-        KeysChanged(); ListenUpdates();
+        KeysChanged(); ListenUpdates(); WatchLanguage();
         if (Program.ShowTray) TrayWindow.Start(() => Win32.PostMessageW(hwnd, TrayMessage, 0, 0));
         onWindow = OnWindowEvent;
         // FOREGROUND; CAPTURESTART; MINIMIZE; CREATE..REORDER; LOCATIONCHANGE; CLOAKED, UNCLOAKED
@@ -93,13 +93,13 @@ sealed partial class BarHost : Window
     {
         Motion.Refresh(); GlassCost.Look(Screen.ForBar().Select(s => s.Handle));
         static string Of(Rect r) => $"{r.Left},{r.Top},{r.Right},{r.Bottom}";
-        return $"{Theme.Current}|{Motion.Enabled}|{GlassCost.Light}|" + string.Join('|', Screen.ForBar().Select(s => $"{s.Handle}:{Of(s.Bounds)}:{(Taskbar.Replaced ? "" : Of(s.Work))}:{s.Floor}:{s.Scale}"));
+        return $"{Theme.Current}|{Motion.Enabled}|{GlassCost.Light}|{LanguageItem.Wanted}|" + string.Join('|', Screen.ForBar().Select(s => $"{s.Handle}:{Of(s.Bounds)}:{(Taskbar.Replaced ? "" : Of(s.Work))}:{s.Floor}:{s.Scale}"));
     }
 
     void Rebuild()
     {
         var open = SettingsPanel.Keep();
-        Dive.Stop(); VolumeToast.Drop(); Motion.Refresh();
+        Dive.Stop(); VolumeToast.Drop(); WatchLanguage(); Motion.Refresh();
         bars.ForEach(b => b.Dispose());
         bars.Clear();
         shape = Shape();
@@ -197,7 +197,7 @@ sealed partial class BarHost : Window
         {
             case 0x113 when w == TickTimer:
                 if (!Whole()) return 0;
-                Tick(); TrialDialog.Check(bars[0].Screen);
+                Tick(); CheckDialogs();
                 return 0;
             case 0x113 when w == RebuildTimer:
                 Win32.KillTimer(Hwnd, RebuildTimer);
@@ -224,12 +224,9 @@ sealed partial class BarHost : Window
                 return 0;
             case 0x113 when w == FrontTimer: FrontChanged(); return 0;
             case 0x113 when w == CoverTimer: Win32.KillTimer(Hwnd, CoverTimer); CheckFullscreen(); return 0;
-            case 0x113 when w == ReserveTimer:
-                SyncReserve();
-                return 0;
-            case 0x113 when w == GuardTimer:
-                SyncTaskbar();
-                return 0;
+            case 0x113 when w == ReserveTimer: SyncReserve(); return 0;
+            case 0x113 when w == GuardTimer: SyncTaskbar(); return 0;
+            case LanguageMessage: bars.ForEach(b => b.UpdateLanguage()); return 0;
             case 0x113 when w == IconTimer:
                 WarmIcons();
                 return 0;

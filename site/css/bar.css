@@ -35,9 +35,10 @@
 .it.weather{gap:.4em;padding:0 .8em}.it.weather svg{width:1.8em;height:1.8em}.it.weather span{font-size:1.3em;font-weight:600}
 .it.num{gap:.6em;width:6.6em;padding-left:.8em;justify-content:flex-start}.it.num svg,.it.wifi svg,.it.volume svg{width:1.6em;height:1.6em}.it.wifi,.it.volume{min-width:3.2em}.it.num span{font-size:1.3em;font-weight:600;font-variant-numeric:tabular-nums}
 .bar [hidden]{display:none}.faint .song canvas,.faint .player canvas{filter:grayscale(1);opacity:.7}
+.it.tongue span{font-size:1.3em;font-weight:600}
 .it.clock{padding:0 .8em;text-align:center}
 .plain .isle,.plain .panel{background:#ffffff1f;backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px #ffffff59,0 8px 24px #0005}
-@media(max-width:900px){.isle.claude,.isle.load,.song span,.it.weather{display:none}.song{width:auto;padding:0 .3em}.bar{gap:6px}}
+@media(max-width:900px){.isle.claude,.isle.load,.song span,.it.weather,.it.tongue{display:none}.song{width:auto;padding:0 .3em}.bar{gap:6px}}
 @media(max-width:520px){.it.wifi,.it.volume,.isle.music .pulse{display:none}.appb{width:3.6em}}
 @media(max-width:400px){.bar{gap:4px;font-size:9px}.isle.music{display:none}}
 @media(max-width:1240px){.isle.load{display:none}}

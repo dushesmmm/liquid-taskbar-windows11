@@ -53,7 +53,7 @@ Cover, scrolling title and bars that follow the sound. While Spotify is open the
 
 <p align="center"><img src="docs/images/wallpaper.webp" width="800" alt="The wallpaper changes color with the song"></p>
 
-The background takes its colors from the album cover and flows into new ones when the song changes. There are eleven backgrounds: silk, liquid color, mountains, drops, aurora, orbit, reeded glass, dunes, Everest and two rooms. In the middle are the clock, the date and the song, with bars or track time under it. The card comes in four layouts. Its glass can be clear, frosted or thick, or you can remove the glass.
+The background takes its colors from the album cover and flows into new ones when the song changes. There are twelve backgrounds: silk, liquid color, mountains, drops, aurora, orbit, reeded glass, dunes, Everest, waves and two rooms. In the middle are the clock, the date and the song, with bars or track time under it. The card comes in four layouts. Its glass can be clear, frosted or thick, or you can remove the glass.
 
 <p align="center"><img src="docs/images/rooms.webp" width="800" alt="Vinyl and Six discs"></p>
 
@@ -91,7 +91,7 @@ Not tested: scaling above 100%, monitors with different scaling, tablets, AMD an
 
 On my computer the bar starts in 0.2 seconds, uses about 35 MB of its own memory and up to 0.3% of the CPU when idle.
 
-Missing: buttons and replies inside notifications, input language switcher, virtual desktops in Win+Tab. Windows 10 is not supported.
+Missing: buttons and replies inside notifications, virtual desktops in Win+Tab. Windows 10 is not supported.
 
 ## If something goes wrong
 

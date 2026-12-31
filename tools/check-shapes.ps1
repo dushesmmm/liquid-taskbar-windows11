@@ -34,8 +34,8 @@ $cw = 480; $ch = [int]($cw * $H / $W); $sheet = [Drawing.Bitmap]::new($cw * 4, $
 Set-Look 11; $wall = Start-Process $exe '--wallpaper --demo' -PassThru; Wait-Ui 5000
 try {
   $k = 0
-  foreach ($n in $(if ($Rooms) { 11, 10 } else { 11, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8 })) {
-    Set-Look $n; Wait-Ui $(if ($n -ge 10) { 4500 } else { 1300 }); $f = "$shots\shape-$Shape-$n.png"; $stage.Shot($W, $H, $f)
+  foreach ($n in $(if ($Rooms) { 11, 10 } else { 11, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 })) {
+    Set-Look $n; Wait-Ui $(if ($n -in 10, 11) { 4500 } else { 1300 }); $f = "$shots\shape-$Shape-$n.png"; $stage.Shot($W, $H, $f)
     $i = [Drawing.Image]::FromFile($f); $g.DrawImage($i, ($k % 4) * $cw, [Math]::Floor($k / 4) * $ch, $cw, $ch); $i.Dispose(); $k++
   }
   $sheet.Save("$shots\shape-$Shape.png")

@@ -61,8 +61,8 @@ static class SettingsPages
     static void Walls(SettingsPanel p)
     {
         p.Toggle(T("Живые обои"), T("Фон в цветах обложки, часы и музыка"), () => S.Wallpaper, () => { S.Wallpaper = !S.Wallpaper; S.Save(); WallLink.Sync(); });
-        WallScene[] scenes = [WallScene.Beosound, WallScene.Vinyl, .. Enum.GetValues<WallScene>().Where(x => !Room.Is(x))];
-        p.Pick(T("Фон"), "", [T("Шесть дисков"), T("Винил"), T("Шёлк"), T("Жидкий цвет"), T("Горы"), T("Капли"), T("Сияние"), T("Орбита"), T("Рифлёное стекло"), T("Дюны"), T("Эверест"), T("У каждой песни свой")], Array.IndexOf(scenes, S.WallScene), i => Change(() => S.WallScene = scenes[i]));
+        WallScene[] scenes = [WallScene.Beosound, WallScene.Vinyl, .. Enum.GetValues<WallScene>().Where(x => !Room.Is(x) && x != WallScene.Auto), WallScene.Auto];
+        p.Pick(T("Фон"), "", [T("Шесть дисков"), T("Винил"), T("Шёлк"), T("Жидкий цвет"), T("Горы"), T("Капли"), T("Сияние"), T("Орбита"), T("Рифлёное стекло"), T("Дюны"), T("Эверест"), T("Волны"), T("У каждой песни свой")], Array.IndexOf(scenes, S.WallScene), i => Change(() => S.WallScene = scenes[i]));
         var plate = !Room.Is(S.WallScene);
         if (plate) p.Choice(T("Стекло плашки"), [T("Чистое"), T("Матовое"), T("Толстое"), T("Нет")], (int)S.WallGlass, i => Change(() => S.WallGlass = (WallGlass)i));
         if (plate) p.Choice(T("Плашка"), [T("Обычная"), T("Обложка"), T("Строка"), T("Часы")], (int)S.WallPlate, i => Change(() => S.WallPlate = (WallPlate)i));
@@ -124,6 +124,7 @@ static class SettingsPages
             if (S.ShowWeather) p.Bar.Services.Weather.Refresh();
         });
         p.Link(T("Город"), S.WeatherPlace ?? T("Не выбран"), Next, () => PlacePanel.Open(p.Bar, null));
+        p.Toggle(T("Язык ввода"), T("Слева от времени, если языков больше одного"), () => S.ShowLanguage, BarHost.ToggleLanguage);
         p.Toggle(T("Лимит Claude"), "", () => S.ShowTokens, () => Rebuild(() => S.ShowTokens = !S.ShowTokens));
         p.Toggle(T("Процессор и память"), "", () => S.ShowLoad, () => Rebuild(() => S.ShowLoad = !S.ShowLoad));
         p.Toggle(T("Видеокарта"), "", () => S.ShowGpu, () => Rebuild(() => S.ShowGpu = !S.ShowGpu));
@@ -169,6 +170,7 @@ static class SettingsPages
         p.Toggle(T("Искать обновления раз в день"), T("Спрашивает GitHub, сам не ставит"), () => S.CheckUpdates, () => { S.CheckUpdates = !S.CheckUpdates; S.Save(); BarHost.AskUpdates(); });
         var (say, press) = Update();
         p.Link(T("Обновления"), say, "\uE72C", press);
+        p.Link(T("Что нового"), "", Next, () => NewsDialog.Open(p.Bar.Screen));
         p.Link(T("О программе"), T("Версия {0}", typeof(SettingsPages).Assembly.GetName().Version!.ToString(3)), Out, () => Shell.Open(Site));
     }
 

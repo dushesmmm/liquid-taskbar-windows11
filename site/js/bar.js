@@ -8,7 +8,7 @@ import * as wins from './windows.js';
 import { openPanel, closePanel, current, place } from './panels.js';
 import { startPanel } from './start.js';
 import { calcPanel } from './calc.js';
-import { calendarPanel, previewPanel, menuPanel } from './popups.js';
+import { calendarPanel, previewPanel, menuPanel, newsPanel } from './popups.js';
 import { quickPanel } from './quick.js';
 import { claudeRing, claudePanel } from './claude.js';
 import { weatherPanel, weather, degrees, cityRows } from './weather.js';
@@ -48,6 +48,7 @@ export function buildBar(root) {
 
   const status = [b('wifi', icons.wifi, () => quick(parts.wifiB)), b('volume', icons.volume + '<span></span>', () => quick(parts.volumeB)),
     b('weather', icons.cloud + '<span></span>', () => openPanel('weather', parts.weatherB, weatherPanel)),
+    b('tongue', '<span></span>', () => set({ tongue: 1 - state.tongue })),
     b('clock', '<span><b></b><small></small></span>', () => openPanel('calendar', parts.clockB, calendarPanel))];
   isle('status', ...status);
   parts.volumeB.addEventListener('wheel', e => { e.preventDefault(); set({ volume: Math.min(100, Math.max(0, state.volume - Math.sign(e.deltaY) * 4)) }); emit('did', 'volume'); }, { passive: false });
@@ -63,6 +64,10 @@ export function buildBar(root) {
 const quick = at => openPanel('quick', at, p => quickPanel(p, at));
 export const openStart = text => openPanel('startmenu', parts.startB, (p, close) => startPanel(p, close, text), { spot: (d, e) => ({ x: (d.width - e.offsetWidth) / 2, y: Math.max(12, (d.height - e.offsetHeight) / 2) }) });
 export const openSettings = page => { closePanel(); return openPanel('settings', bar, (p, close) => settingsPanel(p, close, typeof page === 'string' ? page : undefined), { x: bar.closest('.desk').clientWidth / 2, spot: settingsSpot }); };
+/** Языки ввода для показа: английский и язык страницы, у английской страницы второй - русский. */
+export const tongues = () => [['EN', 'English'], state.lang === 'zh' ? ['ZH', '中文'] : ['RU', 'Русский']];
+/** «Что нового» посреди стола, как в программе после обновления. */
+export const openNews = () => { closePanel(); openPanel('news', bar, newsPanel, { spot: (d, e) => ({ x: (d.width - e.offsetWidth) / 2, y: Math.max(12, (d.height - e.offsetHeight) / 2) }) }); };
 /** Выбор города: из настроек, как в программе. */
 export const openCities = () => { closePanel(); openPanel('menu', parts.weatherB.offsetWidth ? parts.weatherB : bar, (p, close) => menuPanel(p, close, cityRows())); };
 export const openPreview = app => openPanel('preview:' + app, icon(app), p => previewPanel(p, app), { hover: true });
@@ -109,6 +114,7 @@ export function refresh() {
   parts.song.ariaLabel = `${s.title}, ${s.artist}`; parts.weatherB.ariaLabel = degrees() + ' ' + t('weather');
   parts.weatherB.querySelector('svg').outerHTML = icons[weather().icon]; parts.weatherB.querySelector('span').textContent = degrees();
   parts.music.hidden = !state.showMusic; parts.weatherB.hidden = !state.showWeather; parts.claude.hidden = !state.showClaude;
+  const [code, name] = tongues()[state.tongue]; parts.tongueB.hidden = !state.showTongue; parts.tongueB.querySelector('span').textContent = code; parts.tongueB.ariaLabel = `${t('tongue')}: ${name}`;
   parts.cpuB.hidden = parts.memoryB.hidden = !state.showLoad; parts.gpuB.hidden = !state.showGpu; parts.load.hidden = !state.showLoad && !state.showGpu;
   parts.volumeB.querySelector('span').textContent = state.volume; parts.volumeB.classList.toggle('muted', !state.volume); claudeRing(parts.claudeB);
   parts.song.querySelector('i').replaceChildren(cover(s.c, 96));

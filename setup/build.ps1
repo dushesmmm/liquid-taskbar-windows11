@@ -1,7 +1,10 @@
 ﻿# Собирает установщик: dist\LiquidTaskbarSetup.exe. Бар и .NET 8 лежат внутри. Нужен только .NET SDK 8.
 param([string]$Version = '1.0.0')
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot; $work = "$root\dist\work"; $app = "$work\app"
+$root = Split-Path $PSScriptRoot
+# После обновления бар показывает «Что нового». Без текста о новой версии выпуск не собираем.
+if ($PSBoundParameters.ContainsKey('Version')) { Get-ChildItem "$root\src\News\*.txt" | ForEach-Object { if (-not (Select-String -LiteralPath $_.FullName -SimpleMatch "# $Version" -Quiet)) { throw "в $($_.Name) нет новостей версии $Version" } } }
+$work = "$root\dist\work"; $app = "$work\app"
 if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item -ItemType Directory -Force $work | Out-Null
 # Своя папка сборки: иначе файлы с .NET внутри перемешаются с обычной сборкой из src\bin.

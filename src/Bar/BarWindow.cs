@@ -28,6 +28,7 @@ sealed partial class BarWindow : GlassWindow
     readonly List<LoadItem> loads = [];
     readonly ClaudeItem? claude;
     readonly WeatherItem? weather;
+    readonly LanguageItem? language;
     readonly TrackItem? track;
     readonly VisualizerItem? visualizer;
     BarItem? hovered;
@@ -67,7 +68,8 @@ sealed partial class BarWindow : GlassWindow
         volume = new(services.Volume, theme, Scale);
         clock = new(theme, Scale);
         if (Weather.Enabled) weather = new(services.Weather, theme, Scale);
-        Add("status", weather == null ? [network, volume, clock] : [network, volume, weather, clock]);
+        if (LanguageItem.Wanted) language = new(theme, Scale);
+        Add("status", [.. new BarItem?[] { network, volume, weather, language, clock }.OfType<BarItem>()]);
         SortBlocks();
 
         input = new InputWindow(Pointer);
@@ -178,6 +180,7 @@ sealed partial class BarWindow : GlassWindow
         weather.Update();
         Layout(); // ширина зависит от числа
     }
+    public void UpdateLanguage() => language?.Update();
     public void UpdateClaude() => claude?.Update();
 
     public void UpdateMusic()

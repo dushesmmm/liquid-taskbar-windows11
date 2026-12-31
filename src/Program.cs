@@ -43,6 +43,7 @@ static class Program
     static void Prepare(string[] args)
     {
         Settings.Load();
+        Sys.News.Start();
         if (args.Contains("--all-screens")) Screen.Override = true;
         CanReplace = !args.Contains("--try");
         Taskbar.Replaced = CanReplace && !Settings.Current.NativeTaskbar;

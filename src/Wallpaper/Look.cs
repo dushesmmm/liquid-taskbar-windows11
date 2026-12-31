@@ -1,7 +1,7 @@
 namespace WindowsBar.Wallpaper;
 
 /// <summary>Auto - у каждой песни свой фон, кроме комнат. Номера лежат в настройках, новые - только в конец.</summary>
-enum WallScene { Silk, Liquid, Peaks, Drops, Aurora, Orbit, Reeded, Dunes, Everest, Auto, Vinyl, Beosound }
+enum WallScene { Silk, Liquid, Peaks, Drops, Aurora, Orbit, Reeded, Dunes, Everest, Auto, Vinyl, Beosound, Waves }
 enum WallGlass { Clear, Frost, Thick, None }
 enum WallPlate { Classic, Cover, Slim, Clock }
 /// <summary>Сколько видеокарты можно брать. Still - фон стоит и перерисовывается только при смене песни.</summary>
@@ -34,8 +34,8 @@ static class WallCost
         if (Room.Is(scene)) return (1, light ? 30 : 48); // свет готов заранее, экономить нечего
         var soft = scene is WallScene.Silk or WallScene.Liquid or WallScene.Aurora; // без мелких деталей
         if (motion == WallMotion.Smooth) return light ? (soft ? 0.6f : 0.75f, 30) : (soft ? 0.6f : 1, 48);
-        // У капель и рифлей резкий край на гладком фоне: на 20-36 кадрах видно, как он прыгает. Остальное ползёт медленно, а мелкие детали гор мылить нельзя.
-        return scene is WallScene.Drops or WallScene.Reeded ? (light ? 0.75f : 0.9f, light ? 36 : 48) : (soft ? 0.5f : light ? 0.75f : 1, 24);
+        // У капель, рифлей и волн резкий край на гладком фоне: на 20-36 кадрах видно, как он прыгает. Остальное ползёт медленно, а мелкие детали гор мылить нельзя.
+        return scene is WallScene.Drops or WallScene.Reeded or WallScene.Waves ? (light ? 0.75f : 0.9f, light ? 36 : 48) : (soft ? 0.5f : light ? 0.75f : 1, 24);
     }
 }
 

@@ -105,6 +105,10 @@ sealed class Settings
     public bool ClockSeconds { get; set; }
     public bool ClockWeekday { get; set; } = true;
     public bool ClockDate { get; set; } = true;
+    /// <summary>Язык ввода слева от времени. С одним языком блока нет в любом случае.</summary>
+    public bool ShowLanguage { get; set; } = true;
+    /// <summary>Версия, новости которой уже показали, см. News.</summary>
+    public string? NewsSeen { get; set; }
     public bool AllScreens { get; set; }
     public ThemeMode Theme { get; set; }
     /// <summary>Код языка, null - как в Windows.</summary>

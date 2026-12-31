@@ -15,7 +15,7 @@ const ui = {
     bluetooth: 'Bluetooth', on: 'On', off: 'Off', home: 'Home', dark: 'Dark theme', brightness: 'Brightness',
     settings: 'Settings', wallpaper: 'Wallpaper', height: 'Bar height', clear: 'Glass transparency', glass: 'Glass',
     today: 'Today', prev: 'Previous month', nextMonth: 'Next month', history: 'Last calculations',
-    silk: 'Silk', liquid: 'Liquid color', peaks: 'Mountains', drops: 'Drops', aurora: 'Aurora', orbit: 'Orbit', reeded: 'Reeded glass', dunes: 'Dunes', everest: 'Everest',
+    silk: 'Silk', liquid: 'Liquid color', peaks: 'Mountains', drops: 'Drops', aurora: 'Aurora', orbit: 'Orbit', reeded: 'Reeded glass', dunes: 'Dunes', everest: 'Everest', waves: 'Waves',
   },
   ru: {
     start: 'Пуск', music: 'Музыка', pause: 'Играть или пауза', nextSong: 'Следующая песня', wifi: 'Wi-Fi', volume: 'Громкость', weather: 'Погода', clock: 'Календарь', claude: 'Лимит Claude Code: 38%',
@@ -27,7 +27,7 @@ const ui = {
     bluetooth: 'Bluetooth', on: 'Вкл', off: 'Выкл', home: 'Дом', dark: 'Тёмная тема', brightness: 'Яркость',
     settings: 'Настройки', wallpaper: 'Обои', height: 'Высота бара', clear: 'Прозрачность стекла', glass: 'Стекло',
     today: 'Сегодня', prev: 'Прошлый месяц', nextMonth: 'Следующий месяц', history: 'Последние подсчёты',
-    silk: 'Шёлк', liquid: 'Жидкий цвет', peaks: 'Горы', drops: 'Капли', aurora: 'Сияние', orbit: 'Орбита', reeded: 'Рифлёное стекло', dunes: 'Дюны', everest: 'Эверест',
+    silk: 'Шёлк', liquid: 'Жидкий цвет', peaks: 'Горы', drops: 'Капли', aurora: 'Сияние', orbit: 'Орбита', reeded: 'Рифлёное стекло', dunes: 'Дюны', everest: 'Эверест', waves: 'Волны',
   },
   zh: {
     start: '开始', music: '音乐', pause: '播放或暂停', nextSong: '下一首', wifi: 'Wi-Fi', volume: '音量', weather: '天气', clock: '日历', claude: 'Claude Code 用量：38%',
@@ -39,7 +39,7 @@ const ui = {
     bluetooth: '蓝牙', on: '已开启', off: '已关闭', home: '家', dark: '深色主题', brightness: '亮度',
     settings: '设置', wallpaper: '壁纸', height: '任务栏高度', clear: '玻璃透明度', glass: '玻璃',
     today: '今天', prev: '上个月', nextMonth: '下个月', history: '最近的计算',
-    silk: '丝绸', liquid: '流动色彩', peaks: '群山', drops: '水滴', aurora: '极光', orbit: '轨道', reeded: '棱纹玻璃', dunes: '沙丘', everest: '珠穆朗玛峰',
+    silk: '丝绸', liquid: '流动色彩', peaks: '群山', drops: '水滴', aurora: '极光', orbit: '轨道', reeded: '棱纹玻璃', dunes: '沙丘', everest: '珠穆朗玛峰', waves: '波浪',
   },
 };
 

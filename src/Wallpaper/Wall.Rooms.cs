@@ -27,7 +27,8 @@ sealed partial class Wall
     {
         var sum = 0;
         foreach (var ch in Name(t)) sum = unchecked(sum * 31 + ch);
-        return (WallScene)((sum & 0xFFFFFF) % (int)WallScene.Auto);
+        var n = (sum & 0xFFFFFF) % ((int)WallScene.Auto + 1);
+        return n == (int)WallScene.Auto ? WallScene.Waves : (WallScene)n; // «Волны» по номеру стоят после комнат
     }
 
     // Насколько мелко и как часто рисовать: по настройке и по тому, успевает ли видеокарта.

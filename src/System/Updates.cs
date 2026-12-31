@@ -12,6 +12,7 @@ static class Updates
 
     const string Repo = "dushesmmm/liquid-taskbar-windows11", File = "LiquidTaskbarSetup.exe";
     public const string Page = $"https://github.com/{Repo}/releases/latest";
+    public static string PageOf(Version v) => $"https://github.com/{Repo}/releases/tag/v{v.ToString(3)}";
     static readonly HttpClient http = Client();
 
     public static Stage Now { get; private set; }

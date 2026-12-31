@@ -6,12 +6,13 @@ import * as wins from './windows.js';
 import { openPanel, closePanel } from './panels.js';
 import { menuPanel } from './popups.js';
 import { nope } from './tips.js';
-import { launch, mute, openSettings, openCities } from './bar.js';
+import { launch, mute, openSettings, openCities, tongues } from './bar.js';
 
 const flip = (name, key) => [t(name), () => set({ [key]: !state[key] }), state[key]];
 const only = (name, at) => [t(name), () => nope(at)]; // в программе работает, браузеру нельзя
 const ROWS = {
-  clock: at => [flip('seconds', 'seconds'), flip('weekday', 'weekday'), flip('date', 'date'), null, only('timeSet', at)],
+  clock: at => [flip('seconds', 'seconds'), flip('weekday', 'weekday'), flip('date', 'date'), flip('tongue', 'showTongue'), null, only('timeSet', at)],
+  tongue: at => [...tongues().map(([, name], i) => [name, () => set({ tongue: i }), state.tongue === i]), null, [t('hide'), () => set({ showTongue: false })], only('tongueSet', at)],
   volume: at => [[t(state.volume ? 'mute' : 'unmute'), mute], flip('volKeys', 'volumeKeys'), only('mixer', at), only('soundSet', at)],
   wifi: at => [only('netSet', at)],
   music: () => [[t(sound.isPlaying() ? 'stop' : 'play'), () => sound.toggle()], [t('nextTrack'), () => sound.next()], [t('prevSong'), () => sound.next(-1)], null, flip('glassCover', 'glassCover')],

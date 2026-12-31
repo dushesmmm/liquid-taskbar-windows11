@@ -35,6 +35,7 @@ sealed partial class Player
         (this.changed, side) = (changed, (uint)cover);
         if (Demo.On) // настоящие плееры не слушаем
         {
+            if (Environment.GetEnvironmentVariable("WINDOWSBAR_DEMO_SILENT") != null) return; // музыки нет
             DemoSong.Read();
             track = DemoSong.Now(cover);
             Run(ShowDemo);

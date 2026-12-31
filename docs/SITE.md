@@ -31,6 +31,7 @@
 | `netPanel` в `js/load.js` | `NetworkPopup.cs`, `Chart.cs` |
 | `js/song.js` | `MusicPanel.cs` |
 | `js/weather.js`, `calendarPanel` и `previewPanel` в `js/popups.js` | `WeatherItem.cs`, `CalendarPopup.cs`, `PreviewPopup.cs` |
+| `newsPanel` в `js/popups.js` | `NewsDialog.cs`, `src/News` |
 | `js/start.js` | `StartPopup.cs`, `StartRows.cs` |
 | `js/settings.js` | `SettingsPages.cs`, `SettingsPanel.cs` |
 | `js/reorder.js` | `PointerState.cs`, `BarWindow.Blocks.cs` |

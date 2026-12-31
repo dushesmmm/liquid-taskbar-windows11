@@ -4,13 +4,13 @@ import { state, set, emit, el, button } from './state.js';
 import { slider } from './popups.js';
 import { song } from './sound.js';
 import { cityNames } from './weather.js';
-import { openSettings, openCities } from './bar.js';
+import { openSettings, openCities, openNews } from './bar.js';
 import { icons } from './icons.js';
 import { place } from './panels.js';
 
 const REPO = 'https://github.com/dushesmmm/liquid-taskbar-windows11';
 
-export const SCENES = ['silk', 'liquid', 'peaks', 'drops', 'aurora', 'orbit', 'reeded', 'dunes', 'everest'];
+export const SCENES = ['silk', 'liquid', 'peaks', 'drops', 'aurora', 'orbit', 'reeded', 'dunes', 'everest', 'waves'];
 /** Какой фон стоит сейчас: выбранный или тот, что достался песне. */
 export const sceneNow = () => state.scene === 'auto' ? SCENES[song().seed % SCENES.length] : state.scene;
 export const USUAL = { height: 44, bottom: 8, clear: 100 };
@@ -74,14 +74,14 @@ const PAGES = {
       choice(t('plateOn'), [['main', t('main')], ['other', t('other')], ['all', t('all')], ['nowhere', t('nowhere')]], state.plateOn, key('plateOn')));
   }],
   blocks: [icons.grid, p => p.append(toggle('showMusic', t('music'), t('musicNote')), toggle('glassCover', t('glassCover')), toggle('findCovers', t('findCovers'), t('findNote'), idle), toggle('showWeather', t('weather')),
-    link(t('place'), cityNames()[state.city], icons.right, () => openCities()), toggle('showClaude', t('claudeBlock')), toggle('showLoad', t('load')), toggle('showGpu', t('gpuBlock')))],
+    link(t('place'), cityNames()[state.city], icons.right, () => openCities()), toggle('showTongue', t('tongue'), t('tongueNote')), toggle('showClaude', t('claudeBlock')), toggle('showLoad', t('load')), toggle('showGpu', t('gpuBlock')))],
   clockPage: [icons.clock, p => p.append(toggle('seconds', t('seconds')), toggle('weekday', t('weekday')), toggle('date', t('date')))],
   windows: [icons.windows, p => p.append(toggle('dive', t('dive'), t('diveNote')), toggle('allScreens', t('allScreens'), '', idle), toggle('ownCalc', t('ownCalc'), t('calcNote'), idle),
     toggle('over', t('over'), t('overNote')), toggle('nativeBar', t('nativeBar'), t('nativeNote'), idle))],
   keysPage: [icons.keyboard, p => p.append(toggle('altTab', t('altTab'), '', idle), toggle('winTab', t('winTab'), '', idle), toggle('winV', t('winV'), '', idle), toggle('peekPics', t('peekPics'), t('peekNote'), idle), toggle('winKey', t('winKey'), '', idle))],
   system: [icons.laptop, p => p.append(toggle('autostart', t('autostart'), '', idle), toggle('lightGlass', t('lightGlass'), t('lightNote')),
     choice(t('language'), [['ru', 'Русский'], ['en', 'English'], ['zh', '简体中文']], state.lang, lang => { setLang(lang); openSettings('system'); }),
-    toggle('daily', t('daily'), t('dailyNote'), idle), link(t('updates'), t('checkNow'), icons.reload, web('/releases')), link(t('about'), t('version').replace('{0}', '2.0.1'), icons.open, web('')))],
+    toggle('daily', t('daily'), t('dailyNote'), idle), link(t('updates'), t('checkNow'), icons.reload, web('/releases')), link(t('news'), '', icons.right, () => openNews()), link(t('about'), t('version').replace('{0}', '2.6.0'), icons.open, web('')))],
 };
 
 /** Посреди стола, а с обоями - в правом верхнем углу: посередине плашка, которую настраивают. Так же в программе. */
